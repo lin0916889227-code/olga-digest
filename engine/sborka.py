@@ -51,7 +51,7 @@ def main():
         names.append("[e%d]" % k)
         k += 1
     flt.append("%samix=inputs=%d:normalize=0:duration=first[mix]" % ("".join(names), len(names)))
-    flt.append("[mix]loudnorm=I=-14:TP=-1.5:LRA=11[aout]")
+    flt.append("[mix]loudnorm=I=-14:TP=-1.5:LRA=11,alimiter=limit=0.84:attack=5:release=60[aout]")
     audio = os.path.join(tmp, "audio.m4a")
     subprocess.run([C.ffmpeg(), "-y", "-loglevel", "error"] + inputs + ["-filter_complex", ";".join(flt), "-map", "[aout]",
                     "-c:a", "aac", "-b:a", "192k", audio], check=True)

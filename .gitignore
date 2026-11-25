@@ -1,0 +1,5 @@
+engine/archiv/*.mov
+engine/archiv/*.mp4
+engine/frames_*/
+engine/__pycache__/
+out/

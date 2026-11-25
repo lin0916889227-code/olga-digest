@@ -1,0 +1,145 @@
+# «ОЛЬГА Дайджест» своим кодом: каждая сцена на своей машине, сборка там же.
+name: olga
+on:
+  workflow_dispatch:
+    inputs:
+      scenes:
+        description: "какие сцены считать, списком JSON ('[]' — не считать)"
+        default: '[]'
+      workers:
+        description: "процессов на сцену"
+        default: "4"
+      transcribe:
+        description: "расшифровать звук: файл:язык (пусто — нет), файлы из engine/golos"
+        default: ""
+      sborka:
+        description: "собрать ролик из клипов этих прогонов (run_id через запятую; self — клипы этого прогона; пусто — нет)"
+        default: ""
+      otrezok:
+        description: "собрать только эти сцены подряд (пусто — весь ролик)"
+        default: ""
+concurrency:
+  group: olga-${{ github.run_id }}
+  cancel-in-progress: false
+permissions:
+  contents: write
+jobs:
+  clip:
+    if: github.event.inputs.scenes != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        scene: ${{ fromJSON(github.event.inputs.scenes) }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Библиотеки
+        run: pip install --quiet --upgrade numpy pillow imageio-ffmpeg
+      - name: ffmpeg
+        run: |
+          python3 - <<'EOF'
+          import imageio_ffmpeg, os
+          p = imageio_ffmpeg.get_ffmpeg_exe()
+          os.makedirs(os.path.expanduser("~/.local/bin"), exist_ok=True)
+          os.symlink(p, os.path.expanduser("~/.local/bin/ffmpeg"))
+          print(p)
+          EOF
+      - name: Исходники из релиза sources
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: gh release download sources -R "${{ github.repository }}" -D engine/archiv --clobber && ls -la engine/archiv
+      - name: Клип сцены
+        run: |
+          cd engine
+          time python3 shard.py "${{ matrix.scene }}" "$GITHUB_WORKSPACE/olga_${{ matrix.scene }}.mp4" --workers ${{ github.event.inputs.workers }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: olga-${{ matrix.scene }}
+          path: olga_${{ matrix.scene }}.mp4
+          retention-days: 3
+  transcribe:
+    if: github.event.inputs.transcribe != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install --quiet faster-whisper imageio-ffmpeg numpy
+      - name: Расшифровка
+        run: |
+          cd engine
+          mkdir -p "$GITHUB_WORKSPACE/tr"
+          IFS=',' read -ra ITEMS <<< "${{ github.event.inputs.transcribe }}"
+          for it in "${ITEMS[@]}"; do
+            f="${it%%:*}"; l="${it##*:}"
+            python3 transcribe.py "golos/$f" "$l" "$GITHUB_WORKSPACE/tr/${f%.*}.json"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: olga-transcribe
+          path: tr/*.json
+          retention-days: 3
+  sborka:
+    needs: [clip]
+    if: ${{ always() && github.event.inputs.sborka != '' && needs.clip.result != 'failure' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install --quiet numpy pillow imageio-ffmpeg
+      - name: ffmpeg
+        run: |
+          python3 - <<'EOF'
+          import imageio_ffmpeg, os
+          p = imageio_ffmpeg.get_ffmpeg_exe()
+          os.makedirs(os.path.expanduser("~/.local/bin"), exist_ok=True)
+          os.symlink(p, os.path.expanduser("~/.local/bin/ffmpeg"))
+          EOF
+      - name: Исходники из релиза sources
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: gh release download sources -R "${{ github.repository }}" -D engine/archiv --clobber
+      - name: Клипы этого же прогона
+        if: contains(github.event.inputs.sborka, 'self')
+        uses: actions/download-artifact@v4
+        with: {path: clips_self, pattern: "olga-*", merge-multiple: true}
+      - name: Клипы из прогонов
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          mkdir -p clips
+          IFS=',' read -ra RUNS <<< "${{ github.event.inputs.sborka }}"
+          for r in "${RUNS[@]}"; do
+            [ "$r" = "self" ] && continue
+            rm -rf tmpdl; mkdir tmpdl
+            gh run download "$r" -R "${{ github.repository }}" -D tmpdl || true
+            if [ -z "$(find tmpdl -name 'olga_*.mp4' | head -1)" ]; then
+              echo "артефакт $r пуст — беру релиз olga-$r"
+              gh release download "olga-$r" -R "${{ github.repository }}" -p 'olga_*.mp4' -D tmpdl || true
+            fi
+            find tmpdl -name 'olga_*.mp4' -exec cp -f {} clips/ \;
+          done
+          find clips_self -name 'olga_*.mp4' -exec cp -f {} clips/ \; 2>/dev/null || true
+          ls clips
+      - name: Сборка и звук
+        env:
+          OLGA_SCENES: ${{ github.event.inputs.otrezok }}
+        run: |
+          cd engine
+          python3 sborka.py "$GITHUB_WORKSPACE/clips" "$GITHUB_WORKSPACE/film.mp4"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: olga-film
+          path: film.mp4
+          retention-days: 3
+  pack:
+    needs: [clip, transcribe, sborka]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {path: clips, merge-multiple: true}
+      - env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          ls -la clips || true
+          [ -n "$(ls clips 2>/dev/null)" ] || exit 0
+          tag="olga-${{ github.run_id }}"
+          gh release create "$tag" clips/* -R "${{ github.repository }}" -t "$tag" -n "Клипы и файлы прогона."

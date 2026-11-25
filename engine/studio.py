@@ -252,10 +252,24 @@ def olga(t, size=(W, H), cx=0.5, cy=0.42, sharpen=0.7):
     return _OLGA[key].at(t)
 
 
+_VIG = None
+
+
 def olga_full(t):
-    """Ольга на весь кадр; лёгкая тёплая коррекция и виньетка студии"""
-    fr = olga(t).convert("RGBA")
-    return fr
+    """Ольга на весь кадр: чуть контраста и цвета, мягкая виньетка студии"""
+    global _VIG
+    from PIL import ImageEnhance
+    fr = olga(t).convert("RGB")
+    fr = ImageEnhance.Contrast(fr).enhance(1.08)
+    fr = ImageEnhance.Color(fr).enhance(1.06)
+    if _VIG is None:
+        ys = np.linspace(-1, 1, H)[:, None]
+        xs = np.linspace(-1, 1, W)[None, :]
+        r = np.sqrt((xs * 0.85) ** 2 + ys ** 2)
+        v = np.clip(1 - 0.22 * np.clip(r - 0.55, 0, 1.2) ** 1.6, 0, 1)
+        _VIG = v.astype(np.float32)[:, :, None]
+    arr = np.asarray(fr).astype(np.float32) * _VIG
+    return Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8), "RGB").convert("RGBA")
 
 
 def rounded_mask(size, r):

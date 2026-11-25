@@ -65,7 +65,7 @@ def main():
             f.write("file '%s'\nduration %.6f\n" % (os.path.join(tmp, "f%06d.jpg" % i), 1.0 / C.FPS))
         f.write("file '%s'\n" % os.path.join(tmp, "f%06d.jpg" % (f1 - 1)))
     cmd = [C.ffmpeg(), "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", lst,
-           "-vsync", "cfr", "-r", str(C.FPS), "-frames:v", str(n),
+           "-r", str(C.FPS), "-frames:v", str(n),
            "-c:v", "libx264", "-preset", "medium", "-crf", "17", "-pix_fmt", "yuv420p", "-movflags", "+faststart", out]
     subprocess.run(cmd, check=True)
     print("клип:", out, os.path.getsize(out) // 1024, "КБ")

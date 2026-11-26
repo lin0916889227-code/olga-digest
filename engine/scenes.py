@@ -695,7 +695,7 @@ ev(_T_28, "swoosh", -16); ev(_T_KRO, "sparkle", -16)
 
 def sc28(t):
     t0 = _T_28
-    fr = V("ulitki.mp4", 0.0, (608, H), None, loop=True).at(t - t0)
+    fr = V("ulitki.mp4", 5.0, (608, H), None, speed=0.8, src_end=25.3).at(t - t0)   # первые 4,6 с — английская подпись
     rows = [("Кто", "моллюски"), ("Умеют", "вилять хвостиком"), ("Прозвище", "хвостовиляющие улитки")]
     left = [S.panel(V_LEFT, entry(t, t0), title="ЮАР · удивительные создания"),
             S.map_panel((100, 180, 408, 260), t - t0, "South Africa", 25.0, -29.0, 16.0, point=(28.0, -26.2), label="ЮАР"),

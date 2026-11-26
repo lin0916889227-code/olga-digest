@@ -89,8 +89,8 @@ CROP_POG = (0, 0.340, 0.86, 0.780)      # значок издания сверх
 CROP_VIP = (0, 0.382, 0.82, 0.618)      # знак агентства справа срезан
 CROP_AERO = (0, 0.387, 1, 0.613)
 CROP_KANAT = (0, 0.396, 1, 0.606)
-CROP_DEP = (0.021, 0.238, 0.99, 0.72)   # титр снизу срезан
-CROP_PAPA = (0.04, 0.33, 0.96, 0.72)    # только иллюстрация, без шапки сайта
+CROP_DEP = (0.021, 0.238, 0.99, 0.72)  # титр снизу срезан; первые 12 с клипа не брать — там знак телеканала и подписи
+CROP_PAPA = (0.04, 0.35, 0.96, 0.69)    # только иллюстрация, без шапки сайта и белой полосы снизу
 
 OLGA_R = (1276, 100, 560, 315)          # окно Ольги справа сверху
 RP = S.RPANEL                           # панель справа под Ольгой (1130, 445, 706, 345)
@@ -157,6 +157,15 @@ def vstage(t, t0, fr, label, left=(), right=(), w=V_W, olga_box=V_OLGA, live=Tru
     return flash_in(img, t, t0)
 
 
+def vstage_box(t, t0, fr, label, box, left=(), right=(), olga_box=V_OLGA):
+    """как vstage, но окно не во всю высоту — для мелких портретных исходников"""
+    base = S.blur_fill(fr)
+    img = S.over(base, S.framed(fr, box, 1.0, r=10, border=C.LINE, label=label, live=True))
+    img = S.over(img, *[l for l in list(left) + list(right) if l is not None], S.olga_window(t, entry(t, t0), box=olga_box))
+    img = chrome(img, t)
+    return flash_in(img, t, t0)
+
+
 def chips_y(box):
     return (84, box[1] + box[3] + 38, 1000, 60)
 
@@ -189,6 +198,19 @@ def line(k, text, x, y, px=34, color=C.GREY, kind="head_l"):
     a = int(255 * smoother(k))
     C.tracked(d, x * C.SS, y * C.SS, text, C.font(kind, px * C.SS), color + (a,), 0.02)
     return C.done(im)
+
+
+def foto_crop(name, frac):
+    """фото, обрезанное долями кадра (x0, y0, x1, y1) — чтобы в кадр не попала шапка сайта"""
+    key = (name, frac)
+    if key not in _FC:
+        im = C.foto(name)
+        w, h = im.size
+        _FC[key] = im.crop((int(w * frac[0]), int(h * frac[1]), int(w * frac[2]), int(h * frac[3])))
+    return _FC[key]
+
+
+_FC = {}
 
 
 def badge(k, text, x, y, w=150, color=C.RED):
@@ -294,7 +316,7 @@ DRON_BOX = (84, 100, 1000, 417)
 
 def sc05(t):
     t0 = _T_05
-    fr = V("dron.mov", 0.0, (1000, 417), CROP_DRON).at(t - t0)
+    fr = V("dron.mov", 0.0, (1000, 417), CROP_DRON, speed=0.7, src_end=19.0).at(t - t0)
     right = [S.panel(RP, entry(t, t0, 0.5), title="Мичиган · США"),
              S.map_panel((1150, 505, 666, 270), t - t0, "United States of America", -88.0, 40.5, 24.0, point=(-84.5, 43.0), label="Мичиган")]
     chips = S.chips_by_cues(chips_y(DRON_BOX), [("Груз", "38 кг"), ("Зацепил", "интернет-кабель"), ("Потерял", "пропеллер"), ("Упал", "на крышу гаража")], t, _T_D)
@@ -311,7 +333,7 @@ ev(_T_100, "rise", -16)
 
 def sc06(t):
     t0 = _T_06
-    fr = V("dron.mov", 9.0, (1000, 417), CROP_DRON).at(t - t0)
+    fr = V("dron.mov", 2.0, (1000, 417), CROP_DRON, speed=0.85, src_end=19.0).at(t - t0)
     rows = [("Ремонт крыши", "оплатит Amazon"), ("Соседям", "подарочная карта"), ("Люди", "никто не пострадал")]
     right = [S.panel(RP, entry(t, t0, 0.5), title="Что сделал Amazon"),
              rows_by_cues((1150, 505, 400, 260), rows, t, _T_AMZ, px=26),
@@ -740,8 +762,8 @@ ev(_T_TL9[1], "ding", -18); ev(_T_TL9[2], "ding", -18); ev(_T_MYAU, "boing", -16
 def sc32(t):
     steps = [("Капитан", "связался с диспетчером"), ("Вылет", "приостановлен"), ("Беглянка", "поймана и в переноске")]
     k_tl = sum(seg(t, tc, tc + 0.6) for tc in _T_TL9) / 3.0
-    layers = [S.panel((1130, 120, 706, 320), entry(t, _T_32, 0.5), title="Как это было"),
-              S.timeline((1170, 200, 626, 200), steps, k_tl)]
+    layers = [S.panel((1130, 120, 706, 340), entry(t, _T_32, 0.5), title="Как это было"),
+              S.timeline((1170, 250, 626, 180), steps, k_tl)]
     kq = seg(t, _T_SMEH, _T_SMEH + 1.2)
     if kq > 0:
         layers.append(S.quote_card((1200, 470, 636, 300), "Диспетчер", "аэропорт Бостона", "Счастливого пути… и — мяу.", kq, glyph=True, title="В эфире"))
@@ -925,7 +947,7 @@ PAPA_BOX = (84, 100, 700, 445)
 
 def sc44(t):
     t0 = _T_44
-    pic = C.kb(C.foto("papa_cnn.jpg"), t - t0, 0.10, 0.5, 0.45, (700, 445), 30.0)
+    pic = C.kb(foto_crop("papa_cnn.jpg", CROP_PAPA), t - t0, 0.10, 0.5, 0.45, (700, 445), 30.0)
     img = S.lstage(pic, PAPA_BOX, entry(t, t0), label="Из дневников понтифика", live=False)
     layers = [S.olga_window(t, entry(t, t0), box=OLGA_R),
               S.panel((820, 100, 416, 445), entry(t, t0, 0.5), title="Три встречи"),
@@ -949,7 +971,7 @@ ev(_T_GOL, "glitch", -16); ev(_T_POL, "thud", -12); ev(_T_KRIZ, "click", -20)
 def sc45(t):
     t0 = _T_45
     bg = C.studio_bg(t, 0.0)
-    pic = C.fade(C.cover(C.foto("papa_cnn.jpg"), (W, H), 0.5, 0.45), 0.18).convert("RGBA")
+    pic = C.fade(C.cover(foto_crop("papa_cnn.jpg", CROP_PAPA), (W, H), 0.5, 0.45), 0.18).convert("RGBA")
     img = S.over(bg, S.alpha(pic, 0.6))
     kq = seg(t, _T_POL, _T_POL + 1.4)
     layers = [S.kicker_line(seg(t, t0, t0 + 0.5), "2018 · после скандала в Чили", x=84, y=150),
@@ -1017,13 +1039,13 @@ ev(_T_49, "swoosh", -16); ev(_T_DP[0], "sparkle", -16)
 
 def sc49(t):
     t0 = _T_49
-    fr = V("deputat.mov", 0.0, (V_W, H), CROP_DEP, loop=True).at(t - t0)
+    fr = V("deputat.mov", 12.0, (700, 794), CROP_DEP, speed=0.7, src_end=27.0).at(t - t0)
     rows = [("Предложение", "прямо в зале заседаний"), ("Одну главу", "закрыл — другую открыл"), ("Ведущая", "голосовала бы обеими руками")]
     left = [S.panel(V_LEFT, entry(t, t0), title="Австралия · парламент"),
             S.map_panel((100, 180, 408, 260), t - t0, "Australia", 134.0, -27.0, 40.0, point=(149.13, -35.28), label="Канберра"),
             rows_by_cues((100, 470, 408, 300), rows, t, _T_DP, px=26)]
     right = [badge(seg(t, _T_POSM, _T_POSM + 0.5), "ПРЯМО В ЗАЛЕ", 1396, 400, 220)]
-    return vstage(t, t0, fr, "Австралия · прощальная речь депутата", left, right)
+    return vstage_box(t, t0, fr, "Австралия · прощальная речь депутата", (610, 143, 700, 794), left, right)
 
 
 # ────────────────────────────────────────────────────────────── сюжет 15: говорящие конусы
@@ -1109,7 +1131,7 @@ def sc54(t):
     layers = []
     k_out = 1 - smoother(seg(t, _T_LIKE - 0.4, _T_LIKE))
     if k_out > 0:
-        wins = [("luna.mov", 4.0, CROP_LUNA, "суперлуна"), ("pogonya.mov", 16.0, CROP_POG, "погоня"), ("deputat.mov", 4.0, CROP_DEP, "предложение")]
+        wins = [("luna.mov", 4.0, CROP_LUNA, "суперлуна"), ("pogonya.mov", 16.0, CROP_POG, "погоня"), ("deputat.mov", 13.0, CROP_DEP, "предложение")]
         for i, (nm, src, cr, lab) in enumerate(wins):
             k = seg(t, _T_REC[i], _T_REC[i] + 0.5) * k_out
             if k <= 0:

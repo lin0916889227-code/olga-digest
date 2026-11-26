@@ -22,7 +22,7 @@ import core as C  # noqa: E402
 # правка — итого 15% от исходного; остальные (click/tick/pop/ding и т.п. на
 # списках/панелях) — по громкости нормальные, лёгкий срез до 90%. Голос [v0] не трогаем.
 import math
-SFX_HARD = {"whoosh", "impact"}
+SFX_HARD = {"whoosh", "impact", "swoosh"}
 SFX_GAIN_HARD_DB = 20 * math.log10(0.15)
 SFX_GAIN_SOFT_DB = 20 * math.log10(0.90)
 

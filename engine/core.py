@@ -429,8 +429,6 @@ class Vid:
         else:
             vf.append("scale=%d:%d:force_original_aspect_ratio=decrease:flags=lanczos" % (w, h))
             vf.append("pad=%d:%d:(ow-iw)/2:(oh-ih)/2:color=black" % (w, h))
-        if self.sharpen > 0:
-            vf.append("unsharp=5:5:%.2f:3:3:0" % self.sharpen)
         vf.append("fps=%d" % self.fps)
         return ",".join(vf)
 
@@ -446,22 +444,11 @@ class Vid:
                 ss = ss % max(0.5, self.dur - 0.2)
             else:
                 ss = min(ss, max(0.0, self.dur - 0.6))
-        # разогрев после seek: декодер иногда отдаёт первый кадр "рваным" (верх/низ от
-        # разных мгновений) сразу после -ss на не-ключевом кадре — запрашиваем чуть
-        # раньше и сразу съедаем лишние кадры, наружу отдаём только то, что просили.
-        warm = 0.4
-        ss_warm = max(0.0, ss - warm)
         self.p = subprocess.Popen(
-            [ffmpeg(), "-nostdin", "-loglevel", "error", "-ss", "%.3f" % ss_warm, "-i", self.path,
+            [ffmpeg(), "-nostdin", "-loglevel", "error", "-ss", "%.3f" % ss, "-i", self.path,
              "-vf", self._vf(), "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, bufsize=10 ** 7)
         self.t_open, self.i, self.eof = t, -1, False
-        w, h = self.size
-        for _ in range(max(0, int(round((ss - ss_warm) * self.fps)))):
-            raw = self.p.stdout.read(w * h * 3)
-            if len(raw) < w * h * 3:
-                self.eof = True
-                break
 
     def at(self, t):
         if not self.ok:
@@ -484,6 +471,11 @@ class Vid:
                 self.eof = True
                 break
             self.last = Image.frombytes("RGB", (w, h), raw)
+            if self.sharpen > 0:
+                # резкость через PIL, не ffmpeg: unsharp-фильтр ffmpeg в этой связке
+                # (scale+crop+unsharp) рвёт кадр — верх и низ получаются из разных
+                # мгновений ("эффект телевизора"); PIL-маска того же эффекта не даёт.
+                self.last = self.last.filter(ImageFilter.UnsharpMask(radius=2, percent=int(60 * self.sharpen), threshold=3))
             self.i += 1
         return self.last if self.last is not None else placeholder(self.label, self.size)
 

@@ -406,8 +406,9 @@ class Vid:
     """
 
     def __init__(self, name, src_start=0.0, size=(W, H), fps=FPS, fit="cover",
-                 crop=None, cx=0.5, cy=0.5, sharpen=0.0, loop=False, src_end=None, speed=1.0):
+                 crop=None, cx=0.5, cy=0.5, sharpen=0.0, loop=False, src_end=None, speed=1.0, enhance=None):
         self.src_end, self.speed = src_end, speed
+        self.enhance = enhance          # (контраст, насыщенность) для мелких/блёклых вставок, напр. (1.12, 1.06)
         self.path = apath(name)
         self.size, self.fps, self.fit = size, fps, fit
         self.src_start, self.crop, self.cx, self.cy = src_start, crop, cx, cy
@@ -476,6 +477,13 @@ class Vid:
                 # (scale+crop+unsharp) рвёт кадр — верх и низ получаются из разных
                 # мгновений ("эффект телевизора"); PIL-маска того же эффекта не даёт.
                 self.last = self.last.filter(ImageFilter.UnsharpMask(radius=2, percent=int(60 * self.sharpen), threshold=3))
+            if self.enhance:
+                from PIL import ImageEnhance
+                c, s = self.enhance
+                if c != 1.0:
+                    self.last = ImageEnhance.Contrast(self.last).enhance(c)
+                if s != 1.0:
+                    self.last = ImageEnhance.Color(self.last).enhance(s)
             self.i += 1
         return self.last if self.last is not None else placeholder(self.label, self.size)
 

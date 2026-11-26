@@ -17,6 +17,18 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import core as C  # noqa: E402
 
+# фоновые звуки — его слово 26.11.2026: "жух"/удар на входе в сюжет (whoosh, impact) —
+# очень жёстко, режем до 30%; остальные (click/tick/pop/ding и т.п. на списках/панелях) —
+# по громкости нормальные, лёгкий срез до 90%. Голос [v0] не трогаем.
+import math
+SFX_HARD = {"whoosh", "impact"}
+SFX_GAIN_HARD_DB = 20 * math.log10(0.30)
+SFX_GAIN_SOFT_DB = 20 * math.log10(0.90)
+
+
+def sfx_gain_db(snd):
+    return SFX_GAIN_HARD_DB if snd in SFX_HARD else SFX_GAIN_SOFT_DB
+
 
 def main():
     clips, out = sys.argv[1], sys.argv[2]
@@ -47,7 +59,7 @@ def main():
         if not os.path.exists(p):
             continue
         inputs += ["-i", p]
-        flt.append("[%d:a]aresample=48000,aformat=channel_layouts=stereo,volume=%.1fdB,adelay=%d|%d[e%d]" % (k, db, int(tt * 1000), int(tt * 1000), k))
+        flt.append("[%d:a]aresample=48000,aformat=channel_layouts=stereo,volume=%.1fdB,adelay=%d|%d[e%d]" % (k, db + sfx_gain_db(snd), int(tt * 1000), int(tt * 1000), k))
         names.append("[e%d]" % k)
         k += 1
     flt.append("%samix=inputs=%d:normalize=0:duration=first[mix]" % ("".join(names), len(names)))

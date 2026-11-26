@@ -105,7 +105,7 @@ _VC = {}
 def V(name, src, size, crop=None, speed=1.0, src_end=None, cx=0.5, cy=0.5):
     key = (name, src, size, crop, speed, src_end, cx, cy)
     if key not in _VC:
-        _VC[key] = C.Vid(name, src, size=size, crop=crop, speed=speed, src_end=src_end, cx=cx, cy=cy, sharpen=0.35)
+        _VC[key] = C.Vid(name, src, size=size, crop=crop, speed=speed, src_end=src_end, cx=cx, cy=cy, sharpen=0.15)
     return _VC[key]
 
 

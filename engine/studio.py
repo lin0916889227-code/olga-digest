@@ -17,7 +17,7 @@ from core import W, H, SS, font, layer, layer1, done, over, alpha, clamp, lerp, 
 
 SAFE_X = 84
 TICKER_H = 56
-CAP_Y = H - TICKER_H - 150      # базовая линия субтитров
+CAP_Y = H - TICKER_H - 110      # базовая линия субтитров (ниже на 40px — его слово 26.11.2026)
 
 # ────────────────────────────────────────────────────────────────── речь
 _CAP = None
@@ -245,7 +245,7 @@ def story_open(tt, num, title, place, dur=2.4):
 _OLGA = {}
 
 
-def olga(t, size=(W, H), cx=0.5, cy=0.42, sharpen=0.7):
+def olga(t, size=(W, H), cx=0.5, cy=0.42, sharpen=0.3):
     key = (size, cx, cy)
     if key not in _OLGA:
         _OLGA[key] = C.Vid("olga.mov", 0.0, size=size, cx=cx, cy=cy, sharpen=sharpen)
@@ -326,7 +326,7 @@ _VIDS = {}
 def vid(name, src_start=0.0, size=(608, 1080), crop=None, fit="cover", loop=False, cx=0.5, cy=0.5):
     key = (name, src_start, size, crop, fit, loop, cx, cy)
     if key not in _VIDS:
-        _VIDS[key] = C.Vid(name, src_start, size=size, crop=crop, fit=fit, loop=loop, cx=cx, cy=cy, sharpen=0.3)
+        _VIDS[key] = C.Vid(name, src_start, size=size, crop=crop, fit=fit, loop=loop, cx=cx, cy=cy, sharpen=0.15)
     return _VIDS[key]
 
 

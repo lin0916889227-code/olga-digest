@@ -446,11 +446,22 @@ class Vid:
                 ss = ss % max(0.5, self.dur - 0.2)
             else:
                 ss = min(ss, max(0.0, self.dur - 0.6))
+        # разогрев после seek: декодер иногда отдаёт первый кадр "рваным" (верх/низ от
+        # разных мгновений) сразу после -ss на не-ключевом кадре — запрашиваем чуть
+        # раньше и сразу съедаем лишние кадры, наружу отдаём только то, что просили.
+        warm = 0.4
+        ss_warm = max(0.0, ss - warm)
         self.p = subprocess.Popen(
-            [ffmpeg(), "-nostdin", "-loglevel", "error", "-ss", "%.3f" % ss, "-i", self.path,
+            [ffmpeg(), "-nostdin", "-loglevel", "error", "-ss", "%.3f" % ss_warm, "-i", self.path,
              "-vf", self._vf(), "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, bufsize=10 ** 7)
         self.t_open, self.i, self.eof = t, -1, False
+        w, h = self.size
+        for _ in range(max(0, int(round((ss - ss_warm) * self.fps)))):
+            raw = self.p.stdout.read(w * h * 3)
+            if len(raw) < w * h * 3:
+                self.eof = True
+                break
 
     def at(self, t):
         if not self.ok:

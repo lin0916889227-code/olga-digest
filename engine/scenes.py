@@ -276,7 +276,7 @@ for _x in (T_PLAYS, T_TALK):
 
 def sc03(t):
     t0 = T_ENG
-    fr = V("robot_pianist.mov", 3.0, (1000, 562), CROP_PIANIST).at(t - t0)
+    fr = V("robot_pianist.mov", 3.0, (1000, 562), CROP_PIANIST, src_end=46.0).at(t - t0)
     right = [S.panel(RP, entry(t, t0, 0.5), title="Прато · Италия"),
              S.map_panel((1150, 505, 666, 270), t - t0, "Italy", 11.0, 43.8, 10.0, point=(11.1, 43.88), label="Прато")]
     chips = S.chips_by_cues(CH, [("Инженер", "Маттео Суцци"), ("Робот", "Теотронико"), ("Играет", "Шопена, Моцарта, Бетховена"), ("Умеет", "разговаривать (ИИ)")], t, [t0, T_PLAYS, T_PLAYS, T_TALK])
@@ -288,7 +288,7 @@ ev(T_RIVAL, "swoosh", -16)
 
 def sc04(t):
     t0 = T_RIVAL
-    fr = V("robot_pianist.mov", 0.5, (1000, 562), CROP_PIANIST).at(t - t0)
+    fr = V("robot_pianist.mov", 0.5, (1000, 562), CROP_PIANIST, src_end=46.0).at(t - t0)
     k1 = seg(t, T_SELFCONF, T_SELFCONF + 1.4) * (1 - smoother(seg(t, T_HUMAN - 0.4, T_HUMAN)))
     k2 = seg(t, T_HUMAN, T_HUMAN + 1.4)
     right = []

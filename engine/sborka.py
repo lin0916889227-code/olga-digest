@@ -48,13 +48,30 @@ def main():
             f.write("file '%s'\n" % os.path.abspath(os.path.join(clips, "olga_%s.mp4" % s["id"])))
     video = os.path.join(tmp, "video.mp4")
     subprocess.run([C.ffmpeg(), "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", lst, "-c", "copy", video], check=True)
-    # звук: голос с t_start, события внутри отрезка
+    # звук: голос кусками (между паузами речи), приглушения, события и собственный звук вставок —
+    # всё в ВРЕМЕНИ РОЛИКА (scenes.VOICE_PIECES / EVENTS_OUT / CLIP_AUDIO); без пауз = прежняя схема
     voice = os.path.join(HERE, "golos", "olga.mp3")
-    evs = [(t - t_start, snd, db) for (t, snd, db) in scenes.EVENTS if t_start <= t < t_end]
-    inputs = ["-ss", "%.3f" % t_start, "-t", "%.3f" % (t_end - t_start), "-i", voice]
-    flt = ["[0:a]aresample=48000,aformat=channel_layouts=stereo,volume=1.0[v0]"]
-    names = ["[v0]"]
-    k = 1
+    pieces = getattr(scenes, "VOICE_PIECES", [(0.0, 0.0, C.master_dur())])
+    ducks = getattr(scenes, "VOICE_DUCKS_OUT", [])
+    evs = [(t - t_start, snd, db) for (t, snd, db) in getattr(scenes, "EVENTS_OUT", scenes.EVENTS) if t_start <= t < t_end]
+    clips_a = [(o - t_start, nm, ss, d, db) for (o, nm, ss, d, db) in getattr(scenes, "CLIP_AUDIO", []) if t_start <= o < t_end]
+    inputs, flt, names = [], [], []
+    k = 0
+    for (o, m, d) in pieces:
+        o1, o2 = max(o, t_start), min(o + d, t_end)
+        if o2 - o1 <= 0.01:
+            continue
+        m1 = m + (o1 - o)
+        inputs += ["-ss", "%.3f" % m1, "-t", "%.3f" % (o2 - o1), "-i", voice]
+        f = "[%d:a]aresample=48000,aformat=channel_layouts=stereo,volume=1.0" % k
+        for (da, db_) in ducks:                      # приглушение в координатах этого куска
+            a1, a2 = max(da, o1) - o1, min(db_, o2) - o1
+            if a2 > a1:
+                f += ",volume=enable='between(t\\,%.3f\\,%.3f)':volume=0.03" % (a1, a2)
+        f += ",adelay=%d|%d[v%d]" % (int((o1 - t_start) * 1000), int((o1 - t_start) * 1000), k)
+        flt.append(f)
+        names.append("[v%d]" % k)
+        k += 1
     for (tt, snd, db) in evs:
         p = os.path.join(HERE, "zvuk", "sfx", snd + ".wav")
         if not os.path.exists(p):
@@ -63,6 +80,14 @@ def main():
         flt.append("[%d:a]aresample=48000,aformat=channel_layouts=stereo,volume=%.1fdB,adelay=%d|%d[e%d]" % (k, db + sfx_gain_db(snd), int(tt * 1000), int(tt * 1000), k))
         names.append("[e%d]" % k)
         k += 1
+    for (tt, nm, ss, d, db) in clips_a:
+        p = nm if os.path.isabs(nm) else (os.path.join(HERE, nm) if os.path.exists(os.path.join(HERE, nm)) else C.apath(nm))
+        if not os.path.exists(p):
+            continue
+        inputs += ["-ss", "%.3f" % ss, "-t", "%.3f" % d, "-i", p]
+        flt.append("[%d:a]aresample=48000,aformat=channel_layouts=stereo,afade=t=in:d=0.5,afade=t=out:st=%.2f:d=0.8,volume=%.1fdB,adelay=%d|%d[c%d]" % (k, d - 0.8, db, int(tt * 1000), int(tt * 1000), k))
+        names.append("[c%d]" % k)
+        k += 1
     flt.append("%samix=inputs=%d:normalize=0:duration=first[mix]" % ("".join(names), len(names)))
     flt.append("[mix]loudnorm=I=-14:TP=-1.5:LRA=11,alimiter=limit=0.84:attack=5:release=60[aout]")
     audio = os.path.join(tmp, "audio.m4a")
@@ -70,7 +95,7 @@ def main():
                     "-c:a", "aac", "-b:a", "192k", audio], check=True)
     subprocess.run([C.ffmpeg(), "-y", "-loglevel", "error", "-i", video, "-i", audio, "-map", "0:v", "-map", "1:a",
                     "-c:v", "copy", "-c:a", "copy", "-shortest", "-movflags", "+faststart", out], check=True)
-    print("готово:", out, "%.1f с, %d событий звука" % (t_end - t_start, len(evs)))
+    print("готово:", out, "%.1f с, %d кусков голоса, %d событий звука, %d звуков вставок" % (t_end - t_start, len(pieces), len(evs), len(clips_a)))
 
 
 if __name__ == "__main__":

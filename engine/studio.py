@@ -687,6 +687,73 @@ def map_panel(box, k, country, lon_c, lat_c, span, point=None, label=None, title
     return out
 
 
+def route_plane(box, k, lon_c, lat_c, span, a, b, t0=1.5, dur=16.0, bulge=0.18, color=C.WHITE, trail=C.BLUE):
+    """самолётик летит по дуге из a в b поверх map_panel с теми же (box, lon_c, lat_c, span):
+    k — секунды от появления карты; полёт с t0 длится dur; за ним — пунктирный след. После прилёта
+    самолёт исчезает, след остаётся. Рисуется только внутри окна карты."""
+    if k <= t0:
+        return None
+    x, y, w, h = box
+    lon, lat = map_window((w, h), lon_c, lat_c, span)
+
+    def xy(lo, la):
+        u = (lo - lon[0]) / (lon[1] - lon[0])
+        v = 1 - (la - lat[0]) / (lat[1] - lat[0])
+        return (x + u * w, y + v * h)
+
+    ax, ay = xy(*a)
+    bx, by = xy(*b)
+    mx, my = (ax + bx) / 2, (ay + by) / 2
+    nx, ny = -(by - ay), (bx - ax)               # нормаль — выпуклость дуги
+    ln = math.hypot(nx, ny) or 1.0
+    cx, cy = mx + nx / ln * bulge * math.hypot(bx - ax, by - ay), my + ny / ln * bulge * math.hypot(bx - ax, by - ay)
+
+    def P(u):
+        return ((1 - u) ** 2 * ax + 2 * (1 - u) * u * cx + u ** 2 * bx, (1 - u) ** 2 * ay + 2 * (1 - u) * u * cy + u ** 2 * by)
+
+    def inside(px, py, m=6):
+        return x + m <= px <= x + w - m and y + m <= py <= y + h - m
+
+    prog = clamp((k - t0) / dur, 0.0, 1.0)
+    im = layer()
+    d = ImageDraw.Draw(im)
+    # след: точки через равные доли дуги до текущего положения
+    n = 60
+    for i in range(int(n * prog) + 1):
+        u = i / n
+        px, py = P(u)
+        if not inside(px, py):
+            continue
+        age = prog - u
+        al = int(230 * max(0.25, 1 - age * 1.6))
+        r = 2.2 * SS
+        d.ellipse([px * SS - r, py * SS - r, px * SS + r, py * SS + r], fill=trail + (al,))
+    if prog < 1.0:
+        px, py = P(prog)
+        qx, qy = P(min(1.0, prog + 0.01))
+        ang = math.degrees(math.atan2(qy - py, qx - px))
+        if inside(px, py, 2):
+            # силуэт самолёта (нос вправо), затем поворот по курсу
+            sz = 19 * SS
+            pl = Image.new("RGBA", (int(sz * 2.6), int(sz * 2.6)), (0, 0, 0, 0))
+            pd = ImageDraw.Draw(pl)
+            ox, oy = pl.size[0] / 2, pl.size[1] / 2
+            body = [(ox + sz, oy), (ox + sz * 0.55, oy - sz * 0.16), (ox - sz * 0.7, oy - sz * 0.16), (ox - sz, oy - sz * 0.05), (ox - sz, oy + sz * 0.05), (ox - sz * 0.7, oy + sz * 0.16), (ox + sz * 0.55, oy + sz * 0.16)]
+            wing = [(ox + sz * 0.15, oy - sz * 0.1), (ox - sz * 0.55, oy - sz * 0.95), (ox - sz * 0.8, oy - sz * 0.9), (ox - sz * 0.3, oy - sz * 0.1)]
+            wing2 = [(xx, 2 * oy - yy) for (xx, yy) in wing]
+            tail = [(ox - sz * 0.72, oy - sz * 0.08), (ox - sz * 1.05, oy - sz * 0.45), (ox - sz * 1.15, oy - sz * 0.4), (ox - sz * 0.9, oy - sz * 0.08)]
+            tail2 = [(xx, 2 * oy - yy) for (xx, yy) in tail]
+            for poly in (body, wing, wing2, tail, tail2):
+                pd.polygon(poly, fill=color + (255,))
+            pl = pl.rotate(-ang, resample=Image.BICUBIC)
+            # тень/подложка
+            sh = Image.new("RGBA", pl.size, (0, 0, 0, 0))
+            sh.paste((6, 10, 18, 160), (0, 0), pl.split()[3])
+            im.paste(sh, (int(px * SS - ox) + 2 * SS, int(py * SS - oy) + 2 * SS), sh)
+            im.paste(pl, (int(px * SS - ox), int(py * SS - oy)), pl)
+    return done(im)
+
+
 # ────────────────────────────────────────────────────────────────── переходы и финиш
 def flash(img, k, a=0.75):
     """засвет на склейке: k 0..1 — доля прошедшего времени вспышки"""
@@ -720,13 +787,16 @@ def dim(img, k=0.5):
     return Image.alpha_composite(img.convert("RGBA"), Image.new("RGBA", img.size, (4, 8, 16, int(255 * k))))
 
 
-def chrome(img, t, k_ticker=1.0, k_bug=1.0, ticker_items=None, caps=True, cap_y=CAP_Y):
-    """стандартный слой студии поверх кадра: знак, бегущая строка, субтитры"""
+def chrome(img, t, k_ticker=1.0, k_bug=1.0, ticker_items=None, caps=True, cap_y=CAP_Y, t_ticker=None):
+    """стандартный слой студии поверх кадра: знак, бегущая строка, субтитры.
+    t — мастер-время (субтитры), t_ticker — время бегущей строки (по умолчанию = t; при паузе речи
+    строка идёт по времени ролика, а не по мастер-шкале)"""
     layers = []
+    tt = t if t_ticker is None else t_ticker
     if k_bug > 0:
-        layers.append(bug(t, k_bug))
+        layers.append(bug(tt, k_bug))
     if k_ticker > 0 and ticker_items:
-        layers.append(ticker(t, ticker_items, k_ticker))
+        layers.append(ticker(tt, ticker_items, k_ticker))
     if caps:
         layers.append(captions(t, y=cap_y))
     return over(img, *layers)

@@ -58,9 +58,37 @@ T_PLAYS = q("plays", "произведение Шапэна", 20)
 T_TALK = q("talk", "разговаривать благодаря", 25)
 T_RIVAL = q("rival", "постоянным соперником", 30)
 T_LISTEN = q("listen", "давайте послушаем", 35)
+T_PIANIST = q("pianist", "известный итальянский", 33)
 T_SELFCONF = q("selfconf", "собственном превосходстве", 42)
 T_HUMAN = q("human", "человеческих чувств", 55)
 T_SOUL = q("soul", "тронуть душу", 65)
+# ПАУЗА РЕЧИ (его слово 27.11.2026): после «на что способны эти чудо техники» ведущая замирает,
+# клип робота доигрывает со своим звуком, речь продолжается после. Вся шкала после — сдвиг на PAUSE_LEN.
+M_PAUSE = C.cue_end("чудо техники", 38) + 0.32          # 43,10 — стоп-кадр: взгляд в камеру
+# robot_pianist.mov: на 11–23 с живой звук — итальянская речь (интервью), не рояль; отрезок 29–46 с
+# (робот играет, светящиеся пальцы) немой. Поэтому картинка — 29–40,6 с, звук рояля — свой, кодом
+# (zvuk/piano_nocturne.wav, ноктюрн-мотив), тихо.
+PAUSE_SRC = (29.0, 40.6)
+PAUSE_LEN = PAUSE_SRC[1] - PAUSE_SRC[0]
+PAUSES = [(M_PAUSE, PAUSE_LEN)]
+# приглушить голос (кашель и т.п.) — мастер-время, шкала не сдвигается
+VOICE_DUCKS = [(205.56, 206.62)]                         # кашель на стыке сюжетов 3→4 (его слово 27.11.2026)
+
+
+def OUT(m):
+    """мастер-время → время ролика (после каждой паузы + её длина)"""
+    return m + sum(L for (ma, L) in PAUSES if m >= ma)
+
+
+def MASTER(o):
+    """время ролика → мастер-время (внутри паузы — её начало)"""
+    for (ma, L) in PAUSES:
+        if o < ma:
+            return o
+        if o < ma + L:
+            return ma
+        o -= L
+    return o
 
 S2 = q("s2", "принесемся в Великобританию", 74)
 T_RES = q("res", "резиденции принца", 88)
@@ -143,8 +171,9 @@ CH = S.CHIPS
 
 
 # ────────────────────────────────────────────────────────────── общие сборки кадра
-def chrome(img, t, ticker=True, caps=True, cap_y=S.CAP_Y):
-    return S.chrome(img, t, k_ticker=1.0 if ticker else 0.0, ticker_items=TICKER, caps=caps, cap_y=cap_y)
+def chrome(img, t, ticker=True, caps=True, cap_y=S.CAP_Y, t_ticker=None):
+    return S.chrome(img, t, k_ticker=1.0 if ticker else 0.0, ticker_items=TICKER, caps=caps, cap_y=cap_y,
+                    t_ticker=OUT(t) if t_ticker is None else t_ticker)
 
 
 def olga_frame(t, *layers, lt=None, lt_k=1.0):
@@ -300,12 +329,25 @@ def sc03(t):
 ev(T_RIVAL, "swoosh", -16)
 
 
+def duel_panel(t, t0):
+    return [S.panel((1276, 120, 560, 300), entry(t, t0), title="Дуэль за роялем"),
+            rows_by_cues((1306, 190, 500, 200), [("Робот", "Теотронико, 53 пальца"), ("Человек", "Роберто Просседа, пианист")], t, [t0 + 0.3, T_PIANIST], px=24, label_px=16)]
+
+
 def sc04(t):
-    t0 = T_RIVAL
-    fr = V("robot_pianist.mov", 29.0, (1000, 562), CROP_PIANIST_B, src_end=46.0).at(t - t0)
-    right = [S.panel(RP, entry(t, t0, 0.5), title="Дуэль за роялем"),
-             S.fact_rows((1150, 515, 666, 220), [("Робот", "Теотронико, 53 пальца"), ("Человек", "Роберто Просседа, пианист")], t - t0, start=0.4, step=0.9, px=26)]
-    return wide(t, t0, fr, "Прато · Роберто Просседа против робота", right, None)
+    """ведущая объявляет дуэль; панель живёт и после паузы (до цитат)"""
+    return olga_frame(t, *duel_panel(t, T_RIVAL))
+
+
+def sc04p(o):
+    """ПАУЗА РЕЧИ: o — время от начала паузы. Ведущая — стоп-кадр M_PAUSE, клип робота идёт со звуком,
+    субтитров нет, бегущая строка идёт по времени ролика."""
+    fr = V("robot_pianist.mov", PAUSE_SRC[0], (1120, 630), CROP_PIANIST_B, src_end=PAUSE_SRC[1]).at(o)
+    k = seg(o, 0, 0.35)
+    img = S.lstage(fr, S.LSTAGE_BIG, k, label="Прато · Теотронико играет")
+    img = S.over(img, S.olga_window(M_PAUSE, k, box=OLGA_R), *duel_panel(M_PAUSE, T_RIVAL))
+    img = chrome(img, M_PAUSE, caps=False, t_ticker=M_PAUSE + o)
+    return S.flash(img, seg(o, 0, 0.14), 0.55)
 
 
 def sc05(t):
@@ -515,7 +557,8 @@ def sc21(t):
     fr = C.studio_bg(t, 0.55).convert("RGB").crop((460, 259, 460 + w, 259 + h))
     img = S.lstage(fr, S.LSTAGE, entry(t, t0), label="Манчестер — Аликанте", live=False)
     img = S.over(img,
-                 S.map_panel((x + 30, y + 40, 600, 480), t - t0, "Spain", -2.0, 39.5, 10.0, point=(-0.48, 38.35), label="Аликанте"),
+                 S.map_panel((x + 30, y + 40, 600, 480), t - t0, "Spain", -3.0, 45.9, 30.0, point=(-0.48, 38.35), label="Аликанте"),
+                 S.route_plane((x + 30, y + 40, 600, 480), t - t0, -3.0, 45.9, 30.0, (-2.24, 53.48), (-0.48, 38.35), t0=1.5, dur=16.0),
                  passport_icon(seg(t, t0 + 0.3, t0 + 1.0), x + 820, y + 270, 220, 290),
                  S.olga_window(t, entry(t, t0), box=OLGA_R),
                  S.panel(RP, entry(t, t0, 0.5), title="Как это было"),
@@ -597,7 +640,7 @@ def sc26(t):
 
 # ────────────────────────────────────────────────────────────── список сцен
 _B0 = [
-    (0.0, sc01), (S1, sc02), (T_ENG, sc03), (T_RIVAL, sc04), (T_SELFCONF, sc05),
+    (0.0, sc01), (S1, sc02), (T_ENG, sc03), (T_RIVAL, sc04), ("pause", M_PAUSE, sc04p), (M_PAUSE, sc04), (T_SELFCONF, sc05),
     (S2, sc06), (T_RES, sc07), (T_SECURITY, sc08),
     (S3, sc09), (T_VIDEO, sc10), (T_SCHOOL, sc10b), (T_STRESS, sc11),
     (S4, sc12), (T_OWNERS, sc13), (T_ATTACK, sc14), (T_EVICT, sc15),
@@ -607,17 +650,49 @@ _B0 = [
     (S7, sc23), (T_FLIGHT, sc24), (T_DOOR, sc25),
     (T_SUM, sc26),
 ]
-_B = [("%02d" % (i + 1), t0, fn) for i, (t0, fn) in enumerate(_B0)]
+END_OUT = OUT(END)
+
+
+def _wrap_master(fn):
+    return lambda o, fn=fn: fn(MASTER(o))
+
+
+def _wrap_pause(fn, o0):
+    return lambda o, fn=fn, o0=o0: fn(o - o0)
+
+
+_B = []
+for i, e in enumerate(_B0):
+    if e[0] == "pause":
+        _, m_at, fn = e
+        o0 = OUT(m_at) - dict(PAUSES)[m_at]        # пауза начинается там, где мастер-время m_at кончается
+        _B.append(("%02d" % (i + 1), o0, _wrap_pause(fn, o0)))
+    else:
+        t0, fn = e
+        _B.append(("%02d" % (i + 1), OUT(t0), _wrap_master(fn)))
 
 SCENES = []
 for i, (sid, t0, fn) in enumerate(_B):
-    t1 = _B[i + 1][1] if i + 1 < len(_B) else END
+    t1 = _B[i + 1][1] if i + 1 < len(_B) else END_OUT
     f0, f1 = int(round(t0 * C.FPS)), int(round(t1 * C.FPS))
     SCENES.append({"id": sid, "t0": f0 / C.FPS, "t1": f1 / C.FPS, "f0": f0, "f1": f1, "fn": fn})
 BY_ID = {s["id"]: s for s in SCENES}
 
 
+# ── для sborka.py: всё в ВРЕМЕНИ РОЛИКА
+EVENTS_OUT = [(OUT(t), snd, db) for (t, snd, db) in EVENTS]
+VOICE_PIECES = []          # (старт в ролике, старт в мастере, длительность)
+_m = 0.0
+for (ma, L) in PAUSES:
+    VOICE_PIECES.append((OUT(_m), _m, ma - _m))
+    _m = ma
+VOICE_PIECES.append((OUT(_m), _m, END - _m))
+VOICE_DUCKS_OUT = [(OUT(a), OUT(b)) for (a, b) in VOICE_DUCKS]
+# (старт в ролике, файл, src_start, длительность, дБ) — собственный звук вставки
+CLIP_AUDIO = [(OUT(M_PAUSE) - PAUSE_LEN, "zvuk/piano_nocturne.wav", 0.0, PAUSE_LEN, -14.0)]
+
+
 if __name__ == "__main__":
     for s in SCENES:
         print("%s  %7.2f → %7.2f  (%5.1f с, %4d кадров)" % (s["id"], s["t0"], s["t1"], s["t1"] - s["t0"], s["f1"] - s["f0"]))
-    print("итого кадров:", SCENES[-1]["f1"], "конец", END, "событий звука:", len(EVENTS))
+    print("итого кадров:", SCENES[-1]["f1"], "конец мастера", END, "конец ролика %.2f" % END_OUT, "паузы:", PAUSES, "событий звука:", len(EVENTS))

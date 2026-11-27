@@ -1,0 +1,36 @@
+# Превью для YouTube своим кодом (PIL + rembg) — считается здесь, не на его ПК.
+name: prevyu
+on:
+  workflow_dispatch:
+    inputs:
+      sources:
+        description: "релиз с исходниками (engine/archiv)"
+        default: "sources-week1"
+permissions:
+  contents: read
+jobs:
+  prevyu:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Библиотеки
+        run: pip install --quiet --upgrade numpy "pillow" imageio-ffmpeg "rembg==2.0.87" "onnxruntime==1.30.0"
+      - name: ffmpeg
+        run: |
+          python3 - <<'PY'
+          import imageio_ffmpeg, os
+          p = imageio_ffmpeg.get_ffmpeg_exe()
+          os.makedirs(os.path.expanduser("~/.local/bin"), exist_ok=True)
+          os.symlink(p, os.path.expanduser("~/.local/bin/ffmpeg"))
+          PY
+      - name: Исходники из релиза
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: gh release download "${{ github.event.inputs.sources }}" -R "${{ github.repository }}" -D engine/archiv --clobber -p 'olga.mov' -p 'luna.mov' -p 'aerotaxi.mov' && ls -la engine/archiv
+      - name: Превью
+        run: cd engine && time python3 prevyu.py "$GITHUB_WORKSPACE/prevyu"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: prevyu
+          path: prevyu/*.jpg
+          retention-days: 3

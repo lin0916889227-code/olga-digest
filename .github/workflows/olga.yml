@@ -18,6 +18,9 @@ on:
       otrezok:
         description: "собрать только эти сцены подряд (пусто — весь ролик)"
         default: ""
+      sources:
+        description: "релиз с исходниками (engine/archiv)"
+        default: "sources"
 concurrency:
   group: olga-${{ github.run_id }}
   cancel-in-progress: false
@@ -48,7 +51,7 @@ jobs:
           EOF
       - name: Исходники из релиза sources
         env: {GH_TOKEN: "${{ github.token }}"}
-        run: gh release download sources -R "${{ github.repository }}" -D engine/archiv --clobber && ls -la engine/archiv
+        run: gh release download "${{ github.event.inputs.sources || 'sources' }}" -R "${{ github.repository }}" -D engine/archiv --clobber && ls -la engine/archiv
       - name: Клип сцены
         run: |
           cd engine
@@ -97,7 +100,7 @@ jobs:
           EOF
       - name: Исходники из релиза sources
         env: {GH_TOKEN: "${{ github.token }}"}
-        run: gh release download sources -R "${{ github.repository }}" -D engine/archiv --clobber
+        run: gh release download "${{ github.event.inputs.sources || 'sources' }}" -R "${{ github.repository }}" -D engine/archiv --clobber
       - name: Клипы этого же прогона
         if: contains(github.event.inputs.sborka, 'self')
         uses: actions/download-artifact@v4

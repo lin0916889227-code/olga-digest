@@ -55,8 +55,11 @@ def main():
     ducks = getattr(scenes, "VOICE_DUCKS_OUT", [])
     evs = [(t - t_start, snd, db) for (t, snd, db) in getattr(scenes, "EVENTS_OUT", scenes.EVENTS) if t_start <= t < t_end]
     clips_a = [(o - t_start, nm, ss, d, db) for (o, nm, ss, d, db) in getattr(scenes, "CLIP_AUDIO", []) if t_start <= o < t_end]
-    inputs, flt, names = [], [], []
-    k = 0
+    # первый вход — тишина ровно на длину отрезка: amix duration=first держит общую длину по нему
+    # (иначе длина мерилась бы по первому куску голоса, и ролик обрезался бы на первой паузе речи)
+    inputs = ["-f", "lavfi", "-t", "%.3f" % (t_end - t_start), "-i", "anullsrc=r=48000:cl=stereo"]
+    flt, names = [], ["[0:a]"]
+    k = 1
     for (o, m, d) in pieces:
         o1, o2 = max(o, t_start), min(o + d, t_end)
         if o2 - o1 <= 0.01:

@@ -689,7 +689,7 @@ for (ma, L) in PAUSES:
 VOICE_PIECES.append((OUT(_m), _m, END - _m))
 VOICE_DUCKS_OUT = [(OUT(a), OUT(b)) for (a, b) in VOICE_DUCKS]
 # (старт в ролике, файл, src_start, длительность, дБ) — собственный звук вставки
-CLIP_AUDIO = [(OUT(M_PAUSE) - PAUSE_LEN, "zvuk/piano_nocturne.wav", 0.0, PAUSE_LEN, -14.0)]
+CLIP_AUDIO = [(OUT(M_PAUSE) - PAUSE_LEN, "zvuk/piano_nocturne.wav", 0.0, PAUSE_LEN, -20.0)]
 
 
 if __name__ == "__main__":

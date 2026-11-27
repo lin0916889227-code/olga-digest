@@ -687,10 +687,44 @@ def map_panel(box, k, country, lon_c, lat_c, span, point=None, label=None, title
     return out
 
 
-def route_plane(box, k, lon_c, lat_c, span, a, b, t0=1.5, dur=16.0, bulge=0.18, color=C.WHITE, trail=C.BLUE):
-    """самолётик летит по дуге из a в b поверх map_panel с теми же (box, lon_c, lat_c, span):
-    k — секунды от появления карты; полёт с t0 длится dur; за ним — пунктирный след. После прилёта
-    самолёт исчезает, след остаётся. Рисуется только внутри окна карты."""
+def _icon_silhouette(kind, sz):
+    """силуэты для движения по маршруту (нос вправо): plane / ship / rocket / submarine — список полигонов"""
+    o = sz * 1.3
+    if kind == "ship":
+        hull = [(o - sz, o - sz * 0.05), (o + sz * 0.95, o - sz * 0.05), (o + sz * 0.6, o + sz * 0.35), (o - sz * 0.8, o + sz * 0.35)]
+        deck = [(o - sz * 0.5, o - sz * 0.05), (o - sz * 0.5, o - sz * 0.35), (o + sz * 0.3, o - sz * 0.35), (o + sz * 0.3, o - sz * 0.05)]
+        bridge = [(o - sz * 0.3, o - sz * 0.35), (o - sz * 0.3, o - sz * 0.6), (o + sz * 0.05, o - sz * 0.6), (o + sz * 0.05, o - sz * 0.35)]
+        stack = [(o - sz * 0.22, o - sz * 0.6), (o - sz * 0.22, o - sz * 0.85), (o - sz * 0.08, o - sz * 0.85), (o - sz * 0.08, o - sz * 0.6)]
+        return [hull, deck, bridge, stack]
+    if kind == "rocket":
+        body = [(o + sz, o), (o + sz * 0.55, o - sz * 0.22), (o - sz * 0.6, o - sz * 0.22), (o - sz * 0.6, o + sz * 0.22), (o + sz * 0.55, o + sz * 0.22)]
+        fin1 = [(o - sz * 0.3, o - sz * 0.22), (o - sz * 0.75, o - sz * 0.6), (o - sz * 0.95, o - sz * 0.6), (o - sz * 0.6, o - sz * 0.22)]
+        fin2 = [(xx, 2 * o - yy) for (xx, yy) in fin1]
+        nozzle = [(o - sz * 0.6, o - sz * 0.14), (o - sz * 0.8, o - sz * 0.2), (o - sz * 0.8, o + sz * 0.2), (o - sz * 0.6, o + sz * 0.14)]
+        return [body, fin1, fin2, nozzle]
+    if kind == "submarine":
+        hull = [(o + sz, o), (o + sz * 0.7, o - sz * 0.2), (o - sz * 0.75, o - sz * 0.2), (o - sz, o - sz * 0.08), (o - sz, o + sz * 0.08), (o - sz * 0.75, o + sz * 0.2), (o + sz * 0.7, o + sz * 0.2)]
+        sail = [(o - sz * 0.15, o - sz * 0.2), (o - sz * 0.1, o - sz * 0.5), (o + sz * 0.25, o - sz * 0.5), (o + sz * 0.3, o - sz * 0.2)]
+        scope = [(o + sz * 0.05, o - sz * 0.5), (o + sz * 0.05, o - sz * 0.7), (o + sz * 0.11, o - sz * 0.7), (o + sz * 0.11, o - sz * 0.5)]
+        fin = [(o - sz * 0.8, o - sz * 0.12), (o - sz * 1.0, o - sz * 0.42), (o - sz * 1.08, o - sz * 0.4), (o - sz * 0.92, o - sz * 0.12)]
+        fin2 = [(xx, 2 * o - yy) for (xx, yy) in fin]
+        return [hull, sail, scope, fin, fin2]
+    # plane
+    body = [(o + sz, o), (o + sz * 0.55, o - sz * 0.16), (o - sz * 0.7, o - sz * 0.16), (o - sz, o - sz * 0.05), (o - sz, o + sz * 0.05), (o - sz * 0.7, o + sz * 0.16), (o + sz * 0.55, o + sz * 0.16)]
+    wing = [(o + sz * 0.15, o - sz * 0.1), (o - sz * 0.55, o - sz * 0.95), (o - sz * 0.8, o - sz * 0.9), (o - sz * 0.3, o - sz * 0.1)]
+    wing2 = [(xx, 2 * o - yy) for (xx, yy) in wing]
+    tail = [(o - sz * 0.72, o - sz * 0.08), (o - sz * 1.05, o - sz * 0.45), (o - sz * 1.15, o - sz * 0.4), (o - sz * 0.9, o - sz * 0.08)]
+    tail2 = [(xx, 2 * o - yy) for (xx, yy) in tail]
+    return [body, wing, wing2, tail, tail2]
+
+
+def route_icon(box, k, lon_c, lat_c, span, a, b, kind="plane", t0=1.5, dur=16.0, bulge=0.18, color=C.WHITE, trail=C.BLUE, keep=False):
+    """ДВИЖЕНИЕ ПО МАРШРУТУ (его слово 28.11.2026: «самолётики, кораблики, космические корабли, подводные
+    лодки — применять иногда»): иконка kind (plane/ship/rocket/submarine) идёт по дуге из a в b поверх
+    map_panel с теми же (box, lon_c, lat_c, span); k — секунды от появления карты; движение с t0 длится dur;
+    за иконкой пунктирный след. keep=False — после прибытия иконка исчезает, след остаётся; keep=True —
+    остаётся стоять в точке b. Рисуется только внутри окна карты. Корабль/подлодка — bulge меньше (0.08),
+    ракета — больше (0.3), и trail можно брать C.RED для тревожного сюжета."""
     if k <= t0:
         return None
     x, y, w, h = box
@@ -728,22 +762,25 @@ def route_plane(box, k, lon_c, lat_c, span, a, b, t0=1.5, dur=16.0, bulge=0.18, 
         al = int(230 * max(0.25, 1 - age * 1.6))
         r = 2.2 * SS
         d.ellipse([px * SS - r, py * SS - r, px * SS + r, py * SS + r], fill=trail + (al,))
-    if prog < 1.0:
-        px, py = P(prog)
-        qx, qy = P(min(1.0, prog + 0.01))
-        ang = math.degrees(math.atan2(qy - py, qx - px))
+    if prog < 1.0 or keep:
+        pp = min(prog, 1.0)
+        px, py = P(pp)
+        qx, qy = P(min(1.0, pp + 0.01)) if pp < 1.0 else (px + 1, py)
+        if pp >= 1.0:
+            qx, qy = P(1.0)
+            px, py = P(0.99)
+            qx, qy, px, py = qx, qy, px, py
+            ang = math.degrees(math.atan2(qy - py, qx - px))
+            px, py = P(1.0)
+        else:
+            ang = math.degrees(math.atan2(qy - py, qx - px))
         if inside(px, py, 2):
-            # силуэт самолёта (нос вправо), затем поворот по курсу
+            # силуэт (нос вправо), затем поворот по курсу
             sz = 19 * SS
             pl = Image.new("RGBA", (int(sz * 2.6), int(sz * 2.6)), (0, 0, 0, 0))
             pd = ImageDraw.Draw(pl)
             ox, oy = pl.size[0] / 2, pl.size[1] / 2
-            body = [(ox + sz, oy), (ox + sz * 0.55, oy - sz * 0.16), (ox - sz * 0.7, oy - sz * 0.16), (ox - sz, oy - sz * 0.05), (ox - sz, oy + sz * 0.05), (ox - sz * 0.7, oy + sz * 0.16), (ox + sz * 0.55, oy + sz * 0.16)]
-            wing = [(ox + sz * 0.15, oy - sz * 0.1), (ox - sz * 0.55, oy - sz * 0.95), (ox - sz * 0.8, oy - sz * 0.9), (ox - sz * 0.3, oy - sz * 0.1)]
-            wing2 = [(xx, 2 * oy - yy) for (xx, yy) in wing]
-            tail = [(ox - sz * 0.72, oy - sz * 0.08), (ox - sz * 1.05, oy - sz * 0.45), (ox - sz * 1.15, oy - sz * 0.4), (ox - sz * 0.9, oy - sz * 0.08)]
-            tail2 = [(xx, 2 * oy - yy) for (xx, yy) in tail]
-            for poly in (body, wing, wing2, tail, tail2):
+            for poly in _icon_silhouette(kind, sz):
                 pd.polygon(poly, fill=color + (255,))
             pl = pl.rotate(-ang, resample=Image.BICUBIC)
             # тень/подложка
@@ -752,6 +789,11 @@ def route_plane(box, k, lon_c, lat_c, span, a, b, t0=1.5, dur=16.0, bulge=0.18, 
             im.paste(sh, (int(px * SS - ox) + 2 * SS, int(py * SS - oy) + 2 * SS), sh)
             im.paste(pl, (int(px * SS - ox), int(py * SS - oy)), pl)
     return done(im)
+
+
+def route_plane(box, k, lon_c, lat_c, span, a, b, **kw):
+    """самолёт по маршруту — то же, что route_icon(kind="plane")"""
+    return route_icon(box, k, lon_c, lat_c, span, a, b, kind="plane", **kw)
 
 
 # ────────────────────────────────────────────────────────────────── переходы и финиш

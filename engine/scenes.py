@@ -471,7 +471,7 @@ ev(T_DROP + 0.2, "whoosh", -16)
 def sc17b(t):
     t0 = T_DROP
     box = (710, 80, 500, 642)
-    fr = V("alaska_turkey.mov", 36.0, (500, 642), CROP_ALASKA_V, speed=0.65, src_end=41.4).at(t - t0)
+    fr = V("alaska_turkey.mov", 36.6, (500, 642), CROP_ALASKA_V, speed=0.55, src_end=41.4).at(t - t0)
     left = [S.panel((84, 100, 580, 560), entry(t, t0, 0.5), title="Аляска · США"),
             S.map_panel((104, 160, 540, 470), t - t0, "United States of America", -150.0, 64.0, 55.0, point=(-149.5, 64.2), label="Аляска")]
     right = [S.panel(RP, entry(t, t0, 0.5), title="Сброс с воздуха"),

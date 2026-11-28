@@ -89,6 +89,8 @@ T_WHOFIRST = q("whofirst", "кто первым будет обижаться", 
 S5 = q("s5", "задержали женщину за наркотики", 241)
 T_FLORIDA = q("florida", "Флорида 54-летняя", 252)
 T_FOUND = q("found", "обнаружили наркотики", 270)
+T_INTERESTING = q("interesting", "Интересно, а какую надпись", 280)
+T_COURT2 = q("court2", "для похода в суд", 286)
 
 # ── сюжет 6: ёлка-ловушка «дерево смерти» (Шотландия)
 S6 = q("s6", "елка, хотя не совсем", 294)
@@ -100,6 +102,10 @@ T_NOCRAB = q("nocrab", "ни одного живого краба", 342)
 S7 = q("s7", "солнечный пляж Дубая", 355)
 T_GYM = q("gym", "утренняя гевнастика", 369)
 T_FITNESS = q("fitness", "массовая фитнес-тренировка", 378)
+T_PROGRESS = q("progress", "Вот до чего дошел прогресс", 390)
+T_DAILY = q("daily", "Причем и людям", 398)
+T_PHYS = q("phys", "правда одним физическая", 405)
+T_ELECTRIC = q("electric", "другим электрическая", 408)
 
 # ── сюжет 8: лотерея по ошибке (Бельгия)
 S8 = q("s8", "жителям Бельгии", 408)
@@ -113,6 +119,16 @@ T_WED400 = q("wed400", "Депутат устроил дочери свадьб�
 T_COOKS = q("cooks", "около 500 поваров", 510)
 T_GROOM = q("groom", "Один только жених прибыл", 522)
 T_TRAFFIC = q("traffic", "8-километровые пробки", 529)
+T_PYLONS = q("pylons", "столбы электропередач", 534)
+T_FUN = q("fun", "Для развлечения публики", 540)
+T_RACE = q("race", "скачки с участием", 543)
+T_PRIZE = q("prize", "полагался новенький внедорожник", 547)
+T_SCALE = q("scale", "посмотрите на масштаб", 550) - 0.5
+T_POOR = q("poor", "самых беднейших штатов", 556)
+T_SURPRISE = q("surprise", "особенно удивляет", 560) - 0.7
+T_SPAN = q("span", "невероятный размах свадебного", 562)
+T_COST = q("cost", "сколько же обошлась", 571)
+T_DETAIL = q("detail", "одна любопытная деталь", 578)
 T_CASES = q("cases", "по 28 уголовным делам", 584)
 T_COURT = q("court", "Верховный суд Индии", 594)
 
@@ -120,6 +136,9 @@ T_COURT = q("court", "Верховный суд Индии", 594)
 S10 = q("s10", "Но напоследок я приготовила", 612)
 T_SHIP = q("ship", "заметили летающий корабль", 621)
 T_REFRACTION = q("refr", "преломлении света", 643)
+T_VSEDELO = q("vsedelo", "дело в преломлении", 640) - 0.1
+T_ILLUSION = q("illusion", "Возникает оптическая иллюзия", 650)
+T_SAILORS = q("sailors", "каково было морякам", 662)
 T_EFFECTS = q("effects", "спецэффекты природа", 654)
 
 # ── сюжет 11: загадочная фигура на камере (Понта-Гроса, Бразилия) — без своего кадра
@@ -152,13 +171,14 @@ STORIES = [
 # ────────────────────────────────────────────── кроп внутри контейнеров (доли кадра)
 # все 384×848-исходники — та же техника, что у 27-11: вертикальный телефонный кадр,
 # из середины вырезается горизонтальная полоса ~20-26% высоты.
-CROP_SWORD = (0, 0.398, 1, 0.601)          # flying_sword.mov; хвост CapCut с ~106 с — не брать
+CROP_SWORD = (0, 0.398, 1, 0.578)          # flying_sword.mov; низ срезан — там китайские субтитры (28.11, Fable); хвост CapCut с ~106 с — не брать
 CROP_ROBOT2 = (0, 0.372, 1, 0.585)         # robot2.mov; низ полосы урезан — там чужие англ. субтитры
 CROP_CHARGE = (0, 0.233, 0.85, 0.766)      # robots_charging.mov; TikTok-интерфейс справа срезан
-CROP_DRUG = (0.1, 0.377, 0.9, 0.56)        # drug_dealer.mov; логотипы по бокам и англ. чайрон снизу срезаны
+CROP_DRUG = (0.1, 0.377, 0.76, 0.56)       # drug_dealer.mov; логотипы по бокам, англ. чайрон снизу и штамп «Citrus County Sheriff» справа сверху (x≥0.77) срезаны
 CROP_XMAS = (0, 0.375, 1, 0.625)           # xmas_tree1.mov
 CROP_LOTTERY = (0.1, 0.45, 0.9, 0.599)    # lottery.mov; чужие логотипы по бокам срезаны
 CROP_FATA = (0.15, 0.45, 0.85, 0.55)        # fata_morgana.mov; логотипы и подпись срезаны
+CROP_WED = (0, 0.16, 1, 0.48)               # wedding.mp4; полоса между лого Al Jazeera и чайроном; окно 500 px показывает середину (28–72 % ширины), боковые подписи авторов не входят
 
 OLGA_R = (1276, 100, 560, 315)
 RP = S.RPANEL
@@ -335,7 +355,7 @@ ev(T_WALLHOUSE, "swoosh", -16); ev(T_VOLUME, "click", -20)
 
 def sc06(t):
     t0 = T_WALLHOUSE
-    fr = V("ar_wall.mp4", 0.0, (500, 642), None, speed=0.75, src_end=36.0).at(t - t0)
+    fr = V("ar_wall.mp4", 0.0, (500, 642), None, speed=0.58, src_end=37.0).at(t - t0)  # 37 с / 0.58 = 64 с ≥ сцена 62 с
     box = (740, 80, 500, 642)
     left = [S.panel((84, 100, 580, 560), entry(t, t0, 0.5), title="Мастерство без ИИ"),
             S.fact_rows((104, 160, 540, 300), [("Материал", "обычная декоративная штукатурка"), ("Вручную", "горы, лестницы, кладка")], t - t0, start=0.4, step=0.9, px=26)]
@@ -398,11 +418,21 @@ ev(T_FLORIDA, "swoosh", -16); ev(T_FOUND, "thud", -14)
 
 def sc13(t):
     t0 = T_FLORIDA
-    fr = V("drug_dealer.mov", 5.0, (1000, 562), CROP_DRUG, speed=0.9, src_end=25.0).at(t - t0)
+    fr = V("drug_dealer.mov", 0.0, (1000, 562), CROP_DRUG, speed=0.75, src_end=25.0).at(t - t0)  # 25 с / 0.75 = 33 с = до T_INTERESTING; с 26 с — англ. плашки, не брать
     right = [S.panel(RP, entry(t, t0, 0.5), title="Ситрус-Каунти · Флорида"),
              S.map_panel((1150, 505, 666, 270), t - t0, "United States of America", -82.5, 28.9, 20.0, point=(-82.47, 28.87), label="Ситрус-Каунти")]
     chips = S.chips_by_cues(CH, [("Кто", "женщина, 54 года"), ("Надпись", "«Наркодилер на пенсии»"), ("Найдено", "наркотики")], t, [t0, T_FLORIDA, T_FOUND])
     return wide(t, t0, fr, "Флорида · неудачный выбор футболки", right, chips)
+
+
+ev(T_INTERESTING, "click", -20)
+
+
+def sc13b(t):
+    rows = [("На пенсию", "вышла только на словах"), ("Вопрос дня", "какая футболка — для суда?")]
+    layers = [S.panel((1276, 120, 560, 280), entry(t, T_INTERESTING), title="Гардероб для прогулки"),
+              rows_by_cues((1306, 200, 500, 200), rows, t, [T_INTERESTING + 0.3, T_COURT2], px=22, label_px=16)]
+    return olga_frame(t, *layers)
 
 
 # ────────────────────────────────────────────────── сюжет 6: ёлка «дерево смерти»
@@ -434,11 +464,21 @@ ev(T_GYM, "swoosh", -16); ev(T_FITNESS, "click", -20)
 
 def sc17(t):
     t0 = T_GYM
-    fr = V("robots_charging.mov", 0.0, (1000, 562), CROP_CHARGE, speed=0.6, src_end=13.5).at(t - t0)
+    fr = V("robots_charging.mov", 0.0, (1000, 562), CROP_CHARGE, speed=0.52, src_end=13.8).at(t - t0)  # 13.8 / 0.52 = 26.5 с ≥ до T_PROGRESS (25.8 с)
     right = [S.panel(RP, entry(t, t0, 0.5), title="Пляж · Дубай, ОАЭ"),
              S.map_panel((1150, 505, 666, 270), t - t0, "United Arab Emirates", 55.27, 25.2, 6.0, point=(55.27, 25.2), label="Дубай")]
     chips = S.chips_by_cues(CH, [("Кто", "люди и человекоподобные роботы"), ("Что", "массовая зарядка")], t, [t0, T_FITNESS])
     return wide(t, t0, fr, "Дубай · зарядка с роботами", right, chips)
+
+
+ev(T_PROGRESS, "click", -20)
+
+
+def sc17b(t):
+    rows = [("Зарядка нужна всем", "и людям, и роботам"), ("Одним", "физическая"), ("Другим", "электрическая")]
+    layers = [S.panel((1276, 120, 560, 340), entry(t, T_PROGRESS), title="Вот до чего дошёл прогресс"),
+              rows_by_cues((1306, 200, 500, 260), rows, t, [T_DAILY, T_PHYS, T_ELECTRIC], px=22, label_px=16)]
+    return olga_frame(t, *layers)
 
 
 # ────────────────────────────────────────────────── сюжет 8: лотерея Бельгии
@@ -481,11 +521,45 @@ def sc22(t):
     box = (740, 80, 500, 642)
     # это эфирный материал Al Jazeera — лого сверху слева и подпись-чайрон снизу держатся
     # всю дорожку, не только в хвосте; берём узкую чистую полосу между ними
-    fr = V("wedding.mp4", 0.0, (500, 642), (0, 0.16, 1, 0.48), speed=0.8, src_end=15.0).at(t - t0)
+    # отрезки клипа по словам: толпа с высоты → жених машет из машины → пробки с высоты → люди на опорах ЛЭП
+    if t < T_GROOM:
+        fr = V("wedding.mp4", 0.0, (500, 642), CROP_WED, speed=0.5, src_end=15.2).at(t - t0)
+    elif t < T_TRAFFIC:
+        fr = V("wedding.mp4", 31.0, (500, 642), CROP_WED, speed=0.8, src_end=39.5).at(t - T_GROOM)
+    elif t < T_PYLONS:
+        fr = V("wedding.mp4", 16.0, (500, 642), CROP_WED, speed=1.0, src_end=24.5).at(t - T_TRAFFIC)
+    else:
+        fr = V("wedding.mp4", 25.0, (500, 642), CROP_WED, speed=0.6, src_end=30.5).at(t - T_PYLONS)
     right = [S.panel(RP, entry(t, t0, 0.5), title="Индия"),
              S.fact_rows((1150, 515, 666, 300), [("Гостей", "около 400 000"), ("Поваров", "около 500"), ("Вертолётных площадок", "5"), ("Машин жениха", "более 150")], t - t0, start=0.3, step=0.8, px=24)]
     chips = S.chips_by_cues(CH, [("Пробки", "8 км"), ("Цветы", "доставлены из Китая")], t, [T_TRAFFIC, T_TRAFFIC + 2.0])
     return vbox(t, t0, fr, "Свадьба дочери депутата", box, [], right, chips)
+
+
+ev(T_FUN, "click", -20); ev(T_SCALE, "swoosh", -16); ev(T_SURPRISE, "click", -20)
+
+
+def sc22b(t):
+    rows = [("Скачки", "200 всадников"), ("Приз победителю", "новенький внедорожник")]
+    layers = [S.panel((1276, 120, 560, 280), entry(t, T_FUN), title="Развлечения для гостей"),
+              rows_by_cues((1306, 200, 500, 200), rows, t, [T_RACE, T_PRIZE], px=22, label_px=16)]
+    return olga_frame(t, *layers)
+
+
+def sc22c(t):
+    t0 = T_SCALE
+    fr = V("wedding.mp4", 2.0, (500, 642), CROP_WED, speed=0.6, src_end=8.5).at(t - t0)  # 6.5 / 0.6 = 10.8 с ≥ до T_SURPRISE (10.2 с)
+    right = [S.panel(RP, entry(t, t0, 0.5), title="Индия"),
+             S.fact_rows((1150, 515, 666, 220), [("Гостей", "около 400 000"), ("Штат", "один из беднейших в стране")], t - t0, start=0.4, step=0.9, px=26)]
+    chips = S.chips_by_cues(CH, [("Масштаб", "сотни тысяч гостей"), ("На фоне", "бедности местного населения")], t, [t0 + 0.5, T_POOR])
+    return vbox(t, t0, fr, "Масштаб мероприятия", (740, 80, 500, 642), [], right, chips)
+
+
+def sc22d(t):
+    rows = [("Размах", "свадьба избранника на фоне бедности"), ("Вопрос", "во сколько обошлась и из каких средств"), ("Ещё деталь", "об отце невесты")]
+    layers = [S.panel((1276, 120, 560, 340), entry(t, T_SURPRISE), title="Что особенно удивляет"),
+              rows_by_cues((1306, 200, 500, 260), rows, t, [T_SPAN, T_COST, T_DETAIL], px=22, label_px=16)]
+    return olga_frame(t, *layers)
 
 
 ev(T_CASES, "thud", -14)
@@ -509,11 +583,22 @@ ev(T_SHIP, "swoosh", -16); ev(T_REFRACTION, "glitch", -16)
 
 def sc25(t):
     t0 = T_SHIP
-    fr = V("fata_morgana.mov", 0.0, (1000, 562), CROP_FATA, speed=0.7, src_end=11.5).at(t - t0)
+    fr = V("fata_morgana.mov", 0.0, (1000, 562), CROP_FATA, speed=0.5, src_end=11.5).at(t - t0)  # 11.5 / 0.5 = 23 с ≥ до T_VSEDELO (20.4 с)
     right = [S.panel(RP, entry(t, t0, 0.5), title="Аджман · ОАЭ"),
              S.map_panel((1150, 505, 666, 270), t - t0, "United Arab Emirates", 55.44, 25.41, 6.0, point=(55.44, 25.41), label="Аджман")]
     chips = S.chips_by_cues(CH, [("Причина", "преломление света в разных слоях воздуха"), ("Явление", "фата-моргана")], t, [T_REFRACTION, T_EFFECTS])
     return wide(t, t0, fr, "Аджман · судно «парит» над водой", right, chips)
+
+
+ev(T_VSEDELO, "click", -20)
+
+
+def sc25b(t):
+    rows = [("Причина", "преломление света в слоях воздуха"), ("Иллюзия", "судно будто парит над водой"),
+            ("Спецэффекты", "природа создаёт без компьютера"), ("Моряки прошлого", "видели то же без объяснения")]
+    layers = [S.panel((1276, 120, 560, 400), entry(t, T_VSEDELO), title="Фата-моргана — как это работает"),
+              rows_by_cues((1306, 200, 500, 320), rows, t, [T_VSEDELO + 0.3, T_ILLUSION, T_EFFECTS, T_SAILORS], px=22, label_px=16)]
+    return olga_frame(t, *layers)
 
 
 # ────────────────────────────────────────────────── сюжет 11: загадочная фигура (без кадра)
@@ -555,7 +640,7 @@ def sc29(t):
     k_out = 1 - smoother(seg(t, T_LIKE - 0.4, T_LIKE))
     layers = []
     if k_out > 0:
-        wins = [("zipline.mp4", 2.0, None, "Гуйчжоу"), ("wedding.mp4", 5.0, (0, 0.16, 1, 0.48), "Индия"), ("fata_morgana.mov", 1.0, CROP_FATA, "Аджман")]
+        wins = [("zipline.mp4", 2.0, None, "Гуйчжоу"), ("wedding.mp4", 5.0, CROP_WED, "Индия"), ("fata_morgana.mov", 1.0, CROP_FATA, "Аджман")]
         recs = [T_TOMORROW, T_TOMORROW + 0.5, T_TOMORROW + 1.0]
         for i, (nm, src, cr, lab) in enumerate(wins):
             k = seg(t, recs[i], recs[i] + 0.5) * k_out
@@ -583,12 +668,12 @@ _B0 = [
     (S2, sc05), (T_WALLHOUSE, sc06),
     (S3, sc07), (T_DEMO, sc08),
     (S4, sc09), (T_SENSORS, sc10), (T_WHOFIRST, sc11),
-    (S5, sc12), (T_FLORIDA, sc13),
+    (S5, sc12), (T_FLORIDA, sc13), (T_INTERESTING, sc13b),
     (S6, sc14), (T_10YEARS, sc15),
-    (S7, sc16), (T_GYM, sc17),
+    (S7, sc16), (T_GYM, sc17), (T_PROGRESS, sc17b),
     (S8, sc18), (T_MISTAKE, sc19), (T_DIVIDE, sc20),
-    (S9, sc21), (T_WED400, sc22), (T_CASES, sc23),
-    (S10, sc24), (T_SHIP, sc25),
+    (S9, sc21), (T_WED400, sc22), (T_FUN, sc22b), (T_SCALE, sc22c), (T_SURPRISE, sc22d), (T_CASES, sc23),
+    (S10, sc24), (T_SHIP, sc25), (T_VSEDELO, sc25b),
     (S11, sc26), (T_CITY, sc27), (T_ALIEN, sc28),
     (T_TOMORROW, sc29),
 ]

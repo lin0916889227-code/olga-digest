@@ -245,11 +245,23 @@ def story_open(tt, num, title, place, dur=2.4):
 _OLGA = {}
 
 
+OLGA_HOLD = []   # [(a, b)] мастер-время: переходы между дублями, вшитые в запись (сдвиг/размытие/белая
+                 # рамка из приложения) — вместо них держим первый чистый кадр после b: получается
+                 # обычная монтажная склейка на паузе речи (28.11.2026, Fable; список задаёт scenes.py)
+
+
+def olga_time(t):
+    for a, b in OLGA_HOLD:
+        if a <= t < b:
+            return b + 0.04
+    return t
+
+
 def olga(t, size=(W, H), cx=0.5, cy=0.42, sharpen=0.3):
     key = (size, cx, cy)
     if key not in _OLGA:
         _OLGA[key] = C.Vid("olga.mov", 0.0, size=size, cx=cx, cy=cy, sharpen=sharpen)
-    return _OLGA[key].at(t)
+    return _OLGA[key].at(olga_time(t))
 
 
 _VIG = None

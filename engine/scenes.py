@@ -40,6 +40,13 @@ TICKER = [
 
 EVENTS = []          # (мастер-время, звук, дБ) — читает sborka.py
 
+# Переходы между дублями, вшитые в запись ведущей (сдвиг кадра, размытие, белая «полароидная» рамка
+# из приложения, по 0,7–2 с перед каждым новым сюжетом) — найдены сканом разницы кадров 28.11.2026.
+# В этих окнах studio.olga() держит первый чистый кадр после окна: монтажная склейка на паузе речи.
+S.OLGA_HOLD = [(60.03, 61.2), (128.43, 130.0), (175.73, 177.1), (238.23, 239.6), (289.86, 291.1),
+               (357.33, 359.2), (410.56, 412.6), (485.33, 487.33), (614.03, 616.1), (670.66, 672.7),
+               (740.16, 742.3)]
+
 
 def ev(t, snd, db=-16.0):
     EVENTS.append((t, snd, db))
@@ -369,7 +376,7 @@ def sc07(t):
     return stinger(img, t, 3)
 
 
-ev(T_DEMO, "swoosh", -16); ev(T_BIOSIGNAL, "glitch", -16)
+ev(T_DEMO, "swoosh", -16); ev(T_BIOSIGNAL, "glitch", -22)
 
 
 def sc08(t):
@@ -578,7 +585,7 @@ def sc24(t):
     return stinger(img, t, 10)
 
 
-ev(T_SHIP, "swoosh", -16); ev(T_REFRACTION, "glitch", -16)
+ev(T_SHIP, "swoosh", -16); ev(T_REFRACTION, "glitch", -22)
 
 
 def sc25(t):
@@ -607,7 +614,7 @@ def sc26(t):
     return stinger(img, t, 11)
 
 
-ev(T_CITY, "swoosh", -16); ev(T_FLASH, "glitch", -16); ev(T_ALIEN, "boing", -18)
+ev(T_CITY, "swoosh", -16); ev(T_FLASH, "glitch", -22); ev(T_ALIEN, "boing", -18)
 
 
 def sc27(t):

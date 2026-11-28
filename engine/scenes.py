@@ -35,10 +35,34 @@ TICKER = [
     "Бельгия: лотерея по ошибке объявила победителями 357 тысяч человек",
     "Индия: депутат сыграл свадьбу дочери на 400 тысяч гостей",
     "ОАЭ: у побережья Аджмана заметили «летающий» корабль-мираж",
-    "Бразилия: камера наблюдения сняла загадочную светящуюся фигуру",
 ]
 
 EVENTS = []          # (мастер-время, звук, дБ) — читает sborka.py
+
+# ВЫРЕЗ (его слово 28.11.2026: сюжет 11 без исходника «не делаем»): мастер-отрезки, которых в ролике нет.
+# Границы — на мёртвых паузах стыков дублей: после «…научного обоснования наяву» и перед «Ну что, друзья мои».
+CUTS = [(671.05, 741.05)]
+CUT_END = CUTS[-1][1]
+
+
+def OUT(m):
+    """мастер-время → время ролика (минус вырезы)"""
+    o = m
+    for a, b in CUTS:
+        if m >= b:
+            o -= (b - a)
+        elif m > a:
+            o -= (m - a)
+    return o
+
+
+def MASTER(o):
+    """время ролика → мастер-время"""
+    m = o
+    for a, b in CUTS:
+        if m >= a:
+            m += (b - a)
+    return m
 
 # Переходы между дублями, вшитые в запись ведущей (сдвиг кадра, размытие, белая «полароидная» рамка
 # из приложения, по 0,7–2 с перед каждым новым сюжетом) — найдены сканом разницы кадров 28.11.2026.
@@ -161,7 +185,11 @@ T_LIKE = q("like", "Ставьте лайк", 748)
 T_BYE = q("bye", "до скорого", 757)
 END = C.master_dur()
 
-STORIES = [
+# Стыки дублей в записи (мёртвая пауза 0,7–1,7 с + переход приложения) перед сюжетами 2, 3, 7, 8, 9, 10:
+# отбивка стартует прямо на стыке и закрывает его шторкой, титул держится до её первых слов (его слово
+# 28.11.2026 про «затык» на стыках). Для сюжетов 4, 5, 6 стык далеко от начала — там удержание кадра с наездом.
+JOIN = {2: 60.03, 3: 128.43, 7: 357.33, 8: 410.56, 9: 485.33, 10: 614.03}
+_ST = [
     (S1, "Зиплайн проложили прямо над пропастью", "Гуйчжоу, Китай"),
     (S2, "Великую стену вылепили на обычной стене", "штукатурка, вручную"),
     (S3, "Меч, который летает силой мысли", "Китай"),
@@ -172,19 +200,25 @@ STORIES = [
     (S8, "Лотерея по ошибке объявила 357 тысяч победителей", "Бельгия"),
     (S9, "Свадьба дочери депутата на 400 тысяч гостей", "Индия"),
     (S10, "Корабль-мираж у побережья", "Аджман, ОАЭ"),
-    (S11, "Загадочная фигура на камере наблюдения", "Понта-Гроса, Бразилия"),
 ]
+STORIES = []
+for _n, (_s, _title, _place) in enumerate(_ST, 1):
+    _t0 = JOIN.get(_n, _s)
+    STORIES.append((_t0, _title, _place, 2.4 + (_s - _t0)))
+    ev(_t0, "whoosh", -14)
 
 # ────────────────────────────────────────────── кроп внутри контейнеров (доли кадра)
 # все 384×848-исходники — та же техника, что у 27-11: вертикальный телефонный кадр,
 # из середины вырезается горизонтальная полоса ~20-26% высоты.
 CROP_SWORD = (0, 0.398, 1, 0.578)          # flying_sword.mov; низ срезан — там китайские субтитры (28.11, Fable); хвост CapCut с ~106 с — не брать
 CROP_ROBOT2 = (0, 0.372, 1, 0.585)         # robot2.mov; низ полосы урезан — там чужие англ. субтитры
-CROP_CHARGE = (0, 0.233, 0.85, 0.766)      # robots_charging.mov; TikTok-интерфейс справа срезан
-CROP_DRUG = (0.1, 0.377, 0.76, 0.56)       # drug_dealer.mov; логотипы по бокам, англ. чайрон снизу и штамп «Citrus County Sheriff» справа сверху (x≥0.77) срезаны
+CROP_CHARGE = (0, 0.233, 0.85, 0.66)       # robots_charging.mov; TikTok-интерфейс справа и англ. подпись «Kite Beach» снизу срезаны
+CROP_DRUG = (0.1, 0.377, 0.76, 0.56)       # drug_dealer.mov (запись экрана, больше не используется)
+CROP_DRUG_HD = (0, 0.08, 1, 0.88)          # drug_hd.mp4 (Inside Edition 1920×1080): штамп шерифа сверху справа и знак канала снизу слева срезаны
 CROP_XMAS = (0, 0.375, 1, 0.625)           # xmas_tree1.mov
 CROP_LOTTERY = (0.1, 0.45, 0.9, 0.599)    # lottery.mov; чужие логотипы по бокам срезаны
-CROP_FATA = (0.15, 0.45, 0.85, 0.55)        # fata_morgana.mov; логотипы и подпись срезаны
+CROP_FATA = (0.15, 0.45, 0.85, 0.55)        # fata_morgana.mov (запись экрана, больше не используется)
+CROP_FATA_HD = (0.25, 0.21, 0.75, 0.49)     # fata_hd.mp4 (1920×1080, Аджман): полоса горизонта с «висящей» лодкой, 960×302
 CROP_WED = (0, 0.16, 1, 0.48)               # wedding.mp4; полоса между лого Al Jazeera и чайроном; окно 500 px показывает середину (28–72 % ширины), боковые подписи авторов не входят
 
 OLGA_R = (1276, 100, 560, 315)
@@ -195,7 +229,7 @@ CH = S.CHIPS
 # ────────────────────────────────────────────────────────────── общие сборки кадра
 def chrome(img, t, ticker=True, caps=True, cap_y=S.CAP_Y, t_ticker=None):
     return S.chrome(img, t, k_ticker=1.0 if ticker else 0.0, ticker_items=TICKER, caps=caps, cap_y=cap_y,
-                    t_ticker=t if t_ticker is None else t_ticker)
+                    t_ticker=OUT(t) if t_ticker is None else t_ticker)   # бегущая строка — по времени ролика, без скачка на вырезе
 
 
 def olga_frame(t, *layers, lt=None, lt_k=1.0):
@@ -207,8 +241,8 @@ def olga_frame(t, *layers, lt=None, lt_k=1.0):
 
 
 def stinger(img, t, n):
-    t0, title, place = STORIES[n - 1]
-    return S.over(img, S.story_open(t - t0, n, title, place))
+    t0, title, place, dur = STORIES[n - 1]
+    return S.over(img, S.story_open(t - t0, n, title, place, dur=dur))
 
 
 def entry(t, t0, d=0.35):
@@ -236,6 +270,13 @@ def wide(t, t0, fr, label, right=(), chips=None, box=S.LSTAGE, olga_box=OLGA_R):
         img = S.over(img, chips)
     img = chrome(img, t)
     return flash_in(img, t, t0)
+
+
+def sbox(cw, ch, kmax=2.6, maxw=1000, maxh=562, x=84, y=100):
+    """окно под мелкий исходник: полоса cw×ch растягивается не больше kmax (его слово 28.11: «отвратительное качество»)"""
+    k = min(kmax, maxw / cw, maxh / ch)
+    w, h = int(cw * k) // 2 * 2, int(ch * k) // 2 * 2
+    return (x, y + (maxh - h) // 2, w, h)
 
 
 def vbox(t, t0, fr, label, box, left=(), right=(), chips=None, olga_box=OLGA_R):
@@ -311,6 +352,16 @@ def sc01(t):
         kk = seg(t, 0.2, 0.8)
         layers.append(S.alpha(S.kicker_line(kk, "Сегодня в выпуске", x=84, y=150), 1 - k_out))
         layers.append(S.alpha(line(kk, "Истории, в которые трудно поверить", 84, 230, 54, C.WHITE, "head"), 1 - k_out))
+        ww, wh, y = 540, 304, 330
+        teasers = [(0.3, "zipline_hd.mp4", 2.0, None, "Гуйчжоу · зиплайн над пропастью"),
+                   (0.8, "wedding.mp4", 0.0, CROP_WED, "Индия · свадьба на 400 тысяч гостей"),
+                   (1.3, "xmas_tree1.mov", 34.0, CROP_XMAS, "Шотландия · ёлка-ловушка")]
+        for i, (tw, nm, src, cr, lab) in enumerate(teasers):
+            k = seg(t, tw, tw + 0.5) * (1 - k_out)
+            if k <= 0:
+                continue
+            fr = V(nm, src, (ww, wh), cr).at(max(0.0, t - tw))
+            layers.append(S.framed(fr, (84 + i * 576, y, ww, wh), k, r=12, label=lab, live=True, slide=(0, 50)))
         layers.append(S.olga_window(t, seg(t, 0.0, 0.5) * (1 - k_out), box=(1516, 720, 320, 180)))
     img = S.over(img, *[l for l in layers if l is not None])
     if k_title > 0:
@@ -334,7 +385,7 @@ for _x in (T_SKYHOLE,):
 
 def sc03(t):
     t0 = S1
-    fr = V("zipline.mp4", 0.0, (1000, 562), None, speed=0.55, src_end=21.0).at(t - t0)
+    fr = V("zipline_hd.mp4", 0.0, (1000, 562), None, speed=0.65, src_end=18.9).at(t - t0)  # оригинал 1920×1080 (Duke Lin), 18,9 с / 0,65 = 29 с ≥ 28,4
     right = [S.panel(RP, entry(t, t0, 0.5), title="Гуйчжоу · Китай"),
              S.map_panel((1150, 505, 666, 270), t - t0, "China", 106.6, 26.6, 10.0, point=(106.63, 26.65), label="Гуйчжоу")]
     chips = S.chips_by_cues(CH, [("Что", "трос над карстовым провалом"), ("Называют", "«небесной воронкой»")], t, [T_PROVINCE, T_SKYHOLE])
@@ -381,11 +432,12 @@ ev(T_DEMO, "swoosh", -16); ev(T_BIOSIGNAL, "glitch", -22)
 
 def sc08(t):
     t0 = T_DEMO
-    fr = V("flying_sword.mov", 0.0, (1000, 562), CROP_SWORD, speed=0.8, src_end=45.0).at(t - t0)
+    box = sbox(384, 848 * (CROP_SWORD[3] - CROP_SWORD[1]))          # 998×396, растяжка ×2,6 вместо ×3,7
+    fr = V("flying_sword.mov", 0.0, box[2:], CROP_SWORD, speed=0.8, src_end=45.0).at(t - t0)
     right = [S.panel(RP, entry(t, t0, 0.5), title="Китай"),
              S.fact_rows((1150, 515, 666, 220), [("Секрет", "преобразование сигналов тела в команду"), ("Никакой магии", "просто электроника")], t - t0, start=0.4, step=0.9, px=26)]
     chips = S.chips_by_cues(CH, [("Управление", "силой мысли/движением")], t, [T_BIOSIGNAL])
-    return wide(t, t0, fr, "Изобретатель · летающий меч", right, chips)
+    return vbox(t, t0, fr, "Изобретатель · летающий меч", box, [], right, chips)
 
 
 # ────────────────────────────────────────────────── сюжет 4: робот-осязание
@@ -401,11 +453,12 @@ for _x in (T_HANDSHAKE,):
 
 def sc10(t):
     t0 = T_SENSORS
-    fr = V("robot2.mov", 0.0, (1000, 562), CROP_ROBOT2, speed=0.8, src_end=50.0).at(t - t0)
+    box = sbox(384, 848 * (CROP_ROBOT2[3] - CROP_ROBOT2[1]))         # 998×469 вместо ×3,1
+    fr = V("robot2.mov", 0.0, box[2:], CROP_ROBOT2, speed=0.8, src_end=50.0).at(t - t0)
     right = [S.panel(RP, entry(t, t0, 0.5), title="Человекоподобный робот"),
              S.fact_rows((1150, 515, 666, 220), [("Датчиков осязания", "около 1500"), ("Умеет", "пожать руку, дать пять, кулак")], t - t0, start=0.4, step=0.9, px=26)]
     chips = S.chips_by_cues(CH, [("Приветствует", "кулаком")], t, [T_HANDSHAKE])
-    return wide(t, t0, fr, "Китай · робот с чувством осязания", right, chips)
+    return vbox(t, t0, fr, "Китай · робот с чувством осязания", box, [], right, chips)
 
 
 def sc11(t):
@@ -425,7 +478,13 @@ ev(T_FLORIDA, "swoosh", -16); ev(T_FOUND, "thud", -14)
 
 def sc13(t):
     t0 = T_FLORIDA
-    fr = V("drug_dealer.mov", 0.0, (1000, 562), CROP_DRUG, speed=0.75, src_end=25.0).at(t - t0)  # 25 с / 0.75 = 33 с = до T_INTERESTING; с 26 с — англ. плашки, не брать
+    # женщина в футболке (0–8 с) → надпись крупно и фоторобот (52–61 с) → мигалки (68–73,5 с); всё 1080p
+    if t - t0 < 11.4:
+        fr = V("drug_hd.mp4", 0.0, (1000, 562), CROP_DRUG_HD, speed=0.7, src_end=8.0).at(t - t0)
+    elif t - t0 < 24.3:
+        fr = V("drug_hd.mp4", 52.0, (1000, 562), CROP_DRUG_HD, speed=0.7, src_end=61.0).at(t - t0 - 11.4)
+    else:
+        fr = V("drug_hd.mp4", 68.0, (1000, 562), CROP_DRUG_HD, speed=0.6, src_end=73.5).at(t - t0 - 24.3)
     right = [S.panel(RP, entry(t, t0, 0.5), title="Ситрус-Каунти · Флорида"),
              S.map_panel((1150, 505, 666, 270), t - t0, "United States of America", -82.5, 28.9, 20.0, point=(-82.47, 28.87), label="Ситрус-Каунти")]
     chips = S.chips_by_cues(CH, [("Кто", "женщина, 54 года"), ("Надпись", "«Наркодилер на пенсии»"), ("Найдено", "наркотики")], t, [t0, T_FLORIDA, T_FOUND])
@@ -471,11 +530,12 @@ ev(T_GYM, "swoosh", -16); ev(T_FITNESS, "click", -20)
 
 def sc17(t):
     t0 = T_GYM
-    fr = V("robots_charging.mov", 0.0, (1000, 562), CROP_CHARGE, speed=0.52, src_end=13.8).at(t - t0)  # 13.8 / 0.52 = 26.5 с ≥ до T_PROGRESS (25.8 с)
+    box = (84, 124, 462, 514)                                        # портретная полоса 326×362 → ×1,42 вместо ×3,1
+    fr = V("robots_charging.mov", 0.0, box[2:], CROP_CHARGE, speed=0.52, src_end=13.8).at(t - t0)  # 13.8 / 0.52 = 26.5 с ≥ до T_PROGRESS (25.8 с)
     right = [S.panel(RP, entry(t, t0, 0.5), title="Пляж · Дубай, ОАЭ"),
              S.map_panel((1150, 505, 666, 270), t - t0, "United Arab Emirates", 55.27, 25.2, 6.0, point=(55.27, 25.2), label="Дубай")]
     chips = S.chips_by_cues(CH, [("Кто", "люди и человекоподобные роботы"), ("Что", "массовая зарядка")], t, [t0, T_FITNESS])
-    return wide(t, t0, fr, "Дубай · зарядка с роботами", right, chips)
+    return vbox(t, t0, fr, "Дубай · зарядка с роботами", box, [], right, chips)
 
 
 ev(T_PROGRESS, "click", -20)
@@ -499,11 +559,12 @@ ev(T_MISTAKE, "swoosh", -16); ev(T_46M, "ding", -16)
 
 def sc19(t):
     t0 = T_MISTAKE
-    fr = V("lottery.mov", 0.0, (1000, 562), CROP_LOTTERY, speed=0.9, src_end=65.0).at(t - t0)
+    box = sbox(384 * (CROP_LOTTERY[2] - CROP_LOTTERY[0]), 848 * (CROP_LOTTERY[3] - CROP_LOTTERY[1]))   # 798×328 вместо ×4,4
+    fr = V("lottery.mov", 0.0, box[2:], CROP_LOTTERY, speed=0.9, src_end=65.0).at(t - t0)
     right = [S.panel(RP, entry(t, t0, 0.5), title="Бельгия"),
              S.map_panel((1150, 505, 666, 270), t - t0, "Belgium", 4.47, 50.5, 4.0, point=(4.35, 50.85), label="Брюссель")]
     chips = S.chips_by_cues(CH, [("Ошибочно объявлены", "357 000 победителей"), ("Приз", "46 млн евро"), ("На деле", "никому не достался")], t, [t0, T_46M, T_46M + 2.0])
-    return wide(t, t0, fr, "Бельгия · ошибка лотереи", right, chips)
+    return vbox(t, t0, fr, "Бельгия · ошибка лотереи", box, [], right, chips)
 
 
 def sc20(t):
@@ -525,7 +586,7 @@ for _x in (T_COOKS, T_GROOM, T_TRAFFIC):
 
 def sc22(t):
     t0 = T_WED400
-    box = (740, 80, 500, 642)
+    box = (84, 80, 500, 642)                                        # к левому краю (его слово 28.11: «всё в куче, слева пусто»)
     # это эфирный материал Al Jazeera — лого сверху слева и подпись-чайрон снизу держатся
     # всю дорожку, не только в хвосте; берём узкую чистую полосу между ними
     # отрезки клипа по словам: толпа с высоты → жених машет из машины → пробки с высоты → люди на опорах ЛЭП
@@ -559,7 +620,7 @@ def sc22c(t):
     right = [S.panel(RP, entry(t, t0, 0.5), title="Индия"),
              S.fact_rows((1150, 515, 666, 220), [("Гостей", "около 400 000"), ("Штат", "один из беднейших в стране")], t - t0, start=0.4, step=0.9, px=26)]
     chips = S.chips_by_cues(CH, [("Масштаб", "сотни тысяч гостей"), ("На фоне", "бедности местного населения")], t, [t0 + 0.5, T_POOR])
-    return vbox(t, t0, fr, "Масштаб мероприятия", (740, 80, 500, 642), [], right, chips)
+    return vbox(t, t0, fr, "Масштаб мероприятия", (84, 80, 500, 642), [], right, chips)
 
 
 def sc22d(t):
@@ -590,11 +651,12 @@ ev(T_SHIP, "swoosh", -16); ev(T_REFRACTION, "glitch", -22)
 
 def sc25(t):
     t0 = T_SHIP
-    fr = V("fata_morgana.mov", 0.0, (1000, 562), CROP_FATA, speed=0.5, src_end=11.5).at(t - t0)  # 11.5 / 0.5 = 23 с ≥ до T_VSEDELO (20.4 с)
+    box = (84, 223, 1000, 314)                                       # 960×302 → ×1,04
+    fr = V("fata_hd.mp4", 5.0, box[2:], CROP_FATA_HD, speed=1.0, src_end=42.0).at(t - t0)  # 37 с ≥ 20,4
     right = [S.panel(RP, entry(t, t0, 0.5), title="Аджман · ОАЭ"),
              S.map_panel((1150, 505, 666, 270), t - t0, "United Arab Emirates", 55.44, 25.41, 6.0, point=(55.44, 25.41), label="Аджман")]
     chips = S.chips_by_cues(CH, [("Причина", "преломление света в разных слоях воздуха"), ("Явление", "фата-моргана")], t, [T_REFRACTION, T_EFFECTS])
-    return wide(t, t0, fr, "Аджман · судно «парит» над водой", right, chips)
+    return vbox(t, t0, fr, "Аджман · судно «парит» над водой", box, [], right, chips)
 
 
 ev(T_VSEDELO, "click", -20)
@@ -647,7 +709,7 @@ def sc29(t):
     k_out = 1 - smoother(seg(t, T_LIKE - 0.4, T_LIKE))
     layers = []
     if k_out > 0:
-        wins = [("zipline.mp4", 2.0, None, "Гуйчжоу"), ("wedding.mp4", 5.0, CROP_WED, "Индия"), ("fata_morgana.mov", 1.0, CROP_FATA, "Аджман")]
+        wins = [("zipline_hd.mp4", 2.0, None, "Гуйчжоу"), ("wedding.mp4", 5.0, CROP_WED, "Индия"), ("fata_hd.mp4", 10.0, CROP_FATA_HD, "Аджман")]
         recs = [T_TOMORROW, T_TOMORROW + 0.5, T_TOMORROW + 1.0]
         for i, (nm, src, cr, lab) in enumerate(wins):
             k = seg(t, recs[i], recs[i] + 0.5) * k_out
@@ -661,6 +723,7 @@ def sc29(t):
     if kk > 0:
         layers.append(S.pills(kk, items, cy=H - S.TICKER_H - 250, step=0.6))
     img = olga_frame(t, *layers)
+    img = S.flash(img, seg(t, CUT_END, CUT_END + 0.14), 0.55)      # засвет на склейке выреза
     k_end = seg(t, T_BYE + 0.4, END - 0.1)
     if k_end > 0:
         fin = S.over(C.studio_bg(t, 0.8), S.title_card(1.0, small="До встречи завтра"))
@@ -672,35 +735,44 @@ def sc29(t):
 _B0 = [
     (0.0, sc01),
     (S1, sc02), (T_PROVINCE, sc03), (T_HEART, sc04),
-    (S2, sc05), (T_WALLHOUSE, sc06),
-    (S3, sc07), (T_DEMO, sc08),
+    (JOIN[2], sc05), (T_WALLHOUSE, sc06),
+    (JOIN[3], sc07), (T_DEMO, sc08),
     (S4, sc09), (T_SENSORS, sc10), (T_WHOFIRST, sc11),
     (S5, sc12), (T_FLORIDA, sc13), (T_INTERESTING, sc13b),
     (S6, sc14), (T_10YEARS, sc15),
-    (S7, sc16), (T_GYM, sc17), (T_PROGRESS, sc17b),
-    (S8, sc18), (T_MISTAKE, sc19), (T_DIVIDE, sc20),
-    (S9, sc21), (T_WED400, sc22), (T_FUN, sc22b), (T_SCALE, sc22c), (T_SURPRISE, sc22d), (T_CASES, sc23),
-    (S10, sc24), (T_SHIP, sc25), (T_VSEDELO, sc25b),
-    (S11, sc26), (T_CITY, sc27), (T_ALIEN, sc28),
-    (T_TOMORROW, sc29),
+    (JOIN[7], sc16), (T_GYM, sc17), (T_PROGRESS, sc17b),
+    (JOIN[8], sc18), (T_MISTAKE, sc19), (T_DIVIDE, sc20),
+    (JOIN[9], sc21), (T_WED400, sc22), (T_FUN, sc22b), (T_SCALE, sc22c), (T_SURPRISE, sc22d), (T_CASES, sc23),
+    (JOIN[10], sc24), (T_SHIP, sc25), (T_VSEDELO, sc25b),
+    (CUT_END, sc29),              # сюжет 11 (sc26–sc28) вырезан его словом 28.11.2026
 ]
+
+
+def _wrap_master(fn):
+    return lambda o, fn=fn: fn(MASTER(o))
 
 
 _B = []
 for i, (t0, fn) in enumerate(_B0):
-    _B.append(("%02d" % (i + 1), t0, fn))
+    _B.append(("%02d" % (i + 1), OUT(t0), _wrap_master(fn)))
+END_OUT = OUT(END)
 
 SCENES = []
 for i, (sid, t0, fn) in enumerate(_B):
-    t1 = _B[i + 1][1] if i + 1 < len(_B) else END
+    t1 = _B[i + 1][1] if i + 1 < len(_B) else END_OUT
     f0, f1 = int(round(t0 * C.FPS)), int(round(t1 * C.FPS))
     SCENES.append({"id": sid, "t0": f0 / C.FPS, "t1": f1 / C.FPS, "f0": f0, "f1": f1, "fn": fn})
 BY_ID = {s["id"]: s for s in SCENES}
 
 
-# ── для sborka.py: всё в ВРЕМЕНИ РОЛИКА (нет пауз в этом выпуске — ролик = мастер-шкала один в один)
-EVENTS_OUT = [(t, snd, db) for (t, snd, db) in EVENTS]
-VOICE_PIECES = [(0.0, 0.0, END)]
+# ── для sborka.py: всё в ВРЕМЕНИ РОЛИКА (мастер минус вырезы)
+EVENTS_OUT = [(OUT(t), snd, db) for (t, snd, db) in EVENTS if not any(a <= t < b for a, b in CUTS)]
+VOICE_PIECES = []          # (старт в ролике, старт в мастере, длительность)
+_m = 0.0
+for _a, _b in CUTS:
+    VOICE_PIECES.append((OUT(_m), _m, _a - _m))
+    _m = _b
+VOICE_PIECES.append((OUT(_m), _m, END - _m))
 VOICE_DUCKS_OUT = []
 CLIP_AUDIO = []
 
@@ -708,4 +780,5 @@ CLIP_AUDIO = []
 if __name__ == "__main__":
     for s in SCENES:
         print("%s  %7.2f → %7.2f  (%5.1f с, %4d кадров)" % (s["id"], s["t0"], s["t1"], s["t1"] - s["t0"], s["f1"] - s["f0"]))
-    print("итого кадров:", SCENES[-1]["f1"], "конец мастера", END, "событий звука:", len(EVENTS))
+    print("итого кадров:", SCENES[-1]["f1"], "конец мастера", END, "конец ролика %.2f" % END_OUT, "вырезы:", CUTS, "событий звука:", len(EVENTS_OUT))
+    print("голос кусками:", [(round(a, 2), round(b, 2), round(d, 2)) for a, b, d in VOICE_PIECES])

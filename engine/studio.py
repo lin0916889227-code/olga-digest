@@ -250,18 +250,33 @@ OLGA_HOLD = []   # [(a, b)] мастер-время: переходы между
                  # обычная монтажная склейка на паузе речи (28.11.2026, Fable; список задаёт scenes.py)
 
 
-def olga_time(t):
+def olga_hold(t):
     for a, b in OLGA_HOLD:
         if a <= t < b:
-            return b + 0.04
-    return t
+            return (a, b)
+    return None
+
+
+def olga_time(t):
+    h = olga_hold(t)
+    return h[1] + 0.04 if h else t
 
 
 def olga(t, size=(W, H), cx=0.5, cy=0.42, sharpen=0.3):
     key = (size, cx, cy)
     if key not in _OLGA:
         _OLGA[key] = C.Vid("olga.mov", 0.0, size=size, cx=cx, cy=cy, sharpen=sharpen)
-    return _OLGA[key].at(olga_time(t))
+    h = olga_hold(t)
+    fr = _OLGA[key].at(olga_time(t))
+    if h:
+        # стоп-кадр на стыке дублей — не мёртвая статика, а медленный наезд ×1,035 (его слово 28.11: «экран замирает»)
+        a, b = h
+        z = 1.0 + 0.035 * smoother(min(1.0, (t - a) / max(0.2, b - a)))
+        w, hh = fr.size
+        cw, ch = int(w / z), int(hh / z)
+        x0, y0 = (w - cw) // 2, int((hh - ch) * 0.4)
+        fr = fr.crop((x0, y0, x0 + cw, y0 + ch)).resize((w, hh), Image.LANCZOS)
+    return fr
 
 
 _VIG = None

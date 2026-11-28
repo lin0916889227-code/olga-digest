@@ -1,0 +1,76 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""Числовые проверки ПЕРЕД пробами (28.11.2026, Fable):
+    python3 proverka.py dliny      — длина каждого клипа против длины его сцены (клип короче = замирание)
+    python3 proverka.py perehody   — переходы между дублями, вшитые в запись ведущей (сдвиг/размытие/
+                                      белая рамка приложения) → готовый список для S.OLGA_HOLD в scenes.py
+Обе проверки — чистая механика, можно отдавать Haiku (mehanika)."""
+import os, re, subprocess, sys
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+os.chdir(HERE)
+
+
+def dliny():
+    import scenes
+    src = open("scenes.py", encoding="utf-8").read()
+    dur = {s["fn"].__name__: (s["id"], s["t1"] - s["t0"]) for s in scenes.SCENES}
+    bad = 0
+    for m in re.finditer(r"def (sc\w+)\(t\):(.*?)(?=\ndef |\Z)", src, re.S):
+        fn, body = m.groups()
+        for v in re.finditer(r'V\("([^"]+)", ([\d.]+), .*?speed=([\d.]+), src_end=([\d.]+)\)', body):
+            name, s0, sp, se = v.group(1), float(v.group(2)), float(v.group(3)), float(v.group(4))
+            d = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0",
+                                      os.path.join("archiv", name)], capture_output=True, text=True).stdout or 0)
+            sid, L = dur.get(fn, ("?", 0))
+            need, have = L * sp, min(se, d) - s0
+            # сцена может переключать клипы по t (if t < ...) — тогда таблица покажет лишнее замирание, смотреть глазами
+            flag = "ЗАМИРАНИЕ ~%.0f с экрана" % ((need - have) / sp) if need > have + 0.3 else "ок"
+            bad += flag != "ок"
+            print(f"{fn:6s} сц{sid} {L:5.1f} с ×{sp} → нужно {need:5.1f} с исходника, есть {have:5.1f} с (файл {d:.1f}) — {flag}")
+    print("замираний:", bad)
+
+
+def perehody(path="archiv/olga.mov"):
+    W, H = 192, 106
+    p = subprocess.Popen(["ffmpeg", "-v", "error", "-i", path, "-vf", f"fps=30,scale={W}:{H}", "-f", "rawvideo",
+                          "-pix_fmt", "gray", "-"], stdout=subprocess.PIPE, bufsize=10 ** 7)
+    prev, D, WH = None, [], []
+    x0, x1, y0, y1 = int(W * 0.015), int(W * 0.09), int(H * 0.03), int(H * 0.12)
+    while True:
+        raw = p.stdout.read(W * H)
+        if len(raw) < W * H:
+            break
+        f = np.frombuffer(raw, dtype=np.uint8).reshape(H, W).astype(np.int16)
+        D.append(0 if prev is None else np.abs(f - prev).mean())
+        prev = f
+        ring = np.concatenate([f[:, x0:x1].ravel(), f[:, W - x1:W - x0].ravel(), f[y0:y1, :].ravel(), f[H - y1:H - y0, :].ravel()])
+        WH.append((ring > 228).mean())
+    D, WH = np.array(D), np.array(WH)
+
+    def rmax(a, k=3):   # исходник ~20 к/с: каждый третий кадр — дубль с нулевой разницей
+        b = a.copy()
+        for s in range(1, k):
+            b[s:] = np.maximum(b[s:], a[:-s])
+        return b
+
+    act = (rmax(D) > 4.5) | (rmax(WH) > 0.08)
+    out, i, n = [], 0, len(act)
+    while i < n:
+        if act[i]:
+            j = i
+            while j < n and (act[j] or act[min(n - 1, j + 1)] or act[min(n - 1, j + 2)]):
+                j += 1
+            if j - i >= 9:
+                out.append((round(i / 30 - 0.07, 2), round(j / 30 + 0.1, 2), round(float(D[i:j].max()), 0)))
+            i = j
+        else:
+            i += 1
+    for a, b, mx in out:
+        print(f"  {a:7.2f}–{b:7.2f}  ({b - a:.1f} с)  макс разница {mx:.0f}{'  ← слабый, глянуть глазами' if mx < 20 else ''}")
+    print("S.OLGA_HOLD = [" + ", ".join(f"({a}, {b})" for a, b, mx in out if mx >= 20) + "]")
+
+
+if __name__ == "__main__":
+    {"dliny": dliny, "perehody": perehody}[sys.argv[1] if len(sys.argv) > 1 else "dliny"]()

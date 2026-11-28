@@ -88,9 +88,9 @@ def compose(bg_im, olga, lines, kicker, out, pops=(), split_x=640):
     if n == 1:
         band_top, band_bot, radii = 132, 368, [118]
     elif n:
-        band_top, band_bot = 110, 460
+        band_top, band_bot = 105, 465
         step = (band_bot - band_top) / n
-        radii = [53] * n
+        radii = [60] * n
     for i, pim_src in enumerate(pops):
         r = radii[i]
         cy = int(band_top + step*(i + 0.5)) if n > 1 else 250
@@ -123,14 +123,13 @@ if __name__ == "__main__":
     # выпуск 27-11: 4 самых ярких сюжета из 7 (его слово 28.11 "самые яркие и кликбейтные, пофиг
     # какие") — фон: обезьяны Тадж-Махала (широкий знаковый план), три круга: робот-пианист,
     # кража в резиденции принца Уильяма, дверь самолёта в полёте.
-    # первый прогон: taj_monkeys t=23 — блёклый размытый газон без Тадж-Махала в кадре;
-    # plane_door без кропа тянул синюю английскую плашку источника снизу (CROP_PLANE_V её режет,
-    # см. scenes.py). Фон теперь — чистый узнаваемый план самого Тадж-Махала (как в scenes.py t0=2.0).
-    taj = frame(A+"taj_mahal.mov", 2.0, (0, 0.214, 1, 0.786))
+    # taj_mahal.mov t=2.0 — чёткое, но без Тадж-Махала в кадре и слишком тёмное/ч-б; его слово
+    # 28.11: вернуть второе видео (taj_monkeys.mp4, зелёный газон), t=1.0 — тот же чистый кадр,
+    # что уже используется в scenes.py как установочный план сюжета (entry-кадр, не смазан).
+    taj = frame(A+"taj_monkeys.mp4", 1.0)
     robot = frame(A+"robot_pianist.mov", 12.0, (0, 0.392, 1, 0.623))
     mansion = still(A+"mansion.jpg")
     door = frame(A+"plane_door.mov", 0.5, (0.32, 0.377, 0.665, 0.588))
-    # ЧЕРНОВИК МАКЕТА — текста ещё нет, он даёт надписи позже; просто проверка геометрии/кадров
-    L = ["ЧЕРНОВИК МАКЕТА", "ЖДЁМ НАДПИСИ"]
-    compose(taj, olga, L, "ОЛЬГА ДАЙДЖЕСТ", out+"/chernovik-4-syuzheta.jpg", pops=[robot, mansion, door])
+    L = ["СОВСЕМ ОБНАГЛЕЛИ", "НЕ ДАЙ НАМ БОГ ТАКОЕ"]
+    compose(taj, olga, L, "ОЛЬГА ДАЙДЖЕСТ", out+"/olga-27-11-prevyu.jpg", pops=[robot, mansion, door])
     print("done")

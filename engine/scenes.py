@@ -1,18 +1,22 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Раскадровка выпуска «ОЛЬГА Дайджест» 27-11: 7 сюжетов на единой шкале речи Ольги.
+"""Раскадровка выпуска «ОЛЬГА Дайджест» 28-11: 11 сюжетов на единой шкале речи Ольги.
 
 Каждая сцена — (id, t0, fn); fn(t) получает МАСТЕР-время и рисует кадр 1920×1080.
 Границы сцен — по фразам (core.cue, цитаты — ТОЧНО как услышал whisper, не выверенный текст),
 кадры тайлятся по номерам без зазоров.
 
-Исходники (engine/archiv): robot_pianist.mov (Прато, робот-пианист Теотронико, 384×848,
-картинка 308×208 со смещением вправо), taj_mahal.mov + taj_monkeys.mp4 (Тадж-Махал, Агра),
-alaska_turkey.mov (Аляска, вид из самолёта, 384×848 картинка 384×280), plane_door.mov
-(инцидент в полёте, 384×848 картинка 384×210), china_exam.mp4 (Китай, свой полный кадр,
-но внизу чужой заголовок — срезан кропом), mansion.jpg + mansion_security.jpg (Великобритания,
-резиденция принца Уильяма). robot_dog.mov в архиве есть, но ни к одному её сюжету не относится
-(промо робо-собаки «PUFF») — в раскадровке НЕ используется.
+Исходники (engine/archiv), кропы — по промеру Haiku (ffprobe + cropdetect, 28.11.2026):
+zipline.mp4 (640×352, чисто) — Китай, зиплайн над «небесной воронкой»; ar_wall.mp4 (480×726,
+чисто, вертикальный) — рельеф Великой стены из штукатурки; flying_sword.mov (384×848, поля
+сверху/снизу ~40%, CapCut-хвост с ~106 с — не брать) — летающий меч; robot2.mov (384×848, поля
+~37%, англ. субтитры в кадре) — робот-осязание; robots_charging.mov (384×848, поля сверху 23%,
+TikTok-интерфейс справа ~15% — срезан по x) — роботы на зарядке в Дубае; drug_dealer.mov (384×848,
+поля ~38%, чужие логотипы по бокам — срезаны) — футболка «Наркодилер на пенсии»; xmas_tree1.mov
+(384×848, поля ~37%) — ёлка-ловушка в Шотландии; lottery.mov (384×848, поля ~40%, чужие логотипы
+по бокам — срезаны) — лотерея Бельгии; wedding.mp4 (720×1280, чисто, вертикальный) — свадьба в
+Индии; fata_morgana.mov (384×848, поля ~37%) — корабль-мираж у Аджмана. Сюжет 11 (загадочная
+фигура, Бразилия) — готового кадра в папке нет, элемент рисуется кодом (как passport_icon у 27-11).
 """
 from PIL import Image, ImageDraw
 
@@ -21,13 +25,17 @@ import studio as S
 from core import W, H, seg, smoother, cue
 
 TICKER = [
-    "Италия: робот-пианист Теотронико сыграл против человека",
-    "Великобритания: в резиденции принца Уильяма произошла кража",
-    "Китай: списывание на экзаменах побороли стеклянным потолком",
-    "Индия: Тадж-Махал заняли сотни диких обезьян",
-    "Аляска: индеек ко Дню благодарения доставляют по воздуху",
-    "Великобритания: турист улетел в Испанию по чужому паспорту",
-    "США: пассажир пытался открыть дверь самолёта в полёте",
+    "Китай: зиплайн проложили прямо над карстовой «небесной воронкой»",
+    "Рельеф Великой китайской стены вылепили штукатуркой на обычной стене",
+    "Китай: изобретатель заставил меч летать силой мысли",
+    "Китай: робота оснастили полутора тысячами датчиков осязания",
+    "США: женщину в футболке «Наркодилер на пенсии» задержали с наркотиками",
+    "Шотландия: рождественскую ёлку-ловушку для крабов назвали «деревом смерти»",
+    "ОАЭ: роботы вышли на утреннюю зарядку с людьми на пляже Дубая",
+    "Бельгия: лотерея по ошибке объявила победителями 357 тысяч человек",
+    "Индия: депутат сыграл свадьбу дочери на 400 тысяч гостей",
+    "ОАЭ: у побережья Аджмана заметили «летающий» корабль-мираж",
+    "Бразилия: камера наблюдения сняла загадочную светящуюся фигуру",
 ]
 
 EVENTS = []          # (мастер-время, звук, дБ) — читает sborka.py
@@ -48,122 +56,109 @@ def q(name, phrase, after=0.0):
     return Q[name]
 
 
-W_PASSPORT = q("w_pass", "пересекают границу")
-W_TURKEY = q("w_turk", "праздничный ужин")
-TITLE = q("title", "подписывайтесь на канал", 5)
+TITLE = q("title", "Подписывайтесь скорее", 3)
 
-S1 = q("s1", "как тут можно", 8)
-T_ENG = q("eng", "Итальянский инженер", 15)
-T_PLAYS = q("plays", "произведение Шапэна", 20)
-T_TALK = q("talk", "разговаривать благодаря", 25)
-T_RIVAL = q("rival", "постоянным соперником", 30)
-T_LISTEN = q("listen", "давайте послушаем", 35)
-T_PIANIST = q("pianist", "известный итальянский", 33)
-T_SELFCONF = q("selfconf", "собственном превосходстве", 42)
-T_HUMAN = q("human", "человеческих чувств", 55)
-T_SOUL = q("soul", "тронуть душу", 65)
-# ПАУЗА РЕЧИ (его слово 27.11.2026): после «на что способны эти чудо техники» ведущая замирает,
-# клип робота доигрывает со своим звуком, речь продолжается после. Вся шкала после — сдвиг на PAUSE_LEN.
-M_PAUSE = C.cue_end("чудо техники", 38) + 0.32          # 43,10 — стоп-кадр: взгляд в камеру
-# robot_pianist.mov: на 11–23 с живой звук — итальянская речь (интервью), не рояль; отрезок 29–46 с
-# (робот играет, светящиеся пальцы) немой. Поэтому картинка — 29–40,6 с, звук рояля — свой, кодом
-# (zvuk/piano_nocturne.wav, ноктюрн-мотив), тихо.
-PAUSE_SRC = (29.0, 40.6)
-PAUSE_LEN = PAUSE_SRC[1] - PAUSE_SRC[0]
-PAUSES = [(M_PAUSE, PAUSE_LEN)]
-# приглушить голос (кашель и т.п.) — мастер-время, шкала не сдвигается
-VOICE_DUCKS = [(205.56, 206.62)]                         # кашель на стыке сюжетов 3→4 (его слово 27.11.2026)
+# ── сюжет 1: зиплайн над «небесной воронкой» (Китай, Гуйчжоу)
+S1 = q("s1", "любителям острых ощущений", 6)
+T_PROVINCE = q("province", "провинции Гончоу", 15)
+T_SKYHOLE = q("skyhole", "небесной воронкой", 24)
+T_SCARY = q("scary", "просто страшно", 40)
+T_HEART = q("heart", "сердце в пятки", 46)
+T_WRITE = q("write", "напишите мне", 52)
 
+# ── сюжет 2: рельеф Великой стены из штукатурки (место не названо)
+S2 = q("s2", "полюбоваться горным пейзажем", 58)
+T_WALLHOUSE = q("wallhouse", "создали прямо в доме", 64)
+T_GASSTATION = q("gasstation", "бензоколонки", 78)
+T_VOLUME = q("volume", "объемное изображение", 90)
+T_GOLDHANDS = q("goldhands", "Золотые руки", 118)
 
-def OUT(m):
-    """мастер-время → время ролика (после каждой паузы + её длина)"""
-    return m + sum(L for (ma, L) in PAUSES if m >= ma)
+# ── сюжет 3: летающий меч силой мысли (Китай)
+S3 = q("s3", "другого китайского умельца", 126)
+T_DEMO = q("demo", "продемонстрировал необычно летающие", 148)
+T_BIOSIGNAL = q("bio", "биологические сигналы", 157)
+T_NOMAGIC = q("nomagic", "просто электроника", 162)
 
+# ── сюжет 4: робот-осязание (Китай)
+S4 = q("s4", "Робота научили чувствовать прикосновение", 182)
+T_SENSORS = q("sensors", "оснастили полутора", 194)
+T_HANDSHAKE = q("handshake", "Пожимает руки посетителя", 204)
+T_WHOFIRST = q("whofirst", "кто первым будет обижаться", 226)
 
-def MASTER(o):
-    """время ролика → мастер-время (внутри паузы — её начало)"""
-    for (ma, L) in PAUSES:
-        if o < ma:
-            return o
-        if o < ma + L:
-            return ma
-        o -= L
-    return o
+# ── сюжет 5: футболка «Наркодилер на пенсии» (Ситрус-Каунти, Флорида, США)
+S5 = q("s5", "задержали женщину за наркотики", 241)
+T_FLORIDA = q("florida", "Флорида 54-летняя", 252)
+T_FOUND = q("found", "обнаружили наркотики", 270)
 
-S2 = q("s2", "принесемся в Великобританию", 74)
-T_RES = q("res", "резиденции принца", 88)
-T_STOLEN = q("stolen", "6 запанок", 95)
-T_ARREST = q("arrest", "горячим следам", 102)
-T_ALBANIA = q("albania", "гражданами Албании", 110)
-T_SECURITY = q("security", "охрана королевской", 130)
+# ── сюжет 6: ёлка-ловушка «дерево смерти» (Шотландия)
+S6 = q("s6", "елка, хотя не совсем", 294)
+T_10YEARS = q("y10", "10 лет существует", 305)
+T_GARLANDS = q("garlands", "Украшают ее гирляндами", 315)
+T_NOCRAB = q("nocrab", "ни одного живого краба", 342)
 
-S3 = q("s3", "в Китае к вопросу", 140)
-T_VIDEO = q("video", "распространяется видеоролик", 149)
-T_GLASS = q("glass", "стеклянный потолок", 159)
-T_SCHOOL = q("school", "Помню, в нам в школе", 171)
-T_STRESS = q("stress", "стресс, правда", 183)
-T_CONTROL = q("control", "контролируют твоё", 187)
+# ── сюжет 7: роботы на зарядке (пляж Дубая, ОАЭ)
+S7 = q("s7", "солнечный пляж Дубая", 355)
+T_GYM = q("gym", "утренняя гевнастика", 369)
+T_FITNESS = q("fitness", "массовая фитнес-тренировка", 378)
 
-S4 = q("s4", "в Индии, похоже", 203)
-T_OWNERS = q("owners", "новые хозяева", 209)
-T_500 = q("m500", "500 обезьян", 216)
-T_FREELY = q("freely", "совершенно свободно", 222)
-T_ATTACK = q("attack", "напали на посетителей", 239)
-T_HOSP = q("hosp", "пришлось госпитализировать", 243)
-T_EVICT = q("evict", "должен выселять", 258)
+# ── сюжет 8: лотерея по ошибке (Бельгия)
+S8 = q("s8", "жителям Бельгии", 408)
+T_MISTAKE = q("mistake", "почти 357 тысяч человек победителями", 416)
+T_46M = q("46m", "целых 46 миллионов евро", 435)
+T_DIVIDE = q("divide", "если 46 миллионов разделить", 462)
 
-S5 = q("s5", "немного позитива", 262)
-T_FRIENDS = q("friends", "двое друзей придумали", 276)
-T_LOAD = q("load", "загружают в самолет", 283)
-T_DROP = q("drop", "сбрасывают прямо с воздуха", 294)
-T_42 = q("n42", "42 индейки", 302)
+# ── сюжет 9: свадьба на 400 тысяч гостей (Индия)
+S9 = q("s9", "накормить несколько сотен тысяч", 483)
+T_WED400 = q("wed400", "Депутат устроил дочери свадьбу", 492)
+T_COOKS = q("cooks", "около 500 поваров", 510)
+T_GROOM = q("groom", "Один только жених прибыл", 522)
+T_TRAFFIC = q("traffic", "8-километровые пробки", 529)
+T_CASES = q("cases", "по 28 уголовным делам", 584)
+T_COURT = q("court", "Верховный суд Индии", 594)
 
-S_AVIA = q("avia", "об авиации следующие", 316)
+# ── сюжет 10: корабль-мираж (Аджман, ОАЭ)
+S10 = q("s10", "Но напоследок я приготовила", 612)
+T_SHIP = q("ship", "заметили летающий корабль", 621)
+T_REFRACTION = q("refr", "преломлении света", 643)
+T_EFFECTS = q("effects", "спецэффекты природа", 654)
 
-S6 = q("s6", "британец Бен Мур", 329)
-T_WRONGDOC = q("wrongdoc", "прихватил документы", 336)
-T_PASSED = q("passed", "благополучно прошел", 341)
-T_RYAN = q("ryan", "авиакомпании Ренер", 345)
-T_FOUNDOUT = q("foundout", "фотография в паспорте", 349)
-T_SENTBACK = q("sentback", "отправили обратно", 355)
-T_SEC2 = q("sec2", "Бутылочка воды", 373)
-T_NOTSMUTIL = q("notsmutil", "вообще никого не смутил", 378)
+# ── сюжет 11: загадочная фигура на камере (Понта-Гроса, Бразилия) — без своего кадра
+S11 = q("s11", "запечатлела нечто загадочное", 677)
+T_CITY = q("city", "Понтагроса", 690)
+T_FLASH = q("flash", "сравнивают ее с флэшем", 699)
+T_ALIEN = q("alien", "внеземного происхождения", 707)
+T_INSECT = q("insect", "какой-то насекомо", 718)
+T_GUESS = q("guess", "на кофейный гуще", 728)
 
-S7 = q("s7", "заговорили об авиаперелетах", 384)
-T_FLIGHT = q("flight", "Сан-Франциско в Чикаго", 395)
-T_JESUS = q("jesus", "увидеть Иисуса", 398)
-T_DOOR = q("door", "открыть дверь самолета", 406)
-T_LANDING = q("landing", "вынужденную посадку", 415)
-T_SAFE = q("safe", "никто не пострадал", 422)
-
-T_SUM = q("sum", "подбросила нам сегодня", 435)
-T_LIKE = q("like", "Поставьте лайк", 443)
-T_SEEYOU = q("seeyou", "увидимся снова", 447)
-T_BYE = q("bye", "До скорого", 449)
+T_TOMORROW = q("tomorrow", "На завтра у меня уже готовы", 740)
+T_LIKE = q("like", "Ставьте лайк", 748)
+T_BYE = q("bye", "до скорого", 757)
 END = C.master_dur()
 
 STORIES = [
-    (S1, "Робот-пианист сыграл против человека", "Прато, Италия"),
-    (S2, "Кража в загородной резиденции принца Уильяма", "Норфолк, Англия"),
-    (S3, "Слежка через стеклянный потолок против списывания", "Китай"),
-    (S4, "Новые хозяева Тадж-Махала — сотни обезьян", "Агра, Индия"),
-    (S5, "Индейка ко Дню благодарения — доставка по воздуху", "Аляска, США"),
-    (S6, "Турист улетел в Испанию по чужому паспорту", "Манчестер — Аликанте"),
-    (S7, "Пассажир пытался открыть дверь самолёта в полёте", "США"),
+    (S1, "Зиплайн проложили прямо над пропастью", "Гуйчжоу, Китай"),
+    (S2, "Великую стену вылепили на обычной стене", "штукатурка, вручную"),
+    (S3, "Меч, который летает силой мысли", "Китай"),
+    (S4, "Робота научили чувствовать прикосновение", "Китай"),
+    (S5, "Футболка «Наркодилер на пенсии»", "Ситрус-Каунти, Флорида"),
+    (S6, "Рождественскую ёлку назвали «деревом смерти»", "Шотландия"),
+    (S7, "Роботы вышли на зарядку с людьми", "Дубай, ОАЭ"),
+    (S8, "Лотерея по ошибке объявила 357 тысяч победителей", "Бельгия"),
+    (S9, "Свадьба дочери депутата на 400 тысяч гостей", "Индия"),
+    (S10, "Корабль-мираж у побережья", "Аджман, ОАЭ"),
+    (S11, "Загадочная фигура на камере наблюдения", "Понта-Гроса, Бразилия"),
 ]
 
 # ────────────────────────────────────────────── кроп внутри контейнеров (доли кадра)
-# robot_pianist.mov: 384×848, картинка y 0.37–0.63. Чистые отрезки: 7–22 с (вверху слева мелкий
-# водяной знак агентства — срезан верхним кропом) и 29–46 с (вверху слева «Prato, ITALY», справа
-# логотип «NO COMMENT» — срезаны верхним и правым кропом). 0–6 и 23–28 с — титры, не брать.
-CROP_PIANIST_A = (0, 0.392, 1, 0.623)
-CROP_PIANIST_B = (0, 0.415, 0.77, 0.623)
-CROP_TAJ = (0, 0.214, 1, 0.786)           # taj_mahal.mov: 384×830, поля верх/низ
-CROP_MONKEYS = None                        # taj_monkeys.mp4: 848×408, полей нет
-CROP_ALASKA = (0, 0.335, 1, 0.665)        # alaska_turkey.mov: 384×848, поля верх/низ (0–15 с широкая картинка)
-CROP_ALASKA_V = (0.21, 0.335, 0.78, 0.665)  # alaska_turkey.mov 36–42 с: вертикальная вставка на размытой заливке
-CROP_PLANE_V = (0.32, 0.377, 0.665, 0.588)  # plane_door.mov: вертикальная картинка; синяя английская плашка снизу срезана
-CROP_CHINA = (0, 0.18, 1, 0.77)           # china_exam.mp4: срезаны логотип сверху и чужой заголовок снизу
+# все 384×848-исходники — та же техника, что у 27-11: вертикальный телефонный кадр,
+# из середины вырезается горизонтальная полоса ~20-26% высоты.
+CROP_SWORD = (0, 0.398, 1, 0.601)          # flying_sword.mov; хвост CapCut с ~106 с — не брать
+CROP_ROBOT2 = (0, 0.372, 1, 0.585)         # robot2.mov; низ полосы урезан — там чужие англ. субтитры
+CROP_CHARGE = (0, 0.233, 0.85, 0.766)      # robots_charging.mov; TikTok-интерфейс справа срезан
+CROP_DRUG = (0.1, 0.377, 0.9, 0.623)       # drug_dealer.mov; чужие логотипы по бокам срезаны
+CROP_XMAS = (0, 0.375, 1, 0.625)           # xmas_tree1.mov
+CROP_LOTTERY = (0.1, 0.401, 0.9, 0.599)    # lottery.mov; чужие логотипы по бокам срезаны
+CROP_FATA = (0.005, 0.372, 0.995, 0.627)   # fata_morgana.mov
 
 OLGA_R = (1276, 100, 560, 315)
 RP = S.RPANEL
@@ -173,7 +168,7 @@ CH = S.CHIPS
 # ────────────────────────────────────────────────────────────── общие сборки кадра
 def chrome(img, t, ticker=True, caps=True, cap_y=S.CAP_Y, t_ticker=None):
     return S.chrome(img, t, k_ticker=1.0 if ticker else 0.0, ticker_items=TICKER, caps=caps, cap_y=cap_y,
-                    t_ticker=OUT(t) if t_ticker is None else t_ticker)
+                    t_ticker=t if t_ticker is None else t_ticker)
 
 
 def olga_frame(t, *layers, lt=None, lt_k=1.0):
@@ -216,6 +211,17 @@ def wide(t, t0, fr, label, right=(), chips=None, box=S.LSTAGE, olga_box=OLGA_R):
     return flash_in(img, t, t0)
 
 
+def vbox(t, t0, fr, label, box, left=(), right=(), chips=None, olga_box=OLGA_R):
+    """вертикальная/портретная вставка в окне box на размытой заливке, Ольга справа сверху"""
+    k = entry(t, t0)
+    img = S.over(S.blur_fill(fr), S.framed(fr, box, k, r=10, label=label, live=True, slide=(0, 40)))
+    img = S.over(img, *[l for l in left if l is not None], S.olga_window(t, k, box=olga_box), *[r for r in right if r is not None])
+    if chips is not None:
+        img = S.over(img, chips)
+    img = chrome(img, t)
+    return flash_in(img, t, t0)
+
+
 def rows_by_cues(box, rows, t, cues, px=30, label_px=18):
     im = C.layer()
     d = ImageDraw.Draw(im)
@@ -245,8 +251,9 @@ def line(k, text, x, y, px=34, color=C.GREY, kind="head_l"):
     return C.done(im)
 
 
-def passport_icon(k, cx, cy, w=240, h=320):
-    """свой рисованный элемент для сюжета без видео — обложка паспорта (code, не фото)."""
+def mystery_icon(k, cx, cy, w=320, h=200):
+    """свой рисованный элемент для сюжета без видео (сюжет 11): кадр камеры наблюдения с
+    размытой светящейся полосой вместо «фигуры» — по образцу passport_icon у 27-11."""
     if k <= 0:
         return None
     im = C.layer()
@@ -254,34 +261,22 @@ def passport_icon(k, cx, cy, w=240, h=320):
     a = int(255 * smoother(k))
     x0, y0 = (cx - w / 2) * C.SS, (cy - h / 2) * C.SS
     x1, y1 = (cx + w / 2) * C.SS, (cy + h / 2) * C.SS
-    d.rounded_rectangle([x0, y0, x1, y1], radius=10 * C.SS, fill=(16, 28, 54, a), outline=C.BLUE + (a,), width=3 * C.SS)
-    d.rounded_rectangle([x0 + 20 * C.SS, y0 + 26 * C.SS, x1 - 20 * C.SS, y0 + 150 * C.SS], radius=6 * C.SS, outline=C.GREY + (a,), width=2 * C.SS)
-    C.tracked(d, cx * C.SS, (cy - 60) * C.SS, "PASSPORT", C.font("head", 26 * C.SS), C.WHITE + (a,), 0.18, "ms")
-    C.tracked(d, cx * C.SS, (cy + 110) * C.SS, "ЧУЖОЙ", C.font("head", 30 * C.SS), C.RED + (a,), 0.1, "ms")
+    d.rounded_rectangle([x0, y0, x1, y1], radius=10 * C.SS, fill=(10, 14, 20, a), outline=C.GREY + (a,), width=2 * C.SS)
+    # полоса-«смаз» по диагонали — условный образ движущегося объекта, не фото
+    d.line([x0 + 30 * C.SS, y1 - 30 * C.SS, x1 - 30 * C.SS, y0 + 40 * C.SS], fill=(140, 220, 255, int(a * 0.8)), width=14 * C.SS)
+    d.ellipse([x1 - 90 * C.SS, y0 + 20 * C.SS, x1 - 40 * C.SS, y0 + 70 * C.SS], fill=(200, 240, 255, a))
+    d.ellipse([(cx - 48) * C.SS, (cy - h / 2 + 16) * C.SS, (cx - 36) * C.SS, (cy - h / 2 + 28) * C.SS], fill=(255, 70, 70, a))
+    C.tracked(d, (cx - 24) * C.SS, (cy - h / 2 + 12) * C.SS, "REC", C.font("head_r", 20 * C.SS), (255, 70, 70, a), 0.18)
     return C.done(im)
 
 
 # ────────────────────────────────────────────────────────────── 01 холодный старт
 ev(0.3, "rise", -24)
-ev(W_PASSPORT, "swoosh"); ev(W_TURKEY, "swoosh"); ev(TITLE, "impact", -12)
-
-
-def passport_tile(size):
-    """плитка-тизер для сюжета без видео: тёмный фон студии + обложка паспорта в размер окна"""
-    ww, wh = size
-    base = C.studio_bg(0.0, 0.6).convert("RGBA").crop((460, 377, 460 + ww, 377 + wh))
-    icon = passport_icon(1.0, ww / 2, wh / 2, 190, 250).crop((0, 0, ww, wh))
-    return Image.alpha_composite(base, icon)
+ev(TITLE, "impact", -12)
 
 
 def sc01(t):
     img = C.studio_bg(t, 1.0)
-    ww, wh, y = 580, 326, 330
-    xs = [350, 990]
-    teasers = [
-        (W_TURKEY, lambda tt: V("alaska_turkey.mov", 1.0, (ww, wh), CROP_ALASKA).at(tt), "Аляска · индейка с неба", True),
-        (W_PASSPORT, lambda tt: passport_tile((ww, wh)), "Британия · чужой паспорт", False),
-    ]
     k_title = seg(t, TITLE, TITLE + 1.2)
     k_out = smoother(seg(t, TITLE - 0.3, TITLE + 0.3))
     layers = []
@@ -289,15 +284,8 @@ def sc01(t):
         kk = seg(t, 0.2, 0.8)
         layers.append(S.alpha(S.kicker_line(kk, "Сегодня в выпуске", x=84, y=150), 1 - k_out))
         layers.append(S.alpha(line(kk, "Истории, в которые трудно поверить", 84, 230, 54, C.WHITE, "head"), 1 - k_out))
-    for i, (tw, fn, lab, live) in enumerate(teasers):
-        k = seg(t, tw, tw + 0.5) * (1 - k_out)
-        if k <= 0:
-            continue
-        fr = fn(max(0.0, t - tw))
-        layers.append(S.framed(fr, (xs[i], y, ww, wh), k, r=12, label=lab, live=live, slide=(0, 50)))
+        layers.append(S.olga_window(t, seg(t, 0.0, 0.5) * (1 - k_out), box=(1516, 720, 320, 180)))
     img = S.over(img, *[l for l in layers if l is not None])
-    if k_out < 1:
-        img = S.over(img, S.olga_window(t, seg(t, 0.0, 0.5) * (1 - k_out), box=(1516, 720, 320, 180)))
     if k_title > 0:
         img = S.over(img, S.title_card(k_title))
         img = S.flash(img, seg(t, TITLE, TITLE + 0.16), 0.6)
@@ -306,318 +294,267 @@ def sc01(t):
     return img
 
 
-# ────────────────────────────────────────────────────────────── сюжет 1: робот-пианист
+# ────────────────────────────────────────────────── сюжет 1: зиплайн над пропастью
 def sc02(t):
-    img = olga_frame(t, lt=("Робот сыграл против человека", "состязание пианистов", "Сюжет 1 · Италия"), lt_k=seg(t, S1, S1 + 0.6))
+    img = olga_frame(t, lt=("Зиплайн над пропастью", "«небесная воронка», Гуйчжоу", "Сюжет 1 · Китай"), lt_k=seg(t, S1, S1 + 0.6))
     return stinger(img, t, 1)
 
 
-ev(T_ENG, "swoosh", -16)
-for _x in (T_PLAYS, T_TALK):
+ev(T_PROVINCE, "swoosh", -16)
+for _x in (T_SKYHOLE,):
     ev(_x, "click", -20)
 
 
 def sc03(t):
-    t0 = T_ENG
-    fr = V("robot_pianist.mov", 7.0, (1000, 562), CROP_PIANIST_A, src_end=22.6).at(t - t0)
-    right = [S.panel(RP, entry(t, t0, 0.5), title="Прато · Италия"),
-             S.map_panel((1150, 505, 666, 270), t - t0, "Italy", 11.0, 43.8, 10.0, point=(11.1, 43.88), label="Прато")]
-    chips = S.chips_by_cues(CH, [("Инженер", "Маттео Суцци"), ("Робот", "Теотронико"), ("Играет", "Шопена, Моцарта, Бетховена"), ("Умеет", "разговаривать (ИИ)")], t, [t0, T_PLAYS, T_PLAYS, T_TALK])
-    return wide(t, t0, fr, "Прато · робот-пианист Теотронико", right, chips)
+    t0 = S1
+    fr = V("zipline.mp4", 0.0, (1000, 562), None, speed=0.55, src_end=21.0).at(t - t0)
+    right = [S.panel(RP, entry(t, t0, 0.5), title="Гуйчжоу · Китай"),
+             S.map_panel((1150, 505, 666, 270), t - t0, "China", 106.6, 26.6, 10.0, point=(106.63, 26.65), label="Гуйчжоу")]
+    chips = S.chips_by_cues(CH, [("Что", "трос над карстовым провалом"), ("Называют", "«небесной воронкой»")], t, [T_PROVINCE, T_SKYHOLE])
+    return wide(t, t0, fr, "Гуйчжоу · зиплайн над пропастью", right, chips)
 
 
-ev(T_RIVAL, "swoosh", -16)
-
-
-def duel_panel(t, t0):
-    return [S.panel((1276, 120, 560, 300), entry(t, t0), title="Дуэль за роялем"),
-            rows_by_cues((1306, 190, 500, 200), [("Робот", "Теотронико, 53 пальца"), ("Человек", "Роберто Просседа, пианист")], t, [t0 + 0.3, T_PIANIST], px=24, label_px=16)]
+ev(T_HEART, "tick", -20)
 
 
 def sc04(t):
-    """ведущая объявляет дуэль; панель живёт и после паузы (до цитат)"""
-    return olga_frame(t, *duel_panel(t, T_RIVAL))
-
-
-def sc04p(o):
-    """ПАУЗА РЕЧИ: o — время от начала паузы. Ведущая — стоп-кадр M_PAUSE, клип робота идёт со звуком,
-    субтитров нет, бегущая строка идёт по времени ролика."""
-    fr = V("robot_pianist.mov", PAUSE_SRC[0], (1120, 630), CROP_PIANIST_B, src_end=PAUSE_SRC[1]).at(o)
-    k = seg(o, 0, 0.35)
-    img = S.lstage(fr, S.LSTAGE_BIG, k, label="Прато · Теотронико играет")
-    img = S.over(img, S.olga_window(M_PAUSE, k, box=OLGA_R), *duel_panel(M_PAUSE, T_RIVAL))
-    img = chrome(img, M_PAUSE, caps=False, t_ticker=M_PAUSE + o)
-    return S.flash(img, seg(o, 0, 0.14), 0.55)
-
-
-def sc05(t):
-    k_off = 1 - smoother(seg(t, T_SOUL + 2.0, T_SOUL + 2.6))
-    k1 = seg(t, T_SELFCONF, T_SELFCONF + 1.4) * (1 - smoother(seg(t, T_HUMAN - 0.4, T_HUMAN)))
-    k2 = seg(t, T_HUMAN, T_HUMAN + 1.4)
-    box = (1236, 110, 600, 360)
-    layers = []
-    if k1 > 0:
-        layers.append(S.alpha(S.quote_card(box, "Теотронико", "робот-пианист", "Убеждён в собственном превосходстве — играет безошибочно.", k1, glyph=False, title="Самомнение"), k1))
-    if k2 > 0 and k_off > 0:
-        layers.append(S.alpha(S.quote_card(box, "Роберто Просседа", "пианист, соперник", "Никакая техническая безупречность не заменит человеческих чувств.", k2, glyph=False, title="Ответ человека"), k_off))
+    rows = [("Страх", 0.9, "сердце в пятки"), ("Азарт", 0.7, "дух захватывает")]
+    layers = [S.panel((1276, 120, 560, 300), entry(t, T_SCARY), title="Ваши эмоции?"),
+              S.bars((1306, 200, 500, 230), rows, t - T_SCARY - 0.2, step=1.0, maxv=1.0)]
     return olga_frame(t, *layers)
 
 
-# ────────────────────────────────────────────────────────────── сюжет 2: кража в резиденции
-def sc06(t):
-    img = olga_frame(t, lt=("Кража в загородном доме", "принц Уильям и Кейт Миддлтон", "Сюжет 2 · Англия"), lt_k=seg(t, S2, S2 + 0.6))
+# ────────────────────────────────────────────────── сюжет 2: рельеф Великой стены
+def sc05(t):
+    img = olga_frame(t, lt=("Великую стену вылепили на стене", "штукатурка вручную, без ИИ", "Сюжет 2"), lt_k=seg(t, S2, S2 + 0.6))
     return stinger(img, t, 2)
 
 
-ev(T_RES, "swoosh", -16)
-for _x in (T_STOLEN, T_ARREST, T_ALBANIA):
-    ev(_x, "click", -20)
+ev(T_WALLHOUSE, "swoosh", -16); ev(T_VOLUME, "click", -20)
 
 
+def sc06(t):
+    t0 = T_WALLHOUSE
+    fr = V("ar_wall.mp4", 0.0, (500, 642), None, speed=0.75, src_end=36.0).at(t - t0)
+    box = (740, 80, 500, 642)
+    left = [S.panel((84, 100, 580, 560), entry(t, t0, 0.5), title="Мастерство без ИИ"),
+            S.fact_rows((104, 160, 540, 300), [("Материал", "обычная декоративная штукатурка"), ("Вручную", "горы, лестницы, кладка")], t - t0, start=0.4, step=0.9, px=26)]
+    chips = S.chips_by_cues(CH, [("Техника", "рельеф + подсветка"), ("Эффект", "окно с видом на горы")], t, [T_VOLUME, T_GOLDHANDS])
+    return vbox(t, t0, fr, "Объёмный рельеф на стене комнаты", box, left, [], chips)
+
+
+# ────────────────────────────────────────────────── сюжет 3: летающий меч
 def sc07(t):
-    t0 = T_RES
-    if t < T_ARREST:
-        pic = C.kb(C.foto("mansion.jpg"), t - t0, 0.14, 0.42, 0.3, (1000, 562), T_ARREST - t0)
-    else:
-        pic = C.kb(C.foto("mansion_security.jpg"), t - T_ARREST, 0.16, 0.5, 0.4, (1000, 562), T_SECURITY - T_ARREST)
-    right = [S.panel(RP, entry(t, t0, 0.5), title="Норфолк · Англия"),
-             S.map_panel((1150, 505, 666, 270), t - t0, "United Kingdom", 0.5, 52.8, 8.0, point=(0.55, 52.8), label="Норфолк")]
-    chips = S.chips_by_cues(CH, [("Украдено", "6 запонок и наручные часы"), ("Задержаны", "двое, 32 и 34 года"), ("Гражданство", "Албания, нелегально")], t, [T_STOLEN, T_ARREST, T_ALBANIA])
-    return wide(t, t0, pic, "Норфолк · резиденция принца Уильяма", right, chips, olga_box=OLGA_R)
-
-
-ev(T_SECURITY, "ding", -18)
-
-
-def sc08(t):
-    t0 = T_SECURITY
-    pic = C.kb(C.foto("mansion.jpg"), t - t0, 0.12, 0.5, 0.35, (900, 700), 4.0)
-    box = (84, 90, 900, 700)
-    img = S.lstage(pic, box, entry(t, t0), label="Загородная резиденция · Норфолк")
-    img = S.over(img, S.olga_window(t, entry(t, t0), box=OLGA_R),
-                 S.panel((1130, 445, 706, 260), entry(t, t0, 0.5), title="Главный вопрос"),
-                 line(seg(t, t0 + 0.3, t0 + 0.9), "как вообще организована охрана", 1160, 540, 32, C.WHITE))
-    img = chrome(img, t)
-    return flash_in(img, t, t0)
-
-
-# ────────────────────────────────────────────────────────────── сюжет 3: Китай, экзамен
-def sc09(t):
-    img = olga_frame(t, lt=("Слежка через стеклянный потолок", "борьба со списыванием", "Сюжет 3 · Китай"), lt_k=seg(t, S3, S3 + 0.6))
+    img = olga_frame(t, lt=("Меч, летающий силой мысли", "биологические сигналы и электроника", "Сюжет 3 · Китай"), lt_k=seg(t, S3, S3 + 0.6))
     return stinger(img, t, 3)
 
 
-ev(T_VIDEO, "swoosh", -16); ev(T_GLASS, "ding", -16)
+ev(T_DEMO, "swoosh", -16); ev(T_BIOSIGNAL, "glitch", -16)
 
 
-def sc10(t):
-    t0 = T_VIDEO
-    fr = V("china_exam.mp4", 0.0, (1000, 562), CROP_CHINA, speed=0.65, src_end=12.4).at(t - t0)
+def sc08(t):
+    t0 = T_DEMO
+    fr = V("flying_sword.mov", 0.0, (1000, 562), CROP_SWORD, speed=0.8, src_end=45.0).at(t - t0)
     right = [S.panel(RP, entry(t, t0, 0.5), title="Китай"),
-             S.fact_rows((1150, 515, 666, 220), [("Что", "преподаватели наблюдают сверху"), ("Через что", "стеклянный потолок")], t - t0, start=0.4, step=0.9, px=26)]
-    chips = S.chips_by_cues(CH, [("Повод", "борьба со списыванием"), ("Как", "слежка с верхнего этажа")], t, [t0, T_GLASS])
-    return wide(t, t0, fr, "Китай · экзамен под присмотром", right, chips)
+             S.fact_rows((1150, 515, 666, 220), [("Секрет", "преобразование сигналов тела в команду"), ("Никакой магии", "просто электроника")], t - t0, start=0.4, step=0.9, px=26)]
+    chips = S.chips_by_cues(CH, [("Управление", "силой мысли/движением")], t, [T_BIOSIGNAL])
+    return wide(t, t0, fr, "Изобретатель · летающий меч", right, chips)
 
 
-def sc10b(t):
-    return olga_frame(t)
-
-
-ev(T_STRESS, "tick", -20)
-
-
-def sc11(t):
-    rows = [("Экзамен сам по себе", 0.6, "стресс"), ("+ слежка сверху", 1.0, "ещё сильнее")]
-    layers = [S.panel((1276, 120, 560, 330), entry(t, T_STRESS), title="Давление на экзамене"),
-              S.bars((1306, 200, 500, 230), rows, t - T_STRESS - 0.2, step=1.0, maxv=1.0)]
-    return olga_frame(t, *layers)
-
-
-# ────────────────────────────────────────────────────────────── сюжет 4: Тадж-Махал
-def sc12(t):
-    img = olga_frame(t, lt=("Новые хозяева Тадж-Махала", "сотни диких обезьян", "Сюжет 4 · Индия"), lt_k=seg(t, S4, S4 + 0.6))
+# ────────────────────────────────────────────────── сюжет 4: робот-осязание
+def sc09(t):
+    img = olga_frame(t, lt=("Робот научился чувствовать", "полторы тысячи датчиков", "Сюжет 4 · Китай"), lt_k=seg(t, S4, S4 + 0.6))
     return stinger(img, t, 4)
 
 
-ev(T_OWNERS, "swoosh", -16)
-for _x in (T_500, T_FREELY):
+ev(T_SENSORS, "swoosh", -16)
+for _x in (T_HANDSHAKE,):
     ev(_x, "click", -20)
 
 
-def sc13(t):
-    t0 = T_OWNERS
-    if t - t0 < 18.0:
-        fr = V("taj_mahal.mov", 2.0, (1000, 562), CROP_TAJ, speed=0.55, src_end=11.9).at(t - t0)
-    else:
-        fr = V("taj_monkeys.mp4", 22.5, (1000, 562), CROP_MONKEYS, src_end=30.4).at(t - t0 - 18.0)
-    right = [S.panel(RP, entry(t, t0, 0.5), title="Агра · Индия"),
-             S.map_panel((1150, 505, 666, 270), t - t0, "India", 78.0, 27.2, 10.0, point=(78.04, 27.17), label="Агра"),
-             S.big_number(500, "обезьян", seg(t, T_500, T_500 + 1.0) * (1 - smoother(seg(t, t0 + 17.4, t0 + 18.0))), 584, 420, px=140, label="на территории")]
-    chips = S.chips_by_cues(CH, [("Кто", "около 500 макак"), ("Ведут себя", "совершенно свободно")], t, [T_500, T_FREELY])
-    return wide(t, t0, fr, "Агра · Тадж-Махал", right, chips)
+def sc10(t):
+    t0 = T_SENSORS
+    fr = V("robot2.mov", 0.0, (1000, 562), CROP_ROBOT2, speed=0.8, src_end=50.0).at(t - t0)
+    right = [S.panel(RP, entry(t, t0, 0.5), title="Человекоподобный робот"),
+             S.fact_rows((1150, 515, 666, 220), [("Датчиков осязания", "около 1500"), ("Умеет", "пожать руку, дать пять, кулак")], t - t0, start=0.4, step=0.9, px=26)]
+    chips = S.chips_by_cues(CH, [("Приветствует", "кулаком")], t, [T_HANDSHAKE])
+    return wide(t, t0, fr, "Китай · робот с чувством осязания", right, chips)
 
 
-ev(T_ATTACK, "thud", -14); ev(T_HOSP, "ding", -16)
+def sc11(t):
+    layers = [S.panel((1276, 120, 560, 230), entry(t, T_WHOFIRST), title="Вопрос на будущее"),
+              line(seg(t, T_WHOFIRST + 0.3, T_WHOFIRST + 0.9), "кто первым обидится на рукопожатие?", 1306, 230, 26, C.WHITE)]
+    return olga_frame(t, *layers)
 
 
-def sc14(t):
-    t0 = T_ATTACK
-    fr = V("taj_monkeys.mp4", 1.0, (1000, 562), CROP_MONKEYS).at(t - t0)
-    right = [S.panel(RP, entry(t, t0, 0.5), title="Нападения на туристов"),
-             S.fact_rows((1150, 515, 666, 200), [("Пострадали", "с укусами"), ("Помощь", "госпитализированы")], t - t0, start=0.3, step=0.9, px=26)]
-    return wide(t, t0, fr, "Тадж-Махал · обезьяны на свободе", right, None)
-
-
-def sc15(t):
-    return olga_frame(t)
-
-
-# ────────────────────────────────────────────────────────────── сюжет 5: Аляска, индейки
-def sc16(t):
-    img = olga_frame(t, lt=("Индейка ко Дню благодарения", "доставка по воздуху", "Сюжет 5 · Аляска"), lt_k=seg(t, S5, S5 + 0.6))
+# ────────────────────────────────────────────────── сюжет 5: футболка наркодилера
+def sc12(t):
+    img = olga_frame(t, lt=("«Наркодилер на пенсии»", "надпись на футболке подвела", "Сюжет 5 · США"), lt_k=seg(t, S5, S5 + 0.6))
     return stinger(img, t, 5)
 
 
-ev(T_FRIENDS, "swoosh", -16)
-for _x in (T_LOAD, T_DROP):
-    ev(_x, "click", -20)
+ev(T_FLORIDA, "swoosh", -16); ev(T_FOUND, "thud", -14)
 
 
-def vbox(t, t0, fr, label, box, left=(), right=(), chips=None, olga_box=OLGA_R):
-    """вертикальная/портретная вставка в окне box на размытой заливке, Ольга справа сверху"""
-    k = entry(t, t0)
-    img = S.over(S.blur_fill(fr), S.framed(fr, box, k, r=10, label=label, live=True, slide=(0, 40)))
-    img = S.over(img, *[l for l in left if l is not None], S.olga_window(t, k, box=olga_box), *[r for r in right if r is not None])
-    if chips is not None:
-        img = S.over(img, chips)
-    img = chrome(img, t)
-    return flash_in(img, t, t0)
+def sc13(t):
+    t0 = T_FLORIDA
+    fr = V("drug_dealer.mov", 0.0, (1000, 562), CROP_DRUG, speed=0.9, src_end=32.0).at(t - t0)
+    right = [S.panel(RP, entry(t, t0, 0.5), title="Ситрус-Каунти · Флорида"),
+             S.map_panel((1150, 505, 666, 270), t - t0, "United States of America", -82.5, 28.9, 20.0, point=(-82.47, 28.87), label="Ситрус-Каунти")]
+    chips = S.chips_by_cues(CH, [("Кто", "женщина, 54 года"), ("Надпись", "«Наркодилер на пенсии»"), ("Найдено", "наркотики")], t, [t0, T_FLORIDA, T_FOUND])
+    return wide(t, t0, fr, "Флорида · неудачный выбор футболки", right, chips)
 
 
-def sc17(t):
-    t0 = T_FRIENDS
-    # 0–8 с (полёт, экипаж) и 12–15 с (посадка у домов); 8–11 с — тёмные мешки крупно, пропущены
-    if t - t0 < 13.3:
-        fr = V("alaska_turkey.mov", 0.0, (1000, 562), CROP_ALASKA, speed=0.6, src_end=8.0).at(t - t0)
-    else:
-        fr = V("alaska_turkey.mov", 12.0, (1000, 562), CROP_ALASKA, speed=0.45, src_end=14.6).at(t - t0 - 13.3)
-    right = [S.panel(RP, entry(t, t0, 0.5), title="Аляска · США"),
-             S.map_panel((1150, 505, 666, 270), t - t0, "United States of America", -150.0, 64.0, 55.0, point=(-149.5, 64.2), label="Аляска")]
-    chips = S.chips_by_cues(CH, [("Кто", "двое друзей"), ("Что", "замороженные индейки"), ("Как", "сбрасывают с воздуха")], t, [t0, T_LOAD, T_DROP])
-    return wide(t, t0, fr, "Аляска · доставка по воздуху", right, chips)
-
-
-ev(T_DROP + 0.2, "whoosh", -16)
-
-
-def sc17b(t):
-    t0 = T_DROP
-    box = (710, 80, 500, 642)
-    # 33,0–36,35 с — самолёт рулит по льду и сбрасывает мешок; 36,4–37,2 с — стойка крыла крупно (пропуск);
-    # 37,25–41,4 с — самолёт уходит, человек на льду подбирает; с 41,5 с — широкий кадр другого формата
-    if t - t0 < 4.19:
-        fr = V("alaska_turkey.mov", 33.0, (500, 642), CROP_ALASKA_V, speed=0.8, src_end=36.35).at(t - t0)
-    else:
-        fr = V("alaska_turkey.mov", 37.25, (500, 642), CROP_ALASKA_V, speed=0.8, src_end=41.4).at(t - t0 - 4.19)
-    left = [S.panel((84, 100, 580, 560), entry(t, t0, 0.5), title="Аляска · США"),
-            S.map_panel((104, 160, 540, 470), t - t0, "United States of America", -150.0, 64.0, 55.0, point=(-149.5, 64.2), label="Аляска")]
-    right = [S.panel(RP, entry(t, t0, 0.5), title="Сброс с воздуха"),
-             S.fact_rows((1150, 515, 666, 220), [("Куда", "прямо во двор получателя"), ("Что", "замороженная индейка")], t - t0, start=0.4, step=0.9, px=26)]
-    return vbox(t, t0, fr, "Аляска · угощение падает с неба", box, left, right)
-
-
-ev(T_42, "rise", -18)
-
-
-def sc18(t):
-    layers = [S.panel((1276, 120, 560, 300), seg(t, T_42 - 0.6, T_42 - 0.1), title="За сезон"),
-              S.big_number(42, "индейки", seg(t, T_42, T_42 + 1.2), 1556, 350, px=150, label="доставлено по воздуху")]
-    return olga_frame(t, *layers)
-
-
-# ──────────────────────────────────────────── связка: «об авиации следующие две истории»
-def sc19(t):
-    return olga_frame(t)
-
-
-# ────────────────────────────────────────────────────────────── сюжет 6: чужой паспорт
-def sc20(t):
-    img = olga_frame(t, lt=("Улетел в Испанию по чужому паспорту", "документы жены не заметили", "Сюжет 6 · Великобритания"), lt_k=seg(t, S6, S6 + 0.6))
+# ────────────────────────────────────────────────── сюжет 6: ёлка «дерево смерти»
+def sc14(t):
+    img = olga_frame(t, lt=("Ёлку назвали «деревом смерти»", "ловушки для краба и омара", "Сюжет 6 · Шотландия"), lt_k=seg(t, S6, S6 + 0.6))
     return stinger(img, t, 6)
 
 
-ev(T_WRONGDOC, "swoosh", -16)
-for _x in (T_PASSED, T_RYAN, T_FOUNDOUT, T_SENTBACK):
+ev(T_10YEARS, "swoosh", -16); ev(T_GARLANDS, "click", -20)
+
+
+def sc15(t):
+    t0 = T_10YEARS
+    fr = V("xmas_tree1.mov", 0.0, (1000, 562), CROP_XMAS, speed=0.85, src_end=55.0).at(t - t0)
+    right = [S.panel(RP, entry(t, t0, 0.5), title="Рыбацкая деревня · Шотландия"),
+             S.fact_rows((1150, 515, 666, 220), [("Традиция", "10 лет подряд"), ("Украшения", "ловушки для краба и омара")], t - t0, start=0.4, step=0.9, px=26)]
+    chips = S.chips_by_cues(CH, [("Протест", "защитники против"), ("Факт", "ни одного живого краба")], t, [T_GARLANDS, T_NOCRAB])
+    return wide(t, t0, fr, "Шотландия · необычная ёлка", right, chips)
+
+
+# ────────────────────────────────────────────────── сюжет 7: роботы на зарядке
+def sc16(t):
+    img = olga_frame(t, lt=("Роботы вышли на зарядку", "фитнес-тренировка на пляже", "Сюжет 7 · Дубай"), lt_k=seg(t, S7, S7 + 0.6))
+    return stinger(img, t, 7)
+
+
+ev(T_GYM, "swoosh", -16); ev(T_FITNESS, "click", -20)
+
+
+def sc17(t):
+    t0 = T_GYM
+    fr = V("robots_charging.mov", 0.0, (1000, 562), CROP_CHARGE, speed=0.6, src_end=13.5).at(t - t0)
+    right = [S.panel(RP, entry(t, t0, 0.5), title="Пляж · Дубай, ОАЭ"),
+             S.map_panel((1150, 505, 666, 270), t - t0, "United Arab Emirates", 55.27, 25.2, 6.0, point=(55.27, 25.2), label="Дубай")]
+    chips = S.chips_by_cues(CH, [("Кто", "люди и человекоподобные роботы"), ("Что", "массовая зарядка")], t, [t0, T_FITNESS])
+    return wide(t, t0, fr, "Дубай · зарядка с роботами", right, chips)
+
+
+# ────────────────────────────────────────────────── сюжет 8: лотерея Бельгии
+def sc18(t):
+    img = olga_frame(t, lt=("Лотерея обманула 357 тысяч", "техническая ошибка в рассылке", "Сюжет 8 · Бельгия"), lt_k=seg(t, S8, S8 + 0.6))
+    return stinger(img, t, 8)
+
+
+ev(T_MISTAKE, "swoosh", -16); ev(T_46M, "ding", -16)
+
+
+def sc19(t):
+    t0 = T_MISTAKE
+    fr = V("lottery.mov", 0.0, (1000, 562), CROP_LOTTERY, speed=0.9, src_end=65.0).at(t - t0)
+    right = [S.panel(RP, entry(t, t0, 0.5), title="Бельгия"),
+             S.map_panel((1150, 505, 666, 270), t - t0, "Belgium", 4.47, 50.5, 4.0, point=(4.35, 50.85), label="Брюссель")]
+    chips = S.chips_by_cues(CH, [("Ошибочно объявлены", "357 000 победителей"), ("Приз", "46 млн евро"), ("На деле", "никому не достался")], t, [t0, T_46M, T_46M + 2.0])
+    return wide(t, t0, fr, "Бельгия · ошибка лотереи", right, chips)
+
+
+def sc20(t):
+    layers = [S.panel((1276, 120, 560, 280), entry(t, T_DIVIDE), title="Если поделить поровну"),
+              S.fact_rows((1306, 200, 500, 200), [("46 млн € ÷ 357 000", "≈ 130 € на человека")], t - T_DIVIDE, start=0.4, step=0.9, px=28)]
+    return olga_frame(t, *layers)
+
+
+# ────────────────────────────────────────────────── сюжет 9: свадьба на 400 тысяч гостей
+def sc21(t):
+    img = olga_frame(t, lt=("Свадьба на 400 тысяч гостей", "дочь депутата, один из беднейших штатов", "Сюжет 9 · Индия"), lt_k=seg(t, S9, S9 + 0.6))
+    return stinger(img, t, 9)
+
+
+ev(T_WED400, "swoosh", -16)
+for _x in (T_COOKS, T_GROOM, T_TRAFFIC):
     ev(_x, "click", -20)
 
 
-def sc21(t):
-    t0 = T_WRONGDOC
-    x, y, w, h = S.LSTAGE
-    fr = C.studio_bg(t, 0.55).convert("RGB").crop((460, 259, 460 + w, 259 + h))
-    img = S.lstage(fr, S.LSTAGE, entry(t, t0), label="Манчестер — Аликанте", live=False)
-    img = S.over(img,
-                 S.map_panel((x + 30, y + 40, 600, 480), t - t0, "Spain", -3.0, 45.9, 30.0, point=(-0.48, 38.35), label="Аликанте"),
-                 S.route_plane((x + 30, y + 40, 600, 480), t - t0, -3.0, 45.9, 30.0, (-2.24, 53.48), (-0.48, 38.35), t0=1.5, dur=16.0),
-                 passport_icon(seg(t, t0 + 0.3, t0 + 1.0), x + 820, y + 270, 220, 290),
-                 S.olga_window(t, entry(t, t0), box=OLGA_R),
-                 S.panel(RP, entry(t, t0, 0.5), title="Как это было"),
-                 rows_by_cues((1150, 500, 666, 280), [("Документы", "паспорт супруги"), ("Рейс", "Ryanair, Манчестер — Аликанте"), ("Итог", "отправлен обратно в Британию")], t, [t0, T_RYAN, T_SENTBACK], px=24, label_px=16),
-                 S.chips_by_cues(CH, [("Проверка", "пройдена без вопросов"), ("Обнаружили", "фото в паспорте — женщина")], t, [T_PASSED, T_FOUNDOUT]))
+def sc22(t):
+    t0 = T_WED400
+    box = (740, 80, 500, 642)
+    # это эфирный материал Al Jazeera — лого сверху слева и подпись-чайрон снизу держатся
+    # всю дорожку, не только в хвосте; берём узкую чистую полосу между ними
+    fr = V("wedding.mp4", 0.0, (500, 642), (0, 0.16, 1, 0.48), speed=0.8, src_end=15.0).at(t - t0)
+    right = [S.panel(RP, entry(t, t0, 0.5), title="Индия"),
+             S.fact_rows((1150, 515, 666, 300), [("Гостей", "около 400 000"), ("Поваров", "около 500"), ("Вертолётных площадок", "5"), ("Машин жениха", "более 150")], t - t0, start=0.3, step=0.8, px=24)]
+    chips = S.chips_by_cues(CH, [("Пробки", "8 км"), ("Цветы", "доставлены из Китая")], t, [T_TRAFFIC, T_TRAFFIC + 2.0])
+    return vbox(t, t0, fr, "Свадьба дочери депутата", box, [], right, chips)
+
+
+ev(T_CASES, "thud", -14)
+
+
+def sc23(t):
+    rows = [("Отец невесты", "28 уголовных дел"), ("В том числе", "убийство, похищение, вымогательство"), ("Верховный суд", "отсрочка до 1 декабря")]
+    layers = [S.panel((1276, 120, 560, 340), entry(t, T_CASES), title="Другая сторона истории"),
+              rows_by_cues((1306, 200, 500, 260), rows, t, [T_CASES + 0.3, T_CASES + 0.6, T_COURT], px=22, label_px=16)]
+    return olga_frame(t, *layers)
+
+
+# ────────────────────────────────────────────────── сюжет 10: корабль-мираж
+def sc24(t):
+    img = olga_frame(t, lt=("Корабль-мираж у побережья", "оптическая иллюзия, не мистика", "Сюжет 10 · ОАЭ"), lt_k=seg(t, S10, S10 + 0.6))
+    return stinger(img, t, 10)
+
+
+ev(T_SHIP, "swoosh", -16); ev(T_REFRACTION, "glitch", -16)
+
+
+def sc25(t):
+    t0 = T_SHIP
+    fr = V("fata_morgana.mov", 0.0, (1000, 562), CROP_FATA, speed=0.7, src_end=11.5).at(t - t0)
+    right = [S.panel(RP, entry(t, t0, 0.5), title="Аджман · ОАЭ"),
+             S.map_panel((1150, 505, 666, 270), t - t0, "United Arab Emirates", 55.44, 25.41, 6.0, point=(55.44, 25.41), label="Аджман")]
+    chips = S.chips_by_cues(CH, [("Причина", "преломление света в разных слоях воздуха"), ("Явление", "фата-моргана")], t, [T_REFRACTION, T_EFFECTS])
+    return wide(t, t0, fr, "Аджман · судно «парит» над водой", right, chips)
+
+
+# ────────────────────────────────────────────────── сюжет 11: загадочная фигура (без кадра)
+def sc26(t):
+    img = olga_frame(t, lt=("Загадочная фигура на камере", "насекомое или нечто большее?", "Сюжет 11 · Бразилия"), lt_k=seg(t, S11, S11 + 0.6))
+    return stinger(img, t, 11)
+
+
+ev(T_CITY, "swoosh", -16); ev(T_FLASH, "glitch", -16); ev(T_ALIEN, "boing", -18)
+
+
+def sc27(t):
+    t0 = T_CITY
+    icon = mystery_icon(entry(t, t0, 0.5), 84 + 450, 90 + 270, 860, 500)
+    right = [S.panel(RP, entry(t, t0, 0.5), title="Понта-Гроса · Бразилия"),
+             S.fact_rows((1150, 515, 666, 220), [("Снято", "уличной камерой наблюдения"), ("Скорость", "невероятная")], t - t0, start=0.4, step=0.9, px=26)]
+    chips = S.chips_by_cues(CH, [("В сети сравнили с", "Флэшем"), ("Версия", "насекомое у объектива")], t, [T_FLASH, T_FLASH + 2.0])
+    img = S.over(C.studio_bg(t, 0.6), icon, S.olga_window(t, entry(t, t0), box=OLGA_R), *[r for r in right if r is not None], chips)
     img = chrome(img, t)
     return flash_in(img, t, t0)
 
 
-ev(T_SEC2, "tick", -20); ev(T_NOTSMUTIL, "boing", -18)
-
-
-def sc22(t):
-    rows = [("Бутылочка воды", 1.0, "проверили"), ("Рамка металлоискателя", 1.0, "прошёл"), ("Пол владельца паспорта", 0.1, "не смутил")]
-    layers = [S.panel((1276, 120, 560, 360), entry(t, T_SEC2), title="Контроль в аэропорту"),
-              S.bars((1306, 200, 500, 260), rows, t - T_SEC2 - 0.2, step=1.0, maxv=1.0)]
-    return olga_frame(t, *layers)
-
-
-# ────────────────────────────────────────────────── сюжет 7: дверь самолёта в полёте
-def sc23(t):
-    img = olga_frame(t, lt=("Пытался открыть дверь в полёте", "рейс Сан-Франциско — Чикаго", "Сюжет 7 · США"), lt_k=seg(t, S7, S7 + 0.6))
-    return stinger(img, t, 7)
-
-
-ev(T_FLIGHT, "swoosh", -16); ev(T_JESUS, "glitch", -16); ev(T_DOOR, "thud", -14)
-
-
-def sc24(t):
-    t0 = T_FLIGHT
-    box = (740, 80, 440, 586)
-    fr = V("plane_door.mov", 0.5, (440, 586), CROP_PLANE_V, speed=0.7, src_end=10.9).at(t - t0)
-    left = [S.panel((84, 100, 600, 560), entry(t, t0, 0.5), title="Сан-Франциско — Чикаго"),
-            S.map_panel((104, 160, 560, 470), t - t0, "United States of America", -105.0, 38.0, 32.0, point=(-112.07, 33.45), label="Финикс")]
-    right = [S.panel(RP, entry(t, t0, 0.5), title="На борту"),
-             S.fact_rows((1150, 515, 666, 220), [("Пассажир", "заявил, что хочет увидеть Иисуса"), ("Снято", "попутчиками в салоне")], t - t0, start=0.4, step=0.9, px=26)]
-    return vbox(t, t0, fr, "В полёте · снято пассажирами", box, left, right)
-
-
-def sc25(t):
-    t0 = T_DOOR
-    k_off = 1 - smoother(seg(t, T_SAFE + 5.0, T_SAFE + 5.6))
+def sc28(t):
+    k_off = 1 - smoother(seg(t, T_GUESS + 1.0, T_GUESS + 1.6))
     if k_off <= 0:
         return olga_frame(t)
-    layers = [S.panel((1276, 120, 560, 330), entry(t, t0), title="Что произошло"),
-              rows_by_cues((1306, 190, 500, 260), [("Попытка", "открыть дверь в полёте"), ("Посадка", "вынужденная, в Финиксе"), ("Пострадавшие", "никто")], t, [t0 + 0.3, T_LANDING, T_SAFE], px=24, label_px=16)]
+    layers = [S.panel((1276, 120, 560, 230), entry(t, T_ALIEN), title="Версии из сети"),
+              line(seg(t, T_ALIEN + 0.3, T_ALIEN + 0.9), "от насекомого до инопланетянина", 1306, 230, 28, C.WHITE)]
     return olga_frame(t, *[S.alpha(l, k_off) for l in layers if l is not None])
 
 
 # ────────────────────────────────────────────────────────────── финал
-ev(T_LIKE, "ding", -16); ev(T_SEEYOU, "ding", -16); ev(T_BYE + 0.3, "whoosh", -14)
+ev(T_LIKE, "ding", -16); ev(T_BYE + 0.3, "whoosh", -14)
 
 
-def sc26(t):
-    k_out = 1 - smoother(seg(t, T_LIKE - 0.4, T_LIKE))
+def sc29(t):
+    k_out = 1 - smoother(seg(t, T_TOMORROW - 0.4, T_TOMORROW))
     layers = []
     if k_out > 0:
-        wins = [("robot_pianist.mov", 12.0, CROP_PIANIST_A, "Прато"), ("taj_monkeys.mp4", 1.0, CROP_MONKEYS, "Агра"), ("alaska_turkey.mov", 0.5, CROP_ALASKA, "Аляска")]
-        recs = [T_SUM, T_SUM + 0.5, T_SUM + 1.0]
+        wins = [("zipline.mp4", 2.0, None, "Гуйчжоу"), ("wedding.mp4", 1.0, None, "Индия"), ("fata_morgana.mov", 1.0, CROP_FATA, "Аджман")]
+        recs = [T_TOMORROW, T_TOMORROW + 0.5, T_TOMORROW + 1.0]
         for i, (nm, src, cr, lab) in enumerate(wins):
             k = seg(t, recs[i], recs[i] + 0.5) * k_out
             if k <= 0:
@@ -626,8 +563,7 @@ def sc26(t):
             fr = V(nm, src, (400, 225), cr).at(t - recs[i])
             layers.append(S.framed(fr, box, k, r=10, label=lab, live=True, slide=(60, 0)))
     items = [("Комментарий", C.BLUE), ("Подписка", C.RED)]
-    ks = [seg(t, T_LIKE, T_LIKE + 0.5), seg(t, T_SEEYOU, T_SEEYOU + 0.5)]
-    kk = sum(ks) * 0.6
+    kk = seg(t, T_LIKE, T_LIKE + 0.5) * 0.6
     if kk > 0:
         layers.append(S.pills(kk, items, cy=H - S.TICKER_H - 250, step=0.6))
     img = olga_frame(t, *layers)
@@ -640,59 +576,42 @@ def sc26(t):
 
 # ────────────────────────────────────────────────────────────── список сцен
 _B0 = [
-    (0.0, sc01), (S1, sc02), (T_ENG, sc03), (T_RIVAL, sc04), ("pause", M_PAUSE, sc04p), (M_PAUSE, sc04), (T_SELFCONF, sc05),
-    (S2, sc06), (T_RES, sc07), (T_SECURITY, sc08),
-    (S3, sc09), (T_VIDEO, sc10), (T_SCHOOL, sc10b), (T_STRESS, sc11),
-    (S4, sc12), (T_OWNERS, sc13), (T_ATTACK, sc14), (T_EVICT, sc15),
-    (S5, sc16), (T_FRIENDS, sc17), (T_DROP, sc17b), (T_42, sc18),
-    (S_AVIA, sc19),
-    (S6, sc20), (T_WRONGDOC, sc21), (T_NOTSMUTIL, sc22),
-    (S7, sc23), (T_FLIGHT, sc24), (T_DOOR, sc25),
-    (T_SUM, sc26),
+    (0.0, sc01),
+    (S1, sc02), (T_PROVINCE, sc03), (T_HEART, sc04),
+    (S2, sc05), (T_WALLHOUSE, sc06),
+    (S3, sc07), (T_DEMO, sc08),
+    (S4, sc09), (T_SENSORS, sc10), (T_WHOFIRST, sc11),
+    (S5, sc12), (T_FLORIDA, sc13),
+    (S6, sc14), (T_10YEARS, sc15),
+    (S7, sc16), (T_GYM, sc17),
+    (S8, sc18), (T_MISTAKE, sc19), (T_DIVIDE, sc20),
+    (S9, sc21), (T_WED400, sc22), (T_CASES, sc23),
+    (S10, sc24), (T_SHIP, sc25),
+    (S11, sc26), (T_CITY, sc27), (T_ALIEN, sc28),
+    (T_TOMORROW, sc29),
 ]
-END_OUT = OUT(END)
-
-
-def _wrap_master(fn):
-    return lambda o, fn=fn: fn(MASTER(o))
-
-
-def _wrap_pause(fn, o0):
-    return lambda o, fn=fn, o0=o0: fn(o - o0)
 
 
 _B = []
-for i, e in enumerate(_B0):
-    if e[0] == "pause":
-        _, m_at, fn = e
-        o0 = OUT(m_at) - dict(PAUSES)[m_at]        # пауза начинается там, где мастер-время m_at кончается
-        _B.append(("%02d" % (i + 1), o0, _wrap_pause(fn, o0)))
-    else:
-        t0, fn = e
-        _B.append(("%02d" % (i + 1), OUT(t0), _wrap_master(fn)))
+for i, (t0, fn) in enumerate(_B0):
+    _B.append(("%02d" % (i + 1), t0, fn))
 
 SCENES = []
 for i, (sid, t0, fn) in enumerate(_B):
-    t1 = _B[i + 1][1] if i + 1 < len(_B) else END_OUT
+    t1 = _B[i + 1][1] if i + 1 < len(_B) else END
     f0, f1 = int(round(t0 * C.FPS)), int(round(t1 * C.FPS))
     SCENES.append({"id": sid, "t0": f0 / C.FPS, "t1": f1 / C.FPS, "f0": f0, "f1": f1, "fn": fn})
 BY_ID = {s["id"]: s for s in SCENES}
 
 
-# ── для sborka.py: всё в ВРЕМЕНИ РОЛИКА
-EVENTS_OUT = [(OUT(t), snd, db) for (t, snd, db) in EVENTS]
-VOICE_PIECES = []          # (старт в ролике, старт в мастере, длительность)
-_m = 0.0
-for (ma, L) in PAUSES:
-    VOICE_PIECES.append((OUT(_m), _m, ma - _m))
-    _m = ma
-VOICE_PIECES.append((OUT(_m), _m, END - _m))
-VOICE_DUCKS_OUT = [(OUT(a), OUT(b)) for (a, b) in VOICE_DUCKS]
-# (старт в ролике, файл, src_start, длительность, дБ) — собственный звук вставки
-CLIP_AUDIO = [(OUT(M_PAUSE) - PAUSE_LEN, "zvuk/piano_nocturne.wav", 0.0, PAUSE_LEN, -20.0)]
+# ── для sborka.py: всё в ВРЕМЕНИ РОЛИКА (нет пауз в этом выпуске — ролик = мастер-шкала один в один)
+EVENTS_OUT = [(t, snd, db) for (t, snd, db) in EVENTS]
+VOICE_PIECES = [(0.0, 0.0, END)]
+VOICE_DUCKS_OUT = []
+CLIP_AUDIO = []
 
 
 if __name__ == "__main__":
     for s in SCENES:
         print("%s  %7.2f → %7.2f  (%5.1f с, %4d кадров)" % (s["id"], s["t0"], s["t1"], s["t1"] - s["t0"], s["f1"] - s["f0"]))
-    print("итого кадров:", SCENES[-1]["f1"], "конец мастера", END, "конец ролика %.2f" % END_OUT, "паузы:", PAUSES, "событий звука:", len(EVENTS))
+    print("итого кадров:", SCENES[-1]["f1"], "конец мастера", END, "событий звука:", len(EVENTS))

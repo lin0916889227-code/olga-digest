@@ -127,6 +127,10 @@ if __name__ == "__main__":
     # 28.11: вернуть второе видео (taj_monkeys.mp4, зелёный газон), t=1.0 — тот же чистый кадр,
     # что уже используется в scenes.py как установочный план сюжета (entry-кадр, не смазан).
     taj = frame(A+"taj_monkeys.mp4", 1.0)
+    # исходник 848×408, слегка в дымке — его слово 28.11 "не фонтан": подняли цвет/контраст
+    # ДО общей обработки фона в compose(), чтобы обезьяны отделились от травы отчётливее
+    taj = ImageEnhance.Color(taj).enhance(1.22)
+    taj = ImageEnhance.Contrast(taj).enhance(1.18)
     robot = frame(A+"robot_pianist.mov", 12.0, (0, 0.392, 1, 0.623))
     mansion = still(A+"mansion.jpg")
     door = frame(A+"plane_door.mov", 0.5, (0.32, 0.377, 0.665, 0.588))

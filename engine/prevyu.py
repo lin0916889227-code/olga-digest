@@ -90,7 +90,7 @@ def compose(bg_im, olga, lines, kicker, out, pops=(), split_x=640):
     elif n:
         band_top, band_bot = 105, 465
         step = (band_bot - band_top) / n
-        radii = [60] * n
+        radii = [78] * n  # его слово 28.11: ещё крупнее, ~130% от 60
     for i, pim_src in enumerate(pops):
         r = radii[i]
         cy = int(band_top + step*(i + 0.5)) if n > 1 else 250
@@ -131,5 +131,7 @@ if __name__ == "__main__":
     mansion = still(A+"mansion.jpg")
     door = frame(A+"plane_door.mov", 0.5, (0.32, 0.377, 0.665, 0.588))
     L = ["СОВСЕМ ОБНАГЛЕЛИ", "НЕ ДАЙ НАМ БОГ ТАКОЕ"]
-    compose(taj, olga, L, "ОЛЬГА ДАЙДЖЕСТ", out+"/olga-27-11-prevyu.jpg", pops=[robot, mansion, door])
+    # кикер слева — "ВОТ ЭТО ЗАМАШКИ" (его слово 28.11; не путать с бейджем канала справа
+    # сверху — тот "ОЛЬГА ДАЙДЖЕСТ" и его не трогаем, его слово отдельно)
+    compose(taj, olga, L, "ВОТ ЭТО ЗАМАШКИ", out+"/olga-27-11-prevyu.jpg", pops=[robot, mansion, door])
     print("done")

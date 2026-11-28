@@ -157,8 +157,8 @@ CROP_ROBOT2 = (0, 0.372, 1, 0.585)         # robot2.mov; низ полосы у�
 CROP_CHARGE = (0, 0.233, 0.85, 0.766)      # robots_charging.mov; TikTok-интерфейс справа срезан
 CROP_DRUG = (0.1, 0.377, 0.9, 0.56)        # drug_dealer.mov; логотипы по бокам и англ. чайрон снизу срезаны
 CROP_XMAS = (0, 0.375, 1, 0.625)           # xmas_tree1.mov
-CROP_LOTTERY = (0.1, 0.401, 0.9, 0.599)    # lottery.mov; чужие логотипы по бокам срезаны
-CROP_FATA = (0.005, 0.372, 0.995, 0.627)   # fata_morgana.mov
+CROP_LOTTERY = (0.1, 0.45, 0.9, 0.599)    # lottery.mov; чужие логотипы по бокам срезаны
+CROP_FATA = (0.15, 0.45, 0.85, 0.55)        # fata_morgana.mov; логотипы и подпись срезаны
 
 OLGA_R = (1276, 100, 560, 315)
 RP = S.RPANEL
@@ -398,7 +398,7 @@ ev(T_FLORIDA, "swoosh", -16); ev(T_FOUND, "thud", -14)
 
 def sc13(t):
     t0 = T_FLORIDA
-    fr = V("drug_dealer.mov", 0.0, (1000, 562), CROP_DRUG, speed=0.9, src_end=32.0).at(t - t0)
+    fr = V("drug_dealer.mov", 5.0, (1000, 562), CROP_DRUG, speed=0.9, src_end=25.0).at(t - t0)
     right = [S.panel(RP, entry(t, t0, 0.5), title="Ситрус-Каунти · Флорида"),
              S.map_panel((1150, 505, 666, 270), t - t0, "United States of America", -82.5, 28.9, 20.0, point=(-82.47, 28.87), label="Ситрус-Каунти")]
     chips = S.chips_by_cues(CH, [("Кто", "женщина, 54 года"), ("Надпись", "«Наркодилер на пенсии»"), ("Найдено", "наркотики")], t, [t0, T_FLORIDA, T_FOUND])
@@ -550,7 +550,9 @@ ev(T_LIKE, "ding", -16); ev(T_BYE + 0.3, "whoosh", -14)
 
 
 def sc29(t):
-    k_out = 1 - smoother(seg(t, T_TOMORROW - 0.4, T_TOMORROW))
+    # превью появляются начиная с T_TOMORROW и гаснут перед T_LIKE (не наоборот — была перепутана
+    # привязка: k_out гасил их ровно в момент, когда recs говорит им появляться)
+    k_out = 1 - smoother(seg(t, T_LIKE - 0.4, T_LIKE))
     layers = []
     if k_out > 0:
         wins = [("zipline.mp4", 2.0, None, "Гуйчжоу"), ("wedding.mp4", 5.0, (0, 0.16, 1, 0.48), "Индия"), ("fata_morgana.mov", 1.0, CROP_FATA, "Аджман")]

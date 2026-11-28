@@ -155,7 +155,7 @@ STORIES = [
 CROP_SWORD = (0, 0.398, 1, 0.601)          # flying_sword.mov; хвост CapCut с ~106 с — не брать
 CROP_ROBOT2 = (0, 0.372, 1, 0.585)         # robot2.mov; низ полосы урезан — там чужие англ. субтитры
 CROP_CHARGE = (0, 0.233, 0.85, 0.766)      # robots_charging.mov; TikTok-интерфейс справа срезан
-CROP_DRUG = (0.1, 0.377, 0.9, 0.623)       # drug_dealer.mov; чужие логотипы по бокам срезаны
+CROP_DRUG = (0.1, 0.377, 0.9, 0.56)        # drug_dealer.mov; логотипы по бокам и англ. чайрон снизу срезаны
 CROP_XMAS = (0, 0.375, 1, 0.625)           # xmas_tree1.mov
 CROP_LOTTERY = (0.1, 0.401, 0.9, 0.599)    # lottery.mov; чужие логотипы по бокам срезаны
 CROP_FATA = (0.005, 0.372, 0.995, 0.627)   # fata_morgana.mov
@@ -553,7 +553,7 @@ def sc29(t):
     k_out = 1 - smoother(seg(t, T_TOMORROW - 0.4, T_TOMORROW))
     layers = []
     if k_out > 0:
-        wins = [("zipline.mp4", 2.0, None, "Гуйчжоу"), ("wedding.mp4", 1.0, None, "Индия"), ("fata_morgana.mov", 1.0, CROP_FATA, "Аджман")]
+        wins = [("zipline.mp4", 2.0, None, "Гуйчжоу"), ("wedding.mp4", 5.0, (0, 0.16, 1, 0.48), "Индия"), ("fata_morgana.mov", 1.0, CROP_FATA, "Аджман")]
         recs = [T_TOMORROW, T_TOMORROW + 0.5, T_TOMORROW + 1.0]
         for i, (nm, src, cr, lab) in enumerate(wins):
             k = seg(t, recs[i], recs[i] + 0.5) * k_out

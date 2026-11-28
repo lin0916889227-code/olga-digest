@@ -5,7 +5,7 @@ on:
     inputs:
       sources:
         description: "релиз с исходниками (engine/archiv)"
-        default: "sources-week1"
+        default: "sources-27-11"
 permissions:
   contents: read
 jobs:
@@ -26,7 +26,7 @@ jobs:
           PY
       - name: Исходники из релиза
         env: {GH_TOKEN: "${{ github.token }}"}
-        run: gh release download "${{ github.event.inputs.sources }}" -R "${{ github.repository }}" -D engine/archiv --clobber -p 'olga.mov' -p 'luna.mov' -p 'aerotaxi.mov' && ls -la engine/archiv
+        run: gh release download "${{ github.event.inputs.sources }}" -R "${{ github.repository }}" -D engine/archiv --clobber -p 'olga.mov' -p 'taj_monkeys.mp4' -p 'robot_pianist.mov' -p 'mansion.jpg' -p 'plane_door.mov' && ls -la engine/archiv
       - name: Превью
         run: cd engine && time python3 prevyu.py "$GITHUB_WORKSPACE/prevyu"
       - uses: actions/upload-artifact@v4

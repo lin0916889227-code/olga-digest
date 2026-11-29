@@ -694,9 +694,10 @@ VOICE_DUCKS_OUT = []
 CLIP_AUDIO = []
 
 
-def ca(m0, m1, nm, ss, db=-22.0, avail=None):
-    """родной звук вставки под голосом на ~10% (его слово 29.11.2026): мастер-время m0..m1 → время ролика;
-    avail — сколько секунд звука есть в файле от ss (чтобы не выйти за конец)"""
+def ca(m0, m1, nm, ss, db=-30.0, avail=None):
+    """родной звук вставки под голосом (его слово 29.11.2026, повторно после отсмотра v2: было слишком
+    громко, убрать до ~40% от прежнего уровня — то есть ещё на ~8 дБ тише, -22 -> -30 по умолчанию);
+    мастер-время m0..m1 → время ролика; avail — сколько секунд звука есть в файле от ss (чтобы не выйти за конец)"""
     if m1 <= m0 or any(a <= m0 < b for a, b in CUTS):
         return
     d = m1 - m0
@@ -712,9 +713,8 @@ ca(T_HEADACHE, T_RETURN, "antalya_dha_audio.m4a", 32.0, avail=20.0)
 ca(T_RETURN, JOIN[2], "antalya_dha_audio.m4a", 98.0, avail=18.0)
 ca(T_FLORIDA, JOIN[3], "florida_hd_audio.m4a", 0.0, avail=41.0)
 ca(T_CH_SENT, T_CH_DEFER, "china_court_audio.m4a", 8.0, avail=36.0)
-ca(T_ANTARCTIC, T_PENG_BREAK, "zvuk/penguins_half.m4a", 0.0, -20.0, avail=25.0)
-ca(T_PENG_BREAK, JOIN[5], "zvuk/penguins_half.m4a", 6.0, -20.0, avail=19.0)
-ca(T_MALAYSIA, S7, "school_kids.mov", 0.0, -24.0, avail=66.0)
+# пингвины — без родного звука вовсе (его слово 29.11.2026, повторно после отсмотра v2)
+ca(T_MALAYSIA, S7, "school_kids.mov", 0.0, -32.0, avail=66.0)
 
 
 if __name__ == "__main__":

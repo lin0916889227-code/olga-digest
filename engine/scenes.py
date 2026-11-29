@@ -368,7 +368,9 @@ ev(T_PENGUIN_FALL, "swoosh", -16)
 def sc09(t):
     t0 = T_ANTARCTIC
     fr = V("penguins.mp4", 0.0, (1000, 562), None, speed=0.7, loop=True).at(t - t0)
-    right = [S.panel(RP, entry(t, t0, 0.5), title="Антарктида")]
+    panel_rows = rows_by_cues((1160, 520, 660, 220), [("Где", "Южный океан, Антарктида"), ("Кто", "целая стая пингвинов")],
+                               t, [T_ANTARCTIC, T_ANTARCTIC + 1.0], px=22, label_px=16)
+    right = [S.panel(RP, entry(t, t0, 0.5), title="Антарктида"), panel_rows]
     chips = S.chips_by_cues(CH, [("Кто", "стая пингвинов"), ("Итог", "льдина перевернулась")], t, [T_ANTARCTIC, T_PENGUIN_FALL])
     return wide(t, t0, fr, "Антарктида · пингвины на льдине", right, chips)
 

@@ -104,11 +104,15 @@ T_CH_SENT = q("ch_sent", "Чиновника приговорили", S3)
 T_CH_NAME = q("ch_name", "автономного района Лянь", T_CH_SENT)
 T_CH_DEFER = q("ch_defer", "смертный приговор вынесен", T_CH_NAME)
 T_CH_CONFISC = q("ch_confisc", "конфисковать все личное", T_CH_DEFER)
+T_CH_UDO = q("ch_udo", "право на досрочное", T_CH_CONFISC)
 
 # ── сюжет 4: пингвины перевернули льдину (Антарктида)
 S4 = q("s4", "теперь отличемся", T_CH_CONFISC)
 T_ANTARCTIC = q("antarctic", "В Антарктиде засняли", S4)
+T_PENG_MANY = q("peng_many", "желающих оказалось слишком", T_ANTARCTIC)
+T_PENG_BREAK = q("peng_break", "Льдина не выдержала", T_ANTARCTIC)      # повтор с замедлением (O29)
 T_PENGUIN_FALL = q("penguin_fall", "перевернулась и отправила", T_ANTARCTIC)
+T_PENG_REST = q("peng_rest", "никто не остался", T_PENGUIN_FALL)
 
 # ── сюжет 5: вор снял себя на украденные умные очки (Онтарио, Канада)
 S5 = q("s5", "в Канаде любитель", T_PENGUIN_FALL)
@@ -130,6 +134,15 @@ T_EU_DATE1 = q("eu_date1", "конца ноября 26 года", T_EU)
 T_EU_DATE2 = q("eu_date2", "29 ноября 27 года", T_EU_DATE1)
 T_EU_2400 = q("eu_2400", "после 2400 километров", T_EU_DATE2)
 T_EU_MECH = q("eu_mech", "четырех предусмотренных", T_EU_2400)
+# три механизма принуждения — whisper пишет «Первый – заблокировать»: тире отдельным токеном,
+# фразу через него не брать, якорим одним словом-числительным
+T_EU_M1 = q("eu_m1", "Первый", T_EU_MECH)
+T_EU_M2 = q("eu_m2", "Второй", T_EU_M1)
+T_EU_M3 = q("eu_m3", "третий", T_EU_M2)
+T_EU_NOTE = q("eu_note", "Речь конечно не идет", T_EU_M3)
+T_EU_Q1 = q("eu_q1", "если ремонт дорогостоящий", T_EU_NOTE)
+T_EU_Q2 = q("eu_q2", "необходимую запчасть", T_EU_Q1)
+T_EU_Q3 = q("eu_q3", "разрешение на его дальнейшую", T_EU_Q2)
 
 OUTRO = q("outro", "такой сегодня у нас", T_EU_MECH)
 BYE = q("bye", "Ставьте лайк этому", OUTRO)
@@ -151,7 +164,9 @@ S.OLGA_HOLD = [(314.73, 315.16), (580.53, 582.30)]
 CROP_DIVE = (0, 0.1226, 1, 0.8774)        # diving.mov: 384×640:0:104
 CROP_SHERIFF = (0, 0.1439, 1, 0.8604)     # sheriff_car.mov: 384×608:0:122
 CROP_K9 = (0, 0.1439, 1, 0.8604)          # school_kids.mov (на деле — полиция Малайзии с собаками): 384×608:0:122
-CROP_GLASSES = (0.3375, 0, 0.6615, 1.0)   # glasses_hd.mp4 (1920×1080): портретная полоса 622:1080:648:0, крупным планом по центру
+CROP_GLASSES = (0.3375, 0.28, 0.6615, 1.0)    # glasses_hd.mp4 (1920×1080): портретная полоса 622:1080:648:0; верхние 28% срезаны —
+                                              # там эмблема South Simcoe Police (промер 29.11: y 0,115–0,275 полосы; чужой знак срезаем
+                                              # кропом, как штамп шерифа 28-11), окно 420×746 добирает высоту за счёт боковых полей
 
 OLGA_R = (1276, 100, 560, 315)
 RP = S.RPANEL
@@ -269,7 +284,7 @@ def sc01(t):
         layers.append(S.alpha(S.kicker_line(kk, "Сегодня в выпуске", x=84, y=150), 1 - k_out))
         layers.append(S.alpha(line(kk, "Истории, в которые трудно поверить", 84, 230, 54, C.WHITE, "head"), 1 - k_out))
         ww, wh, y = 540, 304, 330
-        teasers = [(0.3, "diving.mov", 20.0, CROP_DIVE, "Анталия · сундук на цепях"),
+        teasers = [(0.3, "diving.mov", 40.0, CROP_DIVE, "Анталия · сундук на цепях"),
                    (0.8, "sheriff_car.mov", 2.0, CROP_SHERIFF, "Флорида · ограбление бутика"),
                    (1.3, "glasses_hd.mp4", 2.0, CROP_GLASSES, "Канада · очки сняли вора")]
         for i, (tw, nm, src, cr, lab) in enumerate(teasers):
@@ -299,7 +314,12 @@ ev(T_BOX, "swoosh", -16); ev(T_VOODOO, "click", -20)
 
 def sc03(t):
     t0 = T_ANTALYA
-    fr = V("diving.mov", 20.0, (1000, 562), CROP_DIVE, speed=0.6, src_end=65.0).at(t - t0)
+    # в diving.mov вшиты турецкие подписи автора (21–22, 28, 62, 80 с) — берём два чистых отрезка:
+    # 30–61 с (сундук в цепях крупно) и 63–72 с (вскрытие), без подписей (лист по секунде 29.11.2026)
+    if t - t0 < 51.0:
+        fr = V("diving.mov", 30.0, (1000, 562), CROP_DIVE, speed=0.6, src_end=61.0).at(t - t0)
+    else:
+        fr = V("diving.mov", 63.0, (1000, 562), CROP_DIVE, speed=0.6, src_end=79.0).at(t - t0 - 51.0)
     right = [S.panel(RP, entry(t, t0, 0.5), title="Анталия · Турция"),
              S.map_panel((1150, 505, 666, 270), t - t0, "Turkey", 30.7, 36.9, 10.0, point=(30.71, 36.88), label="Анталия")]
     chips = S.chips_by_cues(CH, [("Нашли", "дайверы на морском дне"), ("Внутри", "кукла-вуду в булавках"), ("После", "у обоих разболелась голова")],
@@ -340,21 +360,23 @@ ev(T_CH_NAME, "swoosh", -16); ev(T_CH_DEFER, "click", -20)
 
 
 def sc07(t):
+    # сюжет без видео: ведущая в полном кадре + досье справа (как sc13b на 28-11), а не пустая
+    # студия с окошком — 81 с пустой левой половины экрана не держатся
     t0 = T_CH_SENT
-    right = [S.panel((1130, 230, 706, 560), entry(t, t0, 0.5), title="Лань Тяньли · экс-глава Гуанси"),
-             S.map_panel((1150, 505, 666, 270), t - t0, "China", 108.3, 23.8, 16.0, point=(108.30, 22.80), label="Гуанси")]
-    rows = rows_by_cues((1160, 320, 660, 300),
-                         [("Сумма взяток", "587 млн юаней (~$87,5 млн)"),
-                          ("На посту", "2008–2025, 17 лет"),
-                          ("Приговор", "смертная казнь, отсрочка 2 года"),
-                          ("Имущество", "конфисковано полностью")],
-                         t, [T_CH_SENT + 0.3, T_CH_NAME, T_CH_DEFER, T_CH_CONFISC], px=24, label_px=16)
-    layers = [S.olga_window(t, entry(t, t0, 0.5), box=OLGA_R)] + right + [rows]
-    img = S.over(C.studio_bg(t, 1.0), *[l for l in layers if l is not None])
-    return chrome(flash_in(img, t, t0), t)
+    k = entry(t, t0, 0.5)
+    layers = [S.panel((1276, 110, 560, 440), k, title="Лань Тяньли · экс-глава Гуанси"),
+              rows_by_cues((1306, 180, 500, 360),
+                           [("Сумма взяток", "587 млн юаней (~$87,5 млн)"),
+                            ("На посту", "2008–2025, 17 лет"),
+                            ("Приговор", "смертная казнь, отсрочка 2 года"),
+                            ("Имущество", "конфисковано полностью"),
+                            ("Досрочно", "права на освобождение нет")],
+                           t, [T_CH_SENT + 0.3, T_CH_NAME, T_CH_DEFER, T_CH_CONFISC, T_CH_UDO], px=22, label_px=16),
+              S.map_panel((1276, 580, 560, 240), t - t0, "China", 108.3, 23.8, 16.0, point=(108.30, 22.80), label="Гуанси")]
+    return flash_in(olga_frame(t, *layers), t, t0)
 
 
-ev(T_CH_CONFISC, "tick", -20)
+ev(T_CH_CONFISC, "tick", -20); ev(T_CH_UDO, "tick", -20)
 
 # ────────────────────────────────────────────────── сюжет 4: пингвины (Антарктида)
 def sc08(t):
@@ -366,13 +388,26 @@ ev(T_PENGUIN_FALL, "swoosh", -16)
 
 
 def sc09(t):
+    # penguins.mp4 всего 12,7 с на сцену 27 с — не крутить по кругу (скачок на склейке), а
+    # показать событие дважды: первый проход ×0,5 с начала (переворот льдины приходится на
+    # «посмотрите, чем всё закончилось»), на «Льдина не выдержала» — повтор с замедлением (O29)
+    # с 3-й секунды клипа, переворот второй раз под «перевернулась и отправила… в воду»
     t0 = T_ANTARCTIC
-    fr = V("penguins.mp4", 0.0, (1000, 562), None, speed=0.7, loop=True).at(t - t0)
-    panel_rows = rows_by_cues((1160, 520, 660, 220), [("Где", "Южный океан, Антарктида"), ("Кто", "целая стая пингвинов")],
-                               t, [T_ANTARCTIC, T_ANTARCTIC + 1.0], px=22, label_px=16)
+    if t < T_PENG_BREAK:
+        fr = V("penguins.mp4", 0.0, (1000, 562), None, speed=0.5, src_end=12.6).at(t - t0)
+        label = "Антарктида · пингвины на льдине"
+    else:
+        fr = V("penguins.mp4", 3.0, (1000, 562), None, speed=0.5, src_end=12.6).at(t - T_PENG_BREAK)
+        label = "Антарктида · повтор, замедленно"
+    panel_rows = rows_by_cues((1160, 520, 660, 220), [("Где", "Южный океан, Антарктида"), ("Пассажиров", "слишком много для одной льдины")],
+                               t, [T_ANTARCTIC, T_PENG_MANY], px=22, label_px=16)
     right = [S.panel(RP, entry(t, t0, 0.5), title="Антарктида"), panel_rows]
-    chips = S.chips_by_cues(CH, [("Кто", "стая пингвинов"), ("Итог", "льдина перевернулась")], t, [T_ANTARCTIC, T_PENGUIN_FALL])
-    return wide(t, t0, fr, "Антарктида · пингвины на льдине", right, chips)
+    chips = S.chips_by_cues(CH, [("Кто", "целая стая пингвинов"), ("Итог", "льдина перевернулась"), ("Финал", "искупались все")],
+                            t, [T_ANTARCTIC, T_PENGUIN_FALL, T_PENG_REST])
+    return wide(t, t0, fr, label, right, chips)
+
+
+ev(T_PENG_BREAK, "swoosh", -18); ev(T_PENG_REST, "tick", -20)
 
 
 # ────────────────────────────────────────────────── сюжет 5: очки сняли вора (Канада)
@@ -385,13 +420,14 @@ ev(T_GL_STORE, "swoosh", -16)
 
 
 def sc11(t):
+    # до появления кадра с очков — ведущая в полном кадре, справа досье и карта (не пустая студия)
     t0 = T_GLASSES
-    right = [S.panel(RP, entry(t, t0, 0.5), title="Онтарио · Канада"),
-             S.map_panel((1150, 505, 666, 270), t - t0, "Canada", -79.68, 44.21, 6.0, point=(-79.68, 44.21), label="Кукстаун")]
-    chips = S.chips_by_cues(CH, [("Схема", "подменил очки на подделку"), ("Промах", "не знал про камеру в оправе")], t, [T_GLASSES, T_GL_STORE])
-    img = C.studio_bg(t, 1.0)
-    img = S.over(img, S.olga_window(t, entry(t, t0, 0.5), box=OLGA_R), *[r for r in right if r is not None], chips)
-    return chrome(flash_in(img, t, t0), t)
+    k = entry(t, t0, 0.5)
+    layers = [S.panel((1276, 110, 560, 300), k, title="Онтарио · Канада"),
+              rows_by_cues((1306, 180, 500, 220), [("Схема", "подменил умные очки подделкой"), ("Промах", "не знал про камеру в оправе")],
+                           t, [T_GLASSES + 0.3, T_GL_STORE], px=22, label_px=16),
+              S.map_panel((1276, 440, 560, 260), t - t0, "Canada", -79.68, 44.21, 6.0, point=(-79.68, 44.21), label="Кукстаун")]
+    return flash_in(olga_frame(t, *layers), t, t0)
 
 
 ev(T_GL_FACE, "click", -20)
@@ -399,7 +435,8 @@ ev(T_GL_FACE, "click", -20)
 
 def sc12(t):
     t0 = T_GL_FACE - 1.5
-    fr = V("glasses_hd.mp4", 0.0, (420, 746), CROP_GLASSES, speed=1.0, src_end=15.0).at(t - t0)
+    # клип 15 с на сцену 22 с: ×0,72 (22 к/с, плавно) — удержание последнего кадра всего ~1,5 с вместо 7
+    fr = V("glasses_hd.mp4", 0.0, (420, 746), CROP_GLASSES, speed=0.72, src_end=15.0).at(t - t0)
     k = entry(t, t0)
     pic = S.framed(fr, (730, 100, 420, 746), k, r=10, label="камера самих очков", live=True, slide=(0, 40))
     img = S.over(S.blur_fill(fr, size=(W, H)), pic)
@@ -438,16 +475,54 @@ ev(T_EU_DATE1, "swoosh", -16); ev(T_EU_2400, "click", -20); ev(T_EU_MECH, "tick"
 
 
 def sc16(t):
+    # 138 с речи без видео — одной карточкой не держится; три части: факты стандарта (sc16),
+    # три механизма принуждения нумерованным списком (sc16b), её житейский вопрос панелью (sc16c).
+    # Везде ведущая в полном кадре, панель справа.
     t0 = T_EU
-    right = [S.panel((1130, 230, 706, 620), entry(t, t0, 0.5), title="Стандарт Евро-7")]
-    rows = rows_by_cues((1160, 320, 660, 420),
-                         [("Старт", "конец ноября 2026 — новые модели"), ("Все авто", "с 29 ноября 2027"),
-                          ("Контроль", "бортовая система следит за выхлопом"), ("Срок на ремонт", "2400 км после сигнала"),
-                          ("Если не починить", "до 20 пусков, затем блокировка")],
-                         t, [T_EU + 0.3, T_EU_DATE1, T_EU_DATE2, T_EU_2400, T_EU_MECH], px=22, label_px=16)
-    layers = [S.olga_window(t, entry(t, t0, 0.5), box=OLGA_R)] + right + [rows]
-    img = S.over(C.studio_bg(t, 1.0), *[l for l in layers if l is not None])
-    return chrome(flash_in(img, t, t0), t)
+    k = entry(t, t0, 0.5)
+    layers = [S.panel((1276, 110, 560, 440), k, title="Стандарт Евро-7"),
+              rows_by_cues((1306, 180, 500, 360),
+                           [("Старт", "конец ноября 2026 — новые модели"), ("Все авто", "с 29 ноября 2027"),
+                            ("Контроль", "бортовая система следит за выхлопом"), ("Срок на ремонт", "2400 км после сигнала"),
+                            ("Если не починить", "один из четырёх механизмов")],
+                           t, [T_EU + 0.3, T_EU_DATE1, T_EU_DATE2, T_EU_2400, T_EU_MECH], px=22, label_px=16)]
+    return flash_in(olga_frame(t, *layers), t, t0)
+
+
+def _k_list(t, cues, step=0.9):
+    """прогресс для S.num_list по якорям: пункт i раскрывается на cues[i]"""
+    k = 0.0
+    for i, c in enumerate(cues):
+        if t >= c:
+            k = i * step + 0.5 * seg(t, c, c + 0.5)
+    return k
+
+
+def sc16b(t):
+    t0 = T_EU_M1
+    k = entry(t, t0, 0.5)
+    layers = [S.panel((1276, 110, 560, 470), k, title="Принуждение к ремонту"),
+              S.num_list((1306, 180, 500, 380),
+                         ["Блокировка запуска — не более 20 пусков", "Ограничение оставшегося пробега", "Блокировка запуска после заправки"],
+                         _k_list(t, [T_EU_M1 + 0.3, T_EU_M2, T_EU_M3]), px=30)]
+    return flash_in(olga_frame(t, *layers), t, t0)
+
+
+def sc16c(t):
+    t0 = T_EU_NOTE
+    k_lt = seg(t, t0, t0 + 0.6) * (1 - smoother(seg(t, T_EU_Q1 - 0.4, T_EU_Q1)))
+    layers = []
+    kq = entry(t, T_EU_Q1, 0.5)
+    if kq > 0:
+        layers += [S.panel((1276, 110, 560, 330), kq, title="Житейский вопрос"),
+                   rows_by_cues((1306, 180, 500, 250),
+                                [("Ремонт дорогой", "денег сейчас нет — машина стоит"), ("Запчасть", "ждать недели — машина стоит"),
+                                 ("Итог", "разрешение ездить выдаёт компьютер")],
+                                t, [T_EU_Q1 + 0.3, T_EU_Q2, T_EU_Q3], px=22, label_px=16)]
+    return olga_frame(t, *layers, lt=("Двигатель на ходу не отключат", "блокировка — только при следующем пуске", "Евро-7"), lt_k=k_lt)
+
+
+ev(T_EU_M1, "tick", -20); ev(T_EU_M2, "tick", -20); ev(T_EU_M3, "tick", -20); ev(T_EU_NOTE, "swoosh", -18); ev(T_EU_Q1, "click", -20)
 
 
 # ────────────────────────────────────────────────────────────── финал
@@ -474,7 +549,7 @@ _B0 = [
     (JOIN[4], sc08), (T_ANTARCTIC, sc09),
     (JOIN[5], sc10), (T_GLASSES, sc11), (T_GL_FACE - 1.5, sc12),
     (S6, sc13), (T_MALAYSIA, sc14),
-    (JOIN[7], sc15), (T_EU, sc16),
+    (JOIN[7], sc15), (T_EU, sc16), (T_EU_M1, sc16b), (T_EU_NOTE, sc16c),
     (OUTRO, sc17),
 ]
 

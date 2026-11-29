@@ -42,7 +42,7 @@ EVENTS = []          # (мастер-время, звук, дБ) — читае�
 # Техаса — реального видео в сети не нашли (докопка 29.11, 30+ запросов, разные штаты/каналы
 # перебраны и отбракованы). Границы — ровно на мёртвой паузе стыка дублей (seg[72]→seg[73])
 # и на стыке следующего сюжета без зазора (seg[86]→seg[87], см. golos/olga.json).
-CUTS = [(315.16, 372.22)]
+CUTS = [(315.60, 372.22)]   # 29.11 отсмотр: было 315.16 — хвост «фотографии?» влетал в «Продолжим» без паузы
 CUT_END = CUTS[-1][1]
 
 
@@ -123,6 +123,7 @@ S5 = q("s5", "в Канаде любитель", T_PENGUIN_FALL)
 T_GLASSES = q("glasses", "Вор сам снял", S5)
 T_GL_STORE = q("gl_store", "канадских магазинов", T_GLASSES)
 T_GL_FACE = q("gl_face", "запечатлила его собственное", T_GL_STORE)
+T_GL_PHOTO = q("gl_photo", "понравится", T_GL_FACE)   # ориентировка полиции (фото из папки дня) — закрывает хвост клипа без замирания
 # (вырез индюков — CUTS выше; CUT_END = 372.22 = начало сюжета 6, см. ниже)
 
 # ── сюжет 6: полиция на зарядке со служебными собаками (Куала-Лумпур, Малайзия)
@@ -160,7 +161,8 @@ END = C.master_dur()
 # после стыка (studio.OLGA_HOLD, медленный наезд, не мёртвая статика); стык 314.73–316.5
 # почти целиком внутри выреза — оставлен только видимый кусочек до начала выреза.
 JOIN = {2: 81.66, 3: 132.16, 4: 220.73, 5: 256.33, 6: 372.22, 7: 436.93}
-S.OLGA_HOLD = [(314.73, 315.16), (580.53, 582.30)]
+S.OLGA_HOLD = [(314.73, 315.60, 314.70), (580.53, 582.30)]
+S.CAP_BREAKS = CUTS   # строка субтитров не пересекает вырез
 
 # ────────────────────────────────────────────── кроп внутри контейнеров (доли кадра)
 # все портретные 384×848-исходники — вертикальный телефонный кадр, промер Haiku 29.11.2026
@@ -473,9 +475,17 @@ ev(T_GL_FACE, "click", -20)
 def sc12(t):
     t0 = T_GL_FACE - 1.5
     # клип 15 с на сцену 22 с: ×0,72 (22 к/с, плавно) — удержание последнего кадра всего ~1,5 с вместо 7
-    fr = V("glasses_hd.mp4", 0.0, (420, 746), CROP_GLASSES, speed=0.72, src_end=15.0).at(t - t0)
-    k = entry(t, t0)
-    pic = S.framed(fr, (730, 100, 420, 746), k, r=10, label="камера самих очков", live=True, slide=(0, 40))
+    if t < T_GL_PHOTO:
+        fr = V("glasses_hd.mp4", 0.0, (420, 746), CROP_GLASSES, speed=0.72, src_end=15.0).at(t - t0)
+        k = entry(t, t0)
+        pic = S.framed(fr, (730, 100, 420, 746), k, r=10, label="камера самих очков", live=True, slide=(0, 40))
+    else:
+        # клип кончается за 1,3 с до конца сцены (замирание, его отсмотр 29.11) — дальше фото ориентировки полиции из папки дня
+        ph = C.foto("photo_2026-11-29_15-45-57.jpg")
+        ph = ph.crop((0, int(ph.height * 0.22), ph.width, ph.height))       # срез шапки с гербом и английским титулом (0,12 герб не брал — проба)
+        fr = C.kb(ph, t - T_GL_PHOTO, 0.05, 0.5, 0.5, (1000, 497), 6.0)
+        k = entry(t, T_GL_PHOTO)
+        pic = S.framed(fr, (S.SAFE_X, 120, 1000, 497), k, r=10, label="ориентировка полиции Онтарио", slide=(0, 40))
     img = S.over(S.blur_fill(fr, size=(W, H)), pic)
     img = S.over(img, S.olga_window(t, k, box=(1276, 760, 400, 225)))
     chips = S.chips_by_cues(CH, [("Кадр", "лицо подозреваемого крупным планом"), ("Дальше", "кадры у полиции, идёт розыск")], t, [T_GL_FACE, T_GL_FACE + 6.0])
@@ -511,6 +521,61 @@ def sc15(t):
 ev(T_EU_DATE1, "swoosh", -16); ev(T_EU_2400, "click", -20); ev(T_EU_MECH, "tick", -20)
 
 
+EU_CLIP = "photo_2026-11-28_06-33-44.jpg"     # газетная вырезка (пресса Нидерландов): «проигнорируешь предупреждение — машина не заведётся»
+EU_CLIP_BOX = (S.SAFE_X, 110, 520, 374)
+EU_DOC_BOX = (S.SAFE_X, 520, 520, 350)
+
+
+def eu_clip(t, t0, box=EU_CLIP_BOX, crop_text=False, label="пресса Нидерландов: «машина не заведётся»", dur=14.0):
+    ph = C.foto(EU_CLIP)
+    if crop_text:
+        ph = ph.crop((0, int(ph.height * 0.20), ph.width, ph.height))   # только снимок за рулём, без голландского заголовка
+    fr = C.kb(ph, t - t0, 0.06, 0.5, 0.55, (box[2], box[3]), dur)
+    return S.framed(fr, box, entry(t, t0, 0.5), r=10, label=label, slide=(0, 40))
+
+
+def dok_card(box, k, t_stamp=None):
+    """документ-«бумага»: реквизиты регламента Евро-7 — номер, кем и когда принят, где опубликован, сроки
+    (его слово 29.11.2026: «номер документа, указ… где он опубликован — с левой стороны»)"""
+    if k <= 0:
+        return None
+    x, y, w, h = box
+    kk = S.out_expo(k)
+    a = int(255 * kk)
+    im = C.layer()
+    d = ImageDraw.Draw(im)
+    SS = C.SS
+    X, Y = int((x - 40 * (1 - kk)) * SS), int(y * SS)
+    d.rounded_rectangle([X, Y, X + w * SS, Y + h * SS], radius=6 * SS, fill=(246, 243, 234, int(244 * kk)))
+    d.rectangle([X, Y, X + w * SS, Y + 9 * SS], fill=(0, 51, 153, a))
+    ink, grey, blue = (22, 26, 34, a), (96, 100, 110, a), (0, 51, 153, a)
+    px, py = X + 24 * SS, Y + 26 * SS
+    f = C.font("sans_b", 14 * SS)
+    d.text((px, py), "ОФИЦИАЛЬНЫЙ ЖУРНАЛ ЕВРОСОЮЗА  ·  СЕРИЯ L  ·  8 МАЯ 2024", font=f, fill=blue)
+    py += 30 * SS
+    d.text((px, py), "РЕГЛАМЕНТ (ЕС) 2024/1257", font=C.font("head", 40 * SS), fill=ink)
+    py += 50 * SS
+    d.text((px, py), "Европейского парламента и Совета от 24 апреля 2024 года", font=C.font("sans_b", 18 * SS), fill=ink)
+    py += 30 * SS
+    f = C.font("sans", 17 * SS)
+    for ln in C.wrap("о допуске автомобилей и двигателей к эксплуатации по выбросам и долговечности батарей (Евро-7)", "sans", 17, w - 200):   # справа место под штамп
+        d.text((px, py), ln, font=f, fill=grey)
+        py += 23 * SS
+    py += 8 * SS
+    d.line([px, py, X + (w - 24) * SS, py], fill=(190, 186, 176, a), width=1 * SS)
+    py += 14 * SS
+    fl, fv = C.font("sans", 15 * SS), C.font("sans_b", 17 * SS)
+    for lab, val in [("Вступил в силу", "28 мая 2024"), ("Новые типы легковых и фургонов", "с 29 ноября 2026"), ("Все новые легковые и фургоны", "с 29 ноября 2027")]:
+        d.text((px, py), lab, font=fl, fill=grey)
+        d.text((X + (w - 24) * SS, py), val, font=fv, fill=ink, anchor="ra")
+        py += 26 * SS
+    d.text((px, Y + (h - 22) * SS), "опубликован: EUR-Lex, портал права Евросоюза", font=C.font("sans", 13 * SS), fill=grey, anchor="ls")
+    out = C.done(im)
+    if t_stamp is not None:
+        out = S.over(out, S.stamp(t_stamp, "Евро-7", x + w - 100, y + 160, angle=-14, px=30))
+    return out
+
+
 def sc16(t):
     # 138 с речи без видео — одной карточкой не держится; три части: факты стандарта (sc16),
     # три механизма принуждения нумерованным списком (sc16b), её житейский вопрос панелью (sc16c).
@@ -522,7 +587,9 @@ def sc16(t):
                            [("Старт", "конец ноября 2026 — новые модели"), ("Все авто", "с 29 ноября 2027"),
                             ("Контроль", "бортовая система следит за выхлопом"), ("Срок на ремонт", "2400 км после сигнала"),
                             ("Если не починить", "один из четырёх механизмов")],
-                           t, [T_EU + 0.3, T_EU_DATE1, T_EU_DATE2, T_EU_2400, T_EU_MECH], px=22, label_px=16)]
+                           t, [T_EU + 0.3, T_EU_DATE1, T_EU_DATE2, T_EU_2400, T_EU_MECH], px=22, label_px=16),
+              eu_clip(t, t0 + 0.4),
+              dok_card(EU_DOC_BOX, entry(t, T_EU_DATE1, 0.5), t_stamp=seg(t, T_EU_DATE2, T_EU_DATE2 + 0.6))]
     return flash_in(olga_frame(t, *layers), t, t0)
 
 
@@ -541,14 +608,16 @@ def sc16b(t):
     layers = [S.panel((1276, 110, 560, 470), k, title="Принуждение к ремонту"),
               S.num_list((1306, 180, 500, 380),
                          ["Блокировка запуска — не более 20 пусков", "Ограничение оставшегося пробега", "Блокировка запуска после заправки"],
-                         _k_list(t, [T_EU_M1 + 0.3, T_EU_M2, T_EU_M3]), px=30)]
+                         _k_list(t, [T_EU_M1 + 0.3, T_EU_M2, T_EU_M3]), px=30),
+              dok_card((S.SAFE_X, 110, 520, 350), entry(t, t0, 0.5), t_stamp=1.0),
+              eu_clip(t, t0 + 0.3, box=(S.SAFE_X, 470, 520, 300), crop_text=True, label="бортовая система следит за выхлопом", dur=20.0)]
     return flash_in(olga_frame(t, *layers), t, t0)
 
 
 def sc16c(t):
     t0 = T_EU_NOTE
     k_lt = seg(t, t0, t0 + 0.6) * (1 - smoother(seg(t, T_EU_Q1 - 0.4, T_EU_Q1)))
-    layers = []
+    layers = [eu_clip(t, t0, box=(S.SAFE_X, 110, 520, 340), crop_text=True, label="Евро-7 · с 29 ноября 2026", dur=34.0)]
     kq = entry(t, T_EU_Q1, 0.5)
     if kq > 0:
         layers += [S.panel((1276, 110, 560, 330), kq, title="Житейский вопрос"),
@@ -623,6 +692,29 @@ for _a, _b in CUTS:
 VOICE_PIECES.append((OUT(_m), _m, END - _m))
 VOICE_DUCKS_OUT = []
 CLIP_AUDIO = []
+
+
+def ca(m0, m1, nm, ss, db=-22.0, avail=None):
+    """родной звук вставки под голосом на ~10% (его слово 29.11.2026): мастер-время m0..m1 → время ролика;
+    avail — сколько секунд звука есть в файле от ss (чтобы не выйти за конец)"""
+    if m1 <= m0 or any(a <= m0 < b for a, b in CUTS):
+        return
+    d = m1 - m0
+    if avail is not None:
+        d = min(d, avail)
+    if d > 1.0:
+        CLIP_AUDIO.append((OUT(m0), nm, ss, d, db))
+
+
+ca(T_ANTALYA, T_VOODOO, "antalya_dha_audio.m4a", 8.0, avail=22.0)
+ca(T_VOODOO, T_HEADACHE, "antalya_nefes_audio.m4a", 29.0, avail=20.0)
+ca(T_HEADACHE, T_RETURN, "antalya_dha_audio.m4a", 32.0, avail=20.0)
+ca(T_RETURN, JOIN[2], "antalya_dha_audio.m4a", 98.0, avail=18.0)
+ca(T_FLORIDA, JOIN[3], "florida_hd_audio.m4a", 0.0, avail=41.0)
+ca(T_CH_SENT, T_CH_DEFER, "china_court_audio.m4a", 8.0, avail=36.0)
+ca(T_ANTARCTIC, T_PENG_BREAK, "zvuk/penguins_half.m4a", 0.0, -20.0, avail=25.0)
+ca(T_PENG_BREAK, JOIN[5], "zvuk/penguins_half.m4a", 6.0, -20.0, avail=19.0)
+ca(T_MALAYSIA, S7, "school_kids.mov", 0.0, -24.0, avail=66.0)
 
 
 if __name__ == "__main__":

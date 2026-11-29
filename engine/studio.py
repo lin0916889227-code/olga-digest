@@ -51,12 +51,24 @@ def cap_words():
     return out
 
 
+CAP_BREAKS = []   # [(a, b)] мастер-время вырезов речи (scenes.CUTS): строка субтитров не пересекает границу выреза —
+                  # иначе на склейке в строке стоят слова, которых в ролике нет («довольна. Продолжим тему», отсмотр 29.11.2026)
+
+
+def _cap_zone(t):
+    z = 0
+    for a, b in CAP_BREAKS:
+        z += (t >= a) + (t >= b)
+    return z
+
+
 def _cap_lines():
     """разбивка слов на строки субтитров ≤ 36 знаков, не рвём сегмент посередине фразы, если влезает"""
     ws = cap_words()
     lines, cur, n = [], [], 0
     for w in ws:
-        if cur and (n + len(w["w"]) + 1 > 38 or w["seg"] != cur[-1]["seg"] and n > 18):
+        if cur and (n + len(w["w"]) + 1 > 38 or w["seg"] != cur[-1]["seg"] and n > 18
+                    or _cap_zone(w["t0"]) != _cap_zone(cur[-1]["t0"])):
             lines.append(cur)
             cur, n = [], 0
         cur.append(w)
@@ -251,15 +263,18 @@ OLGA_HOLD = []   # [(a, b)] мастер-время: переходы между
 
 
 def olga_hold(t):
-    for a, b in OLGA_HOLD:
-        if a <= t < b:
-            return (a, b)
+    for h in OLGA_HOLD:
+        if h[0] <= t < h[1]:
+            return h
     return None
 
 
 def olga_time(t):
+    # (a, b) — держим первый чистый кадр после b; (a, b, tf) — явный кадр tf (когда после b ещё переход)
     h = olga_hold(t)
-    return h[1] + 0.04 if h else t
+    if not h:
+        return t
+    return h[2] if len(h) > 2 else h[1] + 0.04
 
 
 def olga(t, size=(W, H), cx=0.5, cy=0.42, sharpen=0.3):
@@ -270,7 +285,7 @@ def olga(t, size=(W, H), cx=0.5, cy=0.42, sharpen=0.3):
     fr = _OLGA[key].at(olga_time(t))
     if h:
         # стоп-кадр на стыке дублей — не мёртвая статика, а медленный наезд ×1,035 (его слово 28.11: «экран замирает»)
-        a, b = h
+        a, b = h[0], h[1]
         z = 1.0 + 0.035 * smoother(min(1.0, (t - a) / max(0.2, b - a)))
         w, hh = fr.size
         cw, ch = int(w / z), int(hh / z)

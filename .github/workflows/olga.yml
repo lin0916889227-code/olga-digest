@@ -21,6 +21,9 @@ on:
       sources:
         description: "релиз с исходниками (engine/archiv)"
         default: "sources"
+      proby:
+        description: "пробы кадров: мастер-секунды через запятую (пусто — нет); сцена подбирается по времени, выход — лист olga-proby"
+        default: ""
 concurrency:
   group: olga-${{ github.run_id }}
   cancel-in-progress: false
@@ -60,6 +63,63 @@ jobs:
         with:
           name: olga-${{ matrix.scene }}
           path: olga_${{ matrix.scene }}.mp4
+          retention-days: 3
+  proby:
+    if: github.event.inputs.proby != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install --quiet --upgrade numpy pillow imageio-ffmpeg
+      - name: ffmpeg
+        run: |
+          python3 - <<'EOF'
+          import imageio_ffmpeg, os
+          p = imageio_ffmpeg.get_ffmpeg_exe()
+          os.makedirs(os.path.expanduser("~/.local/bin"), exist_ok=True)
+          os.symlink(p, os.path.expanduser("~/.local/bin/ffmpeg"))
+          EOF
+      - name: Исходники из релиза sources
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: gh release download "${{ github.event.inputs.sources || 'sources' }}" -R "${{ github.repository }}" -D engine/archiv --clobber
+      - name: Пробы кадров → лист
+        env:
+          PROBY: ${{ github.event.inputs.proby }}
+        run: |
+          cd engine
+          mkdir -p "$GITHUB_WORKSPACE/proby"
+          python3 - <<'EOF'
+          import os, scenes
+          from PIL import Image, ImageDraw
+          times = [float(x) for x in os.environ["PROBY"].replace(";", ",").split(",") if x.strip()]
+          out = os.environ["GITHUB_WORKSPACE"] + "/proby"
+          tiles = []
+          for tm in times:
+              o = scenes.OUT(tm)
+              sc = next((s for s in scenes.SCENES if s["t0"] <= o < s["t1"]), None)
+              if sc is None:
+                  continue
+              im = sc["fn"](o).convert("RGB")
+              im.save("%s/%s_%07.2f.jpg" % (out, sc["id"], tm), quality=90)
+              th = im.resize((640, 360))
+              d = ImageDraw.Draw(th)
+              d.rectangle([0, 0, 240, 26], fill=(0, 0, 0))
+              d.text((6, 6), "сц %s · мастер %.2f · ролик %.2f" % (sc["id"], tm, o), fill=(255, 255, 255))
+              tiles.append(th)
+          cols, per = 3, 12
+          for n in range(0, len(tiles), per):
+              chunk = tiles[n:n + per]
+              rows = (len(chunk) + cols - 1) // cols
+              sheet = Image.new("RGB", (cols * 640 + 20, rows * 360 + 20), (255, 255, 255))
+              for i, th in enumerate(chunk):
+                  sheet.paste(th, (10 + (i % cols) * 640, 10 + (i // cols) * 360))
+              sheet.save(out + "/ЛИСТ-ПРОБЫ-%02d.jpg" % (n // per + 1), quality=88)
+          print(len(tiles), "кадров")
+          EOF
+      - uses: actions/upload-artifact@v4
+        with:
+          name: olga-proby
+          path: proby/*
           retention-days: 3
   transcribe:
     if: github.event.inputs.transcribe != ''
@@ -128,10 +188,19 @@ jobs:
         run: |
           cd engine
           python3 sborka.py "$GITHUB_WORKSPACE/clips" "$GITHUB_WORKSPACE/film.mp4"
+      - name: Листы готового файла (на ПК только смотреть)
+        run: |
+          mkdir -p listy
+          ffmpeg -nostdin -loglevel error -i film.mp4 -vf "fps=0.25,scale=320:-2,tile=8x12" -q:v 3 listy/ЛИСТ-4с-%02d.jpg
+          ffmpeg -nostdin -loglevel error -t 75 -i film.mp4 -vf "fps=1,scale=320:-2,tile=8x10" -q:v 3 listy/ЛИСТ-МИНУТА1-1с.jpg
+          ffmpeg -nostdin -loglevel error -i film.mp4 -af ebur128=peak=true -f null - 2>&1 | tail -12 > listy/LUFS.txt || true
+          ls listy
       - uses: actions/upload-artifact@v4
         with:
           name: olga-film
-          path: film.mp4
+          path: |
+            film.mp4
+            listy/*
           retention-days: 3
   pack:
     needs: [clip, transcribe, sborka]

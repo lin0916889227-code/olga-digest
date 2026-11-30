@@ -123,6 +123,7 @@ S5 = q("s5", "еще одна история из Италии", T_RB_UHO)
 T_MB_60 = q("mb_60", "мужчин обокрали 60", S5)
 T_MB_BIKE = q("mb_bike", "голородским велопрокатом", T_MB_60)
 T_MB_FRANCE = q("mb_france", "история была во Франции", T_MB_BIKE)
+T_MB_NORM = q("mb_norm", "физическая подготовка для сотрудника", T_MB_FRANCE)
 
 # ── сюжет 6: робот-пожарный в костюме из ракетного материала (Сучжоу, Китай)
 S6 = q("s6", "в Китае тем временем", T_MB_FRANCE)
@@ -134,6 +135,7 @@ T_FR_HELP = q("fr_help", "идея замечательная", T_FR_1000)
 S7 = q("s7", "новость из Америки", T_FR_HELP)
 T_DF_DALLAS = q("df_dallas", "супружеская пара отправилась", S7)
 T_DF_TOILET = q("df_toilet", "в туалет и исчез", T_DF_DALLAS)
+T_DF_POLICE = q("df_police", "обратилась за помощью", T_DF_TOILET)
 T_DF_TENT = q("df_tent", "выставленную в торговом зале палатку", T_DF_TOILET)
 T_DF_FOUND = q("df_found", "обнаружили и вернули", T_DF_TENT)
 
@@ -158,9 +160,17 @@ S.CAP_BREAKS = CUTS   # строка субтитров не пересекае�
 # ────────────────────────────────────────────── кроп внутри контейнеров (доли кадра)
 # вертикальные 384×848-исходники — вертикальный телефонный кадр, промер Haiku 30.11.2026
 # (ffprobe + cropdetect), из середины вырезается горизонтальная полоса.
-CROP_MUSEUM = (0.0, 0.3774, 1.0, 0.6226)   # museum_robbery_suspect.mov: 384×208:0:320
-CROP_BOXING = (0.0, 0.1698, 1.0, 0.8302)   # robot_dog_race.mov: 384×560:0:144
-CROP_GINGKO = (0.0, 0.3986, 1.0, 0.6250)   # gingko_trees.mov: 384×192:0:338
+CROP_MUSEUM = (0.18, 0.3774, 1.0, 0.6226)  # museum_robbery_suspect.mov: 384×208:0:320; плашка POLIZIA в левом верхнем
+                                           # углу полосы (x<0,17) срезана левым краем → 315×208, окно 820×540 (×2,6)
+CROP_BOXING = (0.0, 0.1698, 1.0, 0.8302)   # robot_dog_race.mov: 384×560:0:144 (портрет) → окно vbox 540×788 (×1,4)
+CROP_GINGKO = (0.0, 0.3986, 1.0, 0.6250)   # gingko_trees.mov: 384×192:0:338 → окно 1000×500 (×2,6)
+# оригиналы из сети / полноформатные, промер по сетке 5% 30.11.2026:
+CROP_EQ = (0.0, 0.18, 1.0, 0.79)           # earthquake_lax.mp4 (1920×1080, Firstpost): банер «24 HOUR LIVE CAMERAS» (верхние 5%),
+                                           # знак «F.» и бейдж «LOS ANGELES · NOVEMBER 29» (y<0,17, x<0,22), чайрон (y>0,80) и
+                                           # строка табло рейсов (y>0,92) срезаны → 1920×659; монтажный ролик: самолёты 72–113,4 с,
+                                           # терминал с тряской 114,1–127,5 с, дальше интервью/студия — не брать
+CROP_FIRE = (0.0, 0.30, 0.79, 0.80)        # robot_dog_fire.mp4 (416×640): чёрные поля сверху/снизу с китайским текстом (y<0,30 и
+                                           # y>0,80), знак «中国青年报» справа (x>0,80) → 329×320, окно vbox 576×560 (×1,75)
 
 OLGA_R = (1276, 100, 560, 315)
 RP = S.RPANEL
@@ -269,11 +279,13 @@ def sc01(t):
         layers.append(S.alpha(S.kicker_line(kk, "Сегодня в выпуске", x=84, y=150), 1 - k_out))
         layers.append(S.alpha(line(kk, "Истории, в которые трудно поверить", 84, 230, 54, C.WHITE, "head"), 1 - k_out))
         ww, wh, y = 540, 304, 330
-        teasers = [(0.3, "earthquake_lax.mp4", 8.0, None, "Лос-Анджелес · землетрясение в прямом эфире"),
+        # его слово 30.11.2026: первая минута динамичная, без пустых мест — тизеры живут и под титульной
+        # карточкой (приглушены, не исчезают), терминал LAX взят на самой тряске (116 с ролика)
+        teasers = [(0.3, "earthquake_lax.mp4", 116.0, CROP_EQ, "Лос-Анджелес · землетрясение в прямом эфире"),
                    (0.8, "robot_dog_race.mov", 1.0, CROP_BOXING, "Гуанчжоу · бой роботов"),
-                   (1.3, "robot_dog_fire.mp4", 10.0, None, "Сучжоу · робот-пожарный")]
+                   (1.3, "robot_dog_fire.mp4", 8.0, CROP_FIRE, "Сучжоу · робот-пожарный")]
         for i, (tw, nm, src, cr, lab) in enumerate(teasers):
-            k = seg(t, tw, tw + 0.5) * (1 - k_out)
+            k = seg(t, tw, tw + 0.5) * (1 - 0.55 * k_out)
             if k <= 0:
                 continue
             fr = V(nm, src, (ww, wh), cr).at(max(0.0, t - tw))
@@ -309,7 +321,13 @@ ev(T_EQ_MAG, "swoosh", -16); ev(T_EQ_SHOW, "click", -20)
 
 def sc03(t):
     t0 = T_EQ_LAX
-    fr = V("earthquake_lax.mp4", 12.0, (1000, 562), None).at(t - t0)
+    # монтажный ролик Firstpost: до «посмотрите на эти кадры» — камера аэропорта, самолёты на посадке
+    # (72,5–98,8 с ролика); на «посмотрите» — терминал LAX, камеру трясёт (114,1 с, ×0,9: 14,5 с сцены
+    # на 13,4 с клипа); магазин с падающими бутылками (8–72 с) — не аэропорт, под текст про камеру аэропорта не берём
+    if t < T_EQ_SHOW:
+        fr = V("earthquake_lax.mp4", 72.5, (1000, 562), CROP_EQ, src_end=113.4).at(t - t0)
+    else:
+        fr = V("earthquake_lax.mp4", 114.1, (1000, 562), CROP_EQ, speed=0.9, src_end=127.5).at(t - T_EQ_SHOW)
     right = [S.panel(RP, entry(t, t0, 0.5), title="Лос-Анджелес · США"),
              S.map_panel((1150, 505, 666, 270), t - t0, "United States of America", -118.41, 33.94, 8.0,
                          point=(-118.41, 33.94), label="Лос-Анджелес")]
@@ -348,11 +366,12 @@ T_MI_VIDEO_END = T_MI_FOOTAGE + 11.0   # клип 11,5 с — короче ос�
 def sc06(t):
     """кадры задержания — короткая вставка на самой фразе «вот кадры» (клип 11,5 с)"""
     t0 = T_MI_FOOTAGE
-    fr = V("museum_robbery_suspect.mov", 0.0, (560, 992), CROP_MUSEUM, src_end=11.5).at(t - t0)
-    box = (680, 70, 560, 992)
-    right = [S.panel(RP, entry(t, t0, 0.5), title="Задержание · Милан")]
+    # полоса 315×208 внутри вертикального контейнера — окно под размер (×2,6), не широкое 1000×562
+    fr = V("museum_robbery_suspect.mov", 0.0, (820, 540), CROP_MUSEUM, src_end=11.5).at(t - t0)
+    right = [S.panel(RP, entry(t, t0, 0.5), title="Задержание · Милан"),
+             S.map_panel((1150, 505, 666, 270), t - t0, "Italy", 9.19, 45.46, 8.0, point=(9.19, 45.46), label="Милан")]
     chips = S.chips_by_cues(CH, [("Поймали", "на лестнице дома"), ("Возраст", "24 года")], t, [T_MI_FOOTAGE, T_MI_AGE])
-    return vbox(t, t0, fr, "Милан · кадры задержания", box, right=right, chips=chips, olga_box=(100, 100, 480, 270))
+    return wide(t, t0, fr, "Милан · кадры задержания", right, chips, box=(S.SAFE_X, 110, 820, 540))
 
 
 ev(T_MI_AGE, "tick", -20)
@@ -401,11 +420,12 @@ T_RB_VIDEO_END = T_RB_RING + 5.3   # клип всего 5,8 с — короче
 
 def sc10(t):
     t0 = T_RB_RING
-    fr = V("robot_dog_race.mov", 0.0, (1000, 562), CROP_BOXING).at(t - t0)
+    # портретная полоса 384×560 — окно vbox ×1,4 на размытой заливке, не широкое (там влезала бы треть кадра)
+    fr = V("robot_dog_race.mov", 0.0, (540, 788), CROP_BOXING).at(t - t0)
     right = [S.panel(RP, entry(t, t0, 0.5), title="Гуанчжоу · Китай"),
              S.map_panel((1150, 505, 666, 270), t - t0, "China", 113.26, 23.13, 10.0, point=(113.26, 23.13), label="Гуанчжоу")]
     chips = S.chips_by_cues(CH, [("Кто дерётся", "два человекоподобных робота"), ("Где", "выставка Unitree")], t, [S4, T_RB_RING])
-    return wide(t, t0, fr, "Гуанчжоу · бой роботов на ринге", right, chips)
+    return vbox(t, t0, fr, "Гуанчжоу · бой роботов на ринге", (640, 70, 540, 788), right=right, chips=chips)
 
 
 def sc10b(t):
@@ -435,11 +455,29 @@ def sc12(t):
 
 
 def sc13(t):
-    """её сравнение с похожим случаем во Франции — просто в кадре, без новой панели"""
-    return olga_frame(t)
+    """её сравнение с похожим случаем во Франции (был в выпуске «Новости недели 1») — панель, чтобы
+    80 с рассуждения не шли на пустой ведущей"""
+    t0 = T_MB_FRANCE
+    k = entry(t, t0, 0.5)
+    layers = [S.panel((1276, 110, 560, 300), k, title="Похожий случай · Франция"),
+              rows_by_cues((1306, 180, 500, 220),
+                           [("Полицейский", "забрал велосипед у прохожей"), ("Женщина", "бежала рядом с той же скоростью")],
+                           t, [T_MB_FRANCE + 0.3, T_MB_FRANCE + 9.0], px=20, label_px=15)]
+    return flash_in(olga_frame(t, *layers), t, t0)
 
 
-ev(T_MB_FRANCE, "tick", -20)
+def sc13b(t):
+    """её вопрос про нормативы — последняя панель сюжета"""
+    t0 = T_MB_NORM
+    k = entry(t, t0, 0.5)
+    layers = [S.panel((1276, 110, 560, 300), k, title="Её вопрос"),
+              rows_by_cues((1306, 180, 500, 220),
+                           [("Норматив по бегу", "при поступлении — и регулярно"), ("Или главное", "одеть красивую форму?")],
+                           t, [T_MB_NORM + 0.3, T_MB_NORM + 10.0], px=20, label_px=15)]
+    return flash_in(olga_frame(t, *layers), t, t0)
+
+
+ev(T_MB_FRANCE, "tick", -20); ev(T_MB_NORM, "click", -20)
 
 # ────────────────────────────────────────────────── сюжет 6: робот-пожарный (Сучжоу)
 def sc14(t):
@@ -456,12 +494,13 @@ T_FR_VIDEO_END = T_FR_SUIT + 30.0   # клип 32,4 с — короче оста
 
 def sc15(t):
     t0 = T_FR_SUIT
-    fr = V("robot_dog_fire.mp4", 0.0, (1000, 562), None, src_end=30.0).at(t - t0)
+    # почти квадратная полоса 329×320 (чёрные поля с китайским текстом и знак газеты срезаны) — окно ×1,75 на заливке
+    fr = V("robot_dog_fire.mp4", 0.0, (576, 560), CROP_FIRE, src_end=30.0).at(t - t0)
     right = [S.panel(RP, entry(t, t0, 0.5), title="Сучжоу · Китай"),
              S.map_panel((1150, 505, 666, 270), t - t0, "China", 120.62, 31.30, 10.0, point=(120.62, 31.30), label="Сучжоу")]
     chips = S.chips_by_cues(CH, [("Материал костюма", "технология ракет-носителей"), ("Выдерживает", "1000° 10 минут")],
                              t, [T_FR_SUIT, T_FR_1000])
-    return wide(t, t0, fr, "Сучжоу · робот-пожарный на испытаниях", right, chips)
+    return vbox(t, t0, fr, "Сучжоу · робот-пожарный на испытаниях", (330, 110, 576, 560), right=right, chips=chips)
 
 
 def sc15b(t):
@@ -490,12 +529,12 @@ ev(T_DF_DALLAS, "swoosh", -16); ev(T_DF_TENT, "click", -20)
 def sc17(t):
     t0 = T_DF_DALLAS
     k = entry(t, t0, 0.5)
-    layers = [S.panel((1276, 110, 560, 360), k, title="Побег в палатку"),
-              rows_by_cues((1306, 180, 500, 280),
-                           [("Возраст", "57 лет"), ("Отпросился", "якобы в туалет"),
-                            ("Нашли", "в отделе туристических товаров — в палатке с едой")],
-                           t, [T_DF_DALLAS + 0.3, T_DF_TOILET, T_DF_TENT], px=20, label_px=15),
-              S.map_panel((1306, 480, 500, 220), entry(t, t0, 0.5), "United States of America", -96.80, 32.78, 8.0,
+    layers = [S.panel((1276, 110, 560, 430), k, title="Побег в палатку"),
+              rows_by_cues((1306, 180, 500, 350),
+                           [("Возраст", "57 лет"), ("Отпросился", "якобы в туалет"), ("Жена", "обратилась в полицию"),
+                            ("Нашли", "в палатке, отдел туристических товаров")],
+                           t, [T_DF_DALLAS + 0.3, T_DF_TOILET, T_DF_POLICE, T_DF_TENT], px=20, label_px=15),
+              S.map_panel((1306, 560, 500, 200), entry(t, t0, 0.5), "United States of America", -96.80, 32.78, 8.0,
                          point=(-96.80, 32.78), label="Даллас")]
     return flash_in(olga_frame(t, *layers), t, t0)
 
@@ -513,13 +552,14 @@ ev(T_JP_TREE, "swoosh", -16); ev(T_JP_31M, "click", -20)
 
 def sc19(t):
     t0 = T_JP_TREE
-    fr = V("gingko_trees.mov", 0.0, (1000, 562), CROP_GINGKO).at(t - t0)
+    # полоса 384×192 — окно 1000×500 (×2,6), не 1000×562 (было бы ×2,93, выше потолка 2,9)
+    fr = V("gingko_trees.mov", 0.0, (1000, 500), CROP_GINGKO).at(t - t0)
     right = [S.panel(RP, entry(t, t0, 0.5), title="Япония"),
              rows_by_cues((1160, 505, 650, 230),
                           [("Возраст", "более 1000 лет"), ("Высота", "31 метр"), ("Обхват ствола", "22 метра")],
                           t, [T_JP_TREE + 0.3, T_JP_31M, T_JP_31M + 1.2], px=20, label_px=14)]
     chips = S.chips_by_cues(CH, [("Ночью", "включают 40 прожекторов")], t, [T_JP_40])
-    return wide(t, t0, fr, "Япония · золотое дерево гинкго", right, chips)
+    return wide(t, t0, fr, "Япония · золотое дерево гинкго", right, chips, box=(S.SAFE_X, 130, 1000, 500))
 
 
 # ────────────────────────────────────────────────────────────── финал
@@ -540,11 +580,11 @@ def sc20(t):
 # ────────────────────────────────────────────────────────────── список сцен
 _B0 = [
     (0.0, sc01),
-    (S1, sc02), (T_EQ_LAX, sc03),
+    (JOIN[1], sc02), (T_EQ_LAX, sc03),          # отбивка сюжета 1 — сразу на конце выреза (первая минута без пустых мест)
     (JOIN[2], sc04), (T_MI_HUSBAND, sc05), (T_MI_FOOTAGE, sc06), (T_MI_VIDEO_END, sc06b),
     (JOIN[3], sc07), (T_PZ_CITY, sc08),
     (JOIN[4], sc09), (T_RB_RING, sc10), (T_RB_VIDEO_END, sc10b),
-    (JOIN[5], sc11), (T_MB_60, sc12), (T_MB_FRANCE, sc13),
+    (JOIN[5], sc11), (T_MB_60, sc12), (T_MB_FRANCE, sc13), (T_MB_NORM, sc13b),
     (JOIN[6], sc14), (T_FR_SUIT, sc15), (T_FR_VIDEO_END, sc15b),
     (JOIN[7], sc16), (T_DF_DALLAS, sc17),
     (JOIN[8], sc18), (T_JP_TREE, sc19),
@@ -584,9 +624,25 @@ for _a, _b in CUTS:
 VOICE_PIECES.append((OUT(_m), _m, END - _m))
 VOICE_DUCKS_OUT = []
 CLIP_AUDIO = []
-# родной звук вставок (ca()) — добавить на финальной сборке (Fable), когда будут готовы
-# отдельные звуковые дорожки к earthquake_lax/museum_robbery_suspect/robot_dog_fire/gingko_trees
-# (по образцу ca() в предыдущих выпусках, дефолт -30 дБ под голосом).
+
+
+def ca(m0, m1, nm, ss, db=-30.0, avail=None):
+    """родной звук вставки под голосом (его слово 29.11.2026, дефолт −30 дБ ≈ 40% от прежних −22);
+    мастер-время m0..m1 → время ролика; avail — сколько секунд звука есть в файле от ss"""
+    if m1 <= m0 or any(a <= m0 < b for a, b in CUTS):
+        return
+    d = m1 - m0
+    if avail is not None:
+        d = min(d, avail)
+    if d > 1.0:
+        CLIP_AUDIO.append((OUT(m0), nm, ss, d, db))
+
+
+# зал на бою роботов — единственная вставка с «живым» звуком места. Не кладём: earthquake_lax.mp4 (английская
+# речь диктора Firstpost — чужая речь под голосом мешает), robot_dog_fire.mp4 (китайский закадровый текст),
+# gingko_trees.mov и museum_robbery_suspect.mov (на слух не проверены — соцсетевая музыка/тишина, в облаке
+# слушать нечем; добавить после его отсмотра, если попросит)
+ca(T_RB_RING, T_RB_VIDEO_END, "robot_dog_race.mov", 0.0, avail=5.8)
 
 
 if __name__ == "__main__":

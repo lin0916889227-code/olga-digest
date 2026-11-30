@@ -274,23 +274,26 @@ def sc01(t):
     k_title = seg(t, TITLE, TITLE + 1.2)
     k_out = smoother(seg(t, TITLE - 0.3, TITLE + 0.3))
     layers = []
+    kk = seg(t, 0.2, 0.8)
     if k_out < 1:
-        kk = seg(t, 0.2, 0.8)
         layers.append(S.alpha(S.kicker_line(kk, "Сегодня в выпуске", x=84, y=150), 1 - k_out))
         layers.append(S.alpha(line(kk, "Истории, в которые трудно поверить", 84, 230, 54, C.WHITE, "head"), 1 - k_out))
-        ww, wh, y = 540, 304, 330
-        # его слово 30.11.2026: первая минута динамичная, без пустых мест — тизеры живут и под титульной
-        # карточкой (приглушены, не исчезают), терминал LAX взят на самой тряске (116 с ролика)
-        teasers = [(0.3, "earthquake_lax.mp4", 116.0, CROP_EQ, "Лос-Анджелес · землетрясение в прямом эфире"),
-                   (0.8, "robot_dog_race.mov", 1.0, CROP_BOXING, "Гуанчжоу · бой роботов"),
-                   (1.3, "robot_dog_fire.mp4", 8.0, CROP_FIRE, "Сучжоу · робот-пожарный")]
-        for i, (tw, nm, src, cr, lab) in enumerate(teasers):
-            k = seg(t, tw, tw + 0.5) * (1 - 0.55 * k_out)
-            if k <= 0:
-                continue
-            fr = V(nm, src, (ww, wh), cr).at(max(0.0, t - tw))
-            layers.append(S.framed(fr, (84 + i * 576, y, ww, wh), k, r=12, label=lab, live=True, slide=(0, 50)))
-        layers.append(S.olga_window(t, seg(t, 0.0, 0.5) * (1 - k_out), box=(1516, 720, 320, 180)))
+    ww, wh, y = 540, 304, 330
+    # его слово 30.11.2026: первая минута динамичная, без пустых мест — тизеры живут и под титульной
+    # карточкой (приглушены до 45%, НЕ исчезают: на пробах 30.11 с 11-й секунды оставался пустой фон, потому
+    # что весь блок стоял под `if k_out < 1`), терминал LAX взят на самой тряске (116 с ролика), робот-пожарный —
+    # с первой секунды клипа (на 10–14,5 с там крупный план человека)
+    teasers = [(0.3, "earthquake_lax.mp4", 116.0, CROP_EQ, "Лос-Анджелес · землетрясение в прямом эфире"),
+               (0.8, "robot_dog_race.mov", 1.0, CROP_BOXING, "Гуанчжоу · бой роботов"),
+               (1.3, "robot_dog_fire.mp4", 0.0, CROP_FIRE, "Сучжоу · робот-пожарный")]
+    dim = 1 - 0.55 * k_out
+    for i, (tw, nm, src, cr, lab) in enumerate(teasers):
+        k = seg(t, tw, tw + 0.5) * dim
+        if k <= 0:
+            continue
+        fr = V(nm, src, (ww, wh), cr).at(max(0.0, t - tw))
+        layers.append(S.framed(fr, (84 + i * 576, y, ww, wh), k, r=12, label=lab, live=True, slide=(0, 50)))
+    layers.append(S.olga_window(t, seg(t, 0.0, 0.5) * dim, box=(1516, 720, 320, 180)))
     img = S.over(img, *[l for l in layers if l is not None])
     if k_title > 0:
         img = S.over(img, S.title_card(k_title))
@@ -489,13 +492,18 @@ ev(T_FR_SUIT, "swoosh", -16); ev(T_FR_1000, "click", -20)
 
 
 T_FR_RISK = q("fr_risk", "меняться буквально", T_FR_1000)
-T_FR_VIDEO_END = T_FR_SUIT + 30.0   # клип 32,4 с — короче остатка сюжета (её рассуждение за/против), дальше без видео
+T_FR_VIDEO_END = T_FR_SUIT + 27.5   # клип 32,4 с минус отрезок с человеком (10–14,5 с) — дальше без видео
 
 
 def sc15(t):
     t0 = T_FR_SUIT
-    # почти квадратная полоса 329×320 (чёрные поля с китайским текстом и знак газеты срезаны) — окно ×1,75 на заливке
-    fr = V("robot_dog_fire.mp4", 0.0, (576, 560), CROP_FIRE, src_end=30.0).at(t - t0)
+    # почти квадратная полоса 329×320 (чёрные поля с китайским текстом и знак газеты срезаны) — окно ×1,75 на заливке;
+    # два чистых отрезка клипа: 0–10 с (робот в огне) и 14,5–32,2 с (коридор, тепловизор, робот в пламени),
+    # между ними крупный план человека — не берём
+    if t - t0 < 10.0:
+        fr = V("robot_dog_fire.mp4", 0.0, (576, 560), CROP_FIRE, src_end=10.0).at(t - t0)
+    else:
+        fr = V("robot_dog_fire.mp4", 14.5, (576, 560), CROP_FIRE, src_end=32.2).at(t - t0 - 10.0)
     right = [S.panel(RP, entry(t, t0, 0.5), title="Сучжоу · Китай"),
              S.map_panel((1150, 505, 666, 270), t - t0, "China", 120.62, 31.30, 10.0, point=(120.62, 31.30), label="Сучжоу")]
     chips = S.chips_by_cues(CH, [("Материал костюма", "технология ракет-носителей"), ("Выдерживает", "1000° 10 минут")],

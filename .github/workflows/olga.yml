@@ -193,7 +193,7 @@ jobs:
           mkdir -p listy
           ffmpeg -nostdin -loglevel error -i film.mp4 -vf "fps=0.25,scale=320:-2,tile=8x12" -q:v 3 listy/ЛИСТ-4с-%02d.jpg
           ffmpeg -nostdin -loglevel error -t 75 -i film.mp4 -vf "fps=1,scale=320:-2,tile=8x10" -q:v 3 listy/ЛИСТ-МИНУТА1-1с.jpg
-          ffmpeg -nostdin -loglevel error -i film.mp4 -af ebur128=peak=true -f null - 2>&1 | tail -12 > listy/LUFS.txt || true
+          ffmpeg -nostdin -loglevel info -i film.mp4 -af ebur128=peak=true -f null - 2>&1 | grep -A 12 "Summary" > listy/LUFS.txt || true
           if [ -z "${{ github.event.inputs.otrezok }}" ]; then
             (cd engine && python3 sinhron.py "$GITHUB_WORKSPACE/film.mp4" 0 5,20,60,120,200,300,400,500,600) > listy/SINHRON.txt 2>&1 || true
           fi
@@ -217,4 +217,4 @@ jobs:
           ls -la clips || true
           [ -n "$(ls clips 2>/dev/null)" ] || exit 0
           tag="olga-${{ github.run_id }}"
-          gh release create "$tag" clips/* -R "${{ github.repository }}" -t "$tag" -n "Клипы и файлы прогона."
+          gh release create "$tag" $(find clips -type f -name '*.mp4') -R "${{ github.repository }}" -t "$tag" -n "Клипы и файлы прогона."

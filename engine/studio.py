@@ -983,8 +983,9 @@ def pills(k, items, cy=H - TICKER_H - 120, step=0.6):
     return done(im)
 
 
-def title_card(k, big="ОЛЬГА ДАЙДЖЕСТ", small="ВЫПУСК НОВОСТЕЙ"):
-    """заставка выпуска: красная плита выезжает, имя крупно, подзаголовок"""
+def title_card(k, big="ОЛЬГА ДАЙДЖЕСТ", small="ВЫПУСК НОВОСТЕЙ", cy=None):
+    """заставка выпуска: красная плита выезжает, имя крупно, подзаголовок; cy — центр плиты (по умолчанию
+    середина кадра; в холодном старте плиту ставить НИЖЕ окон-тизеров — его замечание 30.11.2026)"""
     if k <= 0:
         return None
     im = layer()
@@ -993,7 +994,8 @@ def title_card(k, big="ОЛЬГА ДАЙДЖЕСТ", small="ВЫПУСК НОВ�
     a = int(255 * seg(k, 0, 0.3))
     f = font("head", 150 * SS)
     tw = C.text_w(d, big, f, 0.04)
-    cx, cy = W * SS / 2, H * SS * 0.5
+    cx = W * SS / 2
+    cy = (H * 0.5 if cy is None else cy) * SS
     pw = (tw + 120 * SS) * kk
     d.rectangle([cx - pw / 2, cy - 110 * SS, cx + pw / 2, cy + 70 * SS], fill=C.RED + (a,))
     kt = seg(k, 0.3, 0.8)

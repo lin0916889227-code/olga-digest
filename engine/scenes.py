@@ -715,30 +715,36 @@ def garnache_photo(plan="full"):
 
 
 T_GN_MID = T_GN_VOTE + 6.0
-GN_BOX = (S.SAFE_X, 110, 900, 550)
+CROP_BELLS = (0.0, 0.15, 0.80, 0.86)   # bells_report.mp4 (France 3, 1920×1080): знак france·tv справа сверху, чайрон и «13H» снизу → 1536×767
+GN_BOX = (S.SAFE_X, 110, 1000, 500)
 
 
 def sc17(t):
     t0 = T_GN_TOWN   # стинг sc16 держит экран от JOIN[7] до сюда
-    if t < T_GN_1942:            # общий план церкви (11,6 с)
-        fr = C.kb(garnache_photo("full"), t - t0, zoom=0.08, size=(900, 550), dur=13.0)
+    # Видео вместо фото (его слово 01.12 вечером: «ещё у какой-то нету» — найден репортаж France 3 «13H», 1080p,
+    # bells_report.mp4 = оригинал 75–130 с без перекодирования, таймкоды = оригинал − 75). Берём только натуру:
+    # ночной городок 44–51,5, колокола и механизм в башне 36–43,5, мэрия + лист итогов «558 / 74,8 %» 5,5–14,5.
+    # Ведущий в студии, интервью жителей — не берём. Знак france·tv (правый верх), чайрон и «13H» (низ) — кропом.
+    if t < T_GN_1942:            # ночной Ла-Гарнаш ×0,65 (7,5 с → 11,5 с): «726 ударов за ночь, каждые 15 минут, круглосуточно»
+        fr = V("bells_report.mp4", 44.0, (1000, 500), CROP_BELLS, speed=0.65, src_end=51.5).at(t - t0)
         right = [S.panel(RP, entry(t, t0, 0.5), title="Ла-Гарнаш · Франция"),
                  S.map_panel((1150, 505, 666, 270), t - t0, "France", -1.7857, 46.8872, 6.0, point=(-1.7857, 46.8872), label="Ла-Гарнаш")]
         chips = S.chips_by_cues(CH, [("Ударов за ночь", "726"), ("Звонят", "каждые 15 минут, круглосуточно")],
                                  t, [T_GN_TOWN, T_GN_TOWN + 5.5])
-        return wide(t, t0, fr, "Ла-Гарнаш · колокольня церкви", right, chips, box=GN_BOX)
-    if t < T_GN_AUTH:            # колокольня крупно (13 с): традиция с 1942, один против
-        fr = C.kb(garnache_photo("tower"), t - T_GN_1942, zoom=0.10, size=(900, 550), dur=14.0)
+        return wide(t, t0, fr, "Ла-Гарнаш · ночью", right, chips, box=GN_BOX)
+    if t < T_GN_AUTH:            # колокола в башне ×0,58 (7,5 с → 12,9 с): «традиция с 1942… один житель против»
+        fr = V("bells_report.mp4", 36.0, (1000, 500), CROP_BELLS, speed=0.57, src_end=43.5).at(t - T_GN_1942)
         right = [S.panel(S.RPANEL, entry(t, T_GN_1942, 0.5), title="Спор о звоне"),
                  rows_by_cues((1160, 505, 650, 230), [("Традиция", "с 1942 года, шесть колоколов"), ("Один житель", "против ночного звона")],
                               t, [T_GN_1942 + 0.3, T_GN_MAN], px=20, label_px=14)]
         chips = S.chips_by_cues(CH, [("Выступил", "за прекращение ночного звона")], t, [T_GN_MAN + 1.5])
         return wide(t, T_GN_1942, fr, "Ла-Гарнаш · шесть колоколов", right, chips, box=GN_BOX)
-    if t < T_GN_VOTE:            # власти — на голосование: ведущая в кадре, панель
-        k = entry(t, T_GN_AUTH, 0.5)
-        layers = [S.panel((1276, 110, 560, 220), k, title="Решение властей"),
-                  rows_by_cues((1306, 180, 500, 140), [("Вынесли", "на общее городское голосование")], t, [T_GN_AUTH + 0.3], px=20, label_px=15)]
-        return flash_in(olga_frame(t, *layers), t, T_GN_AUTH)
+    if t < T_GN_VOTE:            # мэрия и лист итогов ×0,9 (6,5 с → 7,2 с): «власти вынесли на голосование»
+        fr = V("bells_report.mp4", 8.0, (1000, 500), CROP_BELLS, speed=0.9, src_end=14.5).at(t - T_GN_AUTH)
+        right = [S.panel(S.RPANEL, entry(t, T_GN_AUTH, 0.5), title="Решение властей"),
+                 rows_by_cues((1160, 505, 650, 230), [("Вынесли", "на общее городское голосование"), ("Итог на листе", "558 голосов — 74,8 %")],
+                              t, [T_GN_AUTH + 0.3, T_GN_AUTH + 3.5], px=20, label_px=14)]
+        return wide(t, T_GN_AUTH, fr, "Ла-Гарнаш · итоги голосования", right, None, box=GN_BOX)
     if t < T_GN_MID:             # итог — крупное число 75 % со счётчиком (O16), справа от лица
         k = seg(t, T_GN_VOTE, T_GN_VOTE + 1.6)
         return flash_in(olga_frame(t, S.big_number(75, "%", k, 1555, 400, px=170, label="за сохранение ночного звона")), t, T_GN_VOTE)

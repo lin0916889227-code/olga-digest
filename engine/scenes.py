@@ -379,12 +379,16 @@ def sc03b(t):
     t0 = T_AT_DELETE
     if t < T_AT_ARREST:
         fr = C.kb(at_photo(1), t - t0, zoom=0.08, size=(1000, 560), dur=8.0)
-        right = [S.panel(RP, entry(t, t0, 0.5), title="Аэросъёмка геоглифа")]
+        right = [S.panel(RP, entry(t, t0, 0.5), title="Аэросъёмка геоглифа"),
+                 rows_by_cues((1160, 505, 650, 230), [("Ролик", "привлёк внимание властей"), ("Удалили", "но было поздно")],
+                              t, [t0 + 0.3, t0 + 3.0], px=20, label_px=14)]
         chips = S.chips_by_cues(CH, [("Видео", "удалили, но было поздно")], t, [t0 + 0.5])
         return wide(t, t0, fr, "Пустыня Атакама · вид сверху", right, chips, box=(S.SAFE_X, 110, 1000, 560))
     if t < T_AT_RESPECT:
         fr = C.kb(at_photo(2), t - T_AT_ARREST, zoom=0.10, size=(1000, 560), dur=11.0)
-        right = [S.panel(RP, entry(t, T_AT_ARREST, 0.5), title="Задержаны все 14")]
+        right = [S.panel(RP, entry(t, T_AT_ARREST, 0.5), title="Задержаны все 14"),
+                 rows_by_cues((1160, 505, 650, 230), [("Подозрение", "повреждение памятника"), ("Незнание закона", "не освобождает")],
+                              t, [T_AT_ARREST + 0.3, T_AT_ARREST + 5.0], px=20, label_px=14)]
         chips = S.chips_by_cues(CH, [("Подозрение", "повреждение памятника")], t, [T_AT_ARREST + 0.5])
         return wide(t, T_AT_ARREST, fr, "Пустыня Атакама · другой ракурс", right, chips, box=(S.SAFE_X, 110, 1000, 560))
     k = entry(t, T_AT_RESPECT, 0.5)
@@ -555,7 +559,7 @@ def sc11b(t):
               rows_by_cues((1306, 180, 500, 280),
                            [("Добычу меняют", "на бананы у местных"), ("Тариф", "за каждый трофей — банан"),
                             ("Ценная добыча", "ещё и премия")],
-                           t, [T_TH_TRADE, T_TH_PRICE, T_TH_BONUS], px=20, label_px=15)]
+                           t, [t0 + 0.3, T_TH_PRICE, T_TH_BONUS], px=20, label_px=15)]
     return flash_in(olga_frame(t, *layers), t, t0)
 
 
@@ -577,7 +581,7 @@ def sc11d(t):
     layers = [S.panel((1276, 110, 560, 300), k, title="Где встречаются"),
               rows_by_cues((1306, 180, 500, 220),
                            [("Чаще всего", "острова Пхи-Пхи, реже Паттайя"), ("Её вопрос", "территории поделили или конкуренция?")],
-                           t, [T_TH_ISLAND, T_TH_QUESTION], px=20, label_px=15)]
+                           t, [t0 + 0.3, T_TH_QUESTION], px=20, label_px=15)]
     return flash_in(olga_frame(t, *layers), t, t0)
 
 
@@ -610,7 +614,7 @@ def sc13b(t):
     layers = [S.panel((1276, 110, 560, 300), k, title="Несение службы"),
               rows_by_cues((1306, 180, 500, 220),
                            [("По словам хозяйки", "патрулирует дом ежедневно"), ("Не отвлекают", "ни мячик, ни еда")],
-                           t, [T_CT_OWNER, T_CT_PATROL + 3.5], px=20, label_px=15)]
+                           t, [t0 + 0.4, T_CT_PATROL + 3.5], px=20, label_px=15)]
     return flash_in(olga_frame(t, *layers), t, t0)
 
 
@@ -626,7 +630,7 @@ def sc13d(t):
     t0 = T_CT_VIDEO2_END
     k = entry(t, t0, 0.5)
     layers = [S.panel((1276, 110, 560, 220), k, title="Какая прелесть"),
-              rows_by_cues((1306, 180, 500, 140), [("Надеемся", "хозяйка выдаёт паёк за службу")], t, [T_CT_PAYOK], px=20, label_px=15)]
+              rows_by_cues((1306, 180, 500, 140), [("Надеемся", "хозяйка выдаёт паёк за службу")], t, [t0 + 0.4], px=20, label_px=15)]
     return flash_in(olga_frame(t, *layers), t, t0)
 
 
@@ -665,9 +669,10 @@ def sc15(t):
         return wide(t, t0, fr, "Китай · коллекционные карпы кои", right, chips, box=KO_BOX)
     if t < T_KO_MID:
         fr = C.kb(koi_photo("close"), t - T_KO_CHEN, zoom=0.10, size=(560, 560), dur=13.0)
-        right = [S.panel(RP, entry(t, T_KO_CHEN, 0.5), title="Панжи Чен · заводчик")]
-        chips = S.chips_by_cues(CH, [("Вложил", "не менее 15 миллионов долларов"), ("Посмотрите", "какие красавцы")],
-                                 t, [T_KO_15M, T_KO_LOOK])
+        right = [S.panel(RP, entry(t, T_KO_CHEN, 0.5), title="Панжи Чен · заводчик"),
+                 rows_by_cues((1160, 505, 650, 230), [("Один из крупнейших", "заводчиков кои в Китае"), ("Вложил", "не менее 15 миллионов долларов")],
+                              t, [T_KO_CHEN + 0.3, T_KO_15M], px=20, label_px=14)]
+        chips = S.chips_by_cues(CH, [("Посмотрите", "какие красавцы")], t, [T_KO_LOOK])
         return wide(t, T_KO_CHEN, fr, "Китай · карпы кои крупно", right, chips, box=KO_BOX)
     k = entry(t, T_KO_MID, 0.5)
     layers = [S.panel((1276, 110, 560, 220), k, title="Её наблюдение"),
@@ -711,9 +716,10 @@ def sc17(t):
         return wide(t, t0, fr, "Ла-Гарнаш · колокольня церкви", right, chips, box=GN_BOX)
     if t < T_GN_AUTH:            # колокольня крупно (13 с): традиция с 1942, один против
         fr = C.kb(garnache_photo("tower"), t - T_GN_1942, zoom=0.10, size=(900, 550), dur=14.0)
-        right = [S.panel(RP, entry(t, T_GN_1942, 0.5), title="Спор о звоне")]
-        chips = S.chips_by_cues(CH, [("Традиция", "с 1942 года"), ("Один житель", "выступил за прекращение ночного звона")],
-                                 t, [T_GN_1942, T_GN_MAN])
+        right = [S.panel(RP, entry(t, T_GN_1942, 0.5), title="Спор о звоне"),
+                 rows_by_cues((1160, 505, 650, 230), [("Традиция", "с 1942 года, шесть колоколов"), ("Один житель", "против ночного звона")],
+                              t, [T_GN_1942 + 0.3, T_GN_MAN], px=20, label_px=14)]
+        chips = S.chips_by_cues(CH, [("Выступил", "за прекращение ночного звона")], t, [T_GN_MAN + 1.5])
         return wide(t, T_GN_1942, fr, "Ла-Гарнаш · шесть колоколов", right, chips, box=GN_BOX)
     if t < T_GN_VOTE:            # власти — на голосование: ведущая в кадре, панель
         k = entry(t, T_GN_AUTH, 0.5)
@@ -741,11 +747,12 @@ def sc18(t):
 
 ev(T_AI_NAME, "swoosh", -16); ev(T_AI_TASK, "click", -20)
 
-T_AI_VIDEO_END = T_AI_TASK + 13.0   # клип 13,3 с стартует на «повторить букву А» и накрывает «вы только послушайте» (своим звуком)
+T_AI_VIDEO = T_AI_TASK + 3.0        # клип 13,3 с: со сдвигом на 3 с накрывает и «вы только послушайте» (562), и «винтик сломался» (568)
+T_AI_VIDEO_END = T_AI_VIDEO + 13.0
 
 
 def sc19(t):
-    t0 = T_AI_TASK   # стинг sc18 держит экран от JOIN[9] до сюда (16 с: «пока ИИ готовится захватить мир… Эмма»)
+    t0 = T_AI_VIDEO   # стинг sc18 держит экран от JOIN[9] до сюда (19 с: «пока ИИ готовится захватить мир… Эмма… букву А»)
     fr = V("ai_emma_breaks.mov", 0.0, (498, 788), CROP_AI, src_end=13.3).at(t - t0)
     chips = S.chips_by_cues(CH, [("Задание", "повторить букву «А» 100 раз"), ("Послушайте", "«винтик сломался»")],
                              t, [t0 + 0.3, T_AI_LISTEN])
@@ -758,7 +765,7 @@ def sc19b(t):
     layers = [S.panel((1276, 110, 560, 300), k, title="Её вывод"),
               rows_by_cues((1306, 180, 500, 220),
                            [("Рановато", "переживать, что ИИ заменит человека"), ("Совет нейросетям", "сначала разобраться с алфавитом")],
-                           t, [T_AI_EARLY, T_AI_ALPHA], px=20, label_px=15)]
+                           t, [t0 + 0.5, T_AI_ALPHA], px=20, label_px=15)]
     return flash_in(olga_frame(t, *layers), t, t0)
 
 
@@ -790,7 +797,7 @@ _B0 = [
     (JOIN[5], sc12), (T_CT_GUY, sc13), (T_CT_VIDEO_END, sc13b), (T_CT_SERVICE, sc13c), (T_CT_VIDEO2_END, sc13d),
     (JOIN[6], sc14), (T_KO_FT, sc15),
     (JOIN[7], sc16), (T_GN_TOWN, sc17),
-    (JOIN[9], sc18), (T_AI_TASK, sc19), (T_AI_VIDEO_END, sc19b),
+    (JOIN[9], sc18), (T_AI_VIDEO, sc19), (T_AI_VIDEO_END, sc19b),
     (OUTRO, sc20),
 ]
 
@@ -840,7 +847,7 @@ ca(T_BL_LOOK, JOIN[2], "bull_psoe_van.mp4", 8.0, avail=16.6)
 # tesla_hammer/tesla_plaster идут ×0,7 — родной звук разъехался бы с картинкой (нужен atempo в zvuk/ через раннер), не кладём
 ca(T_TH_STEAL, T_TH_VIDEO_END, "macaque_backpack.mp4", 0.0, avail=9.0)
 ca(T_TH_CLIENT, T_TH_VIDEO2_END, "macaque_backpack.mp4", 7.0, avail=14.9)
-ca(T_AI_TASK, T_AI_VIDEO_END, "ai_emma_breaks.mov", 0.0, -22.0, avail=13.3)
+ca(T_AI_VIDEO, T_AI_VIDEO_END, "ai_emma_breaks.mov", 0.0, -22.0, avail=13.3)
 
 
 if __name__ == "__main__":

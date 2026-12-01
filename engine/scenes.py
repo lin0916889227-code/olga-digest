@@ -105,61 +105,87 @@ TITLE = q("title", "подписывайтесь а я начинаю", 3)
 S1 = q("s1", "быки высказывали свою", TITLE)
 T_BL_CITY = q("bl_city", "испанской провинции севилья", S1)
 T_BL_VAN = q("bl_van", "фургон испанской социалистической рабочей", T_BL_CITY)
-T_BL_VOTE = q("bl_vote", "я проголосовал следующий", T_BL_VAN)
+T_BL_ARG = q("bl_arg", "аргументы как видеть", T_BL_VAN)
+T_BL_WEIGHT = q("bl_weight", "когда у тебя вес", T_BL_ARG)
+T_BL_LOOK = q("bl_look", "какой настойчивый посмотрите", T_BL_WEIGHT)   # «посмотрите» — видео обязано идти (его слово 01.12)
+T_BL_VOTE = q("bl_vote", "я проголосовал следующий", T_BL_LOOK)
 
 # ── сюжет 2: чемоданы на багажной тележке (аэропорт, Франция)
 S2 = q("s2", "а во франции чемоданам устроили", T_BL_VOTE)
 T_FR_AIRPORT = q("fr_airport", "в одном из французских аэропортов", S2)
 T_FR_BAGGAGE = q("fr_baggage", "разгрузку в огожа", T_FR_AIRPORT)
 T_FR_SALTO = q("fr_salto", "крутое сальто", T_FR_BAGGAGE)
-T_FR_TICKET = q("fr_ticket", "в стоимость авиабилета", T_FR_SALTO)
+T_FR_PRINCIPLE = q("fr_principle", "главным принцип", T_FR_SALTO)
+T_FR_TICKET = q("fr_ticket", "в стоимость авиабилета", T_FR_PRINCIPLE)
+T_FR_GLAD = q("fr_glad", "в пору радоваться", T_FR_TICKET)
 
 # ── сюжет 3: макаки воруют вещи за бананы (Таиланд)
 S3 = q("s3", "обещала что обезьяны освоили", T_FR_TICKET)
 T_TH_STEAL = q("th_steal", "макаки воруют айфоны", S3)
 T_TH_BACKPACK = q("th_backpack", "рюкзаки туристов", T_TH_STEAL)
 T_TH_TRADE = q("th_trade", "обменивают свою добычу", T_TH_BACKPACK)
-T_TH_ISLAND = q("th_island", "туристы сталкиваются на островах", T_TH_TRADE)
+T_TH_PRICE = q("th_price", "свои расценки имеются", T_TH_TRADE)
+T_TH_BONUS = q("th_bonus", "премия полагается", T_TH_PRICE)
+T_TH_CLIENT = q("th_client", "клиент имеется приступаем", T_TH_BONUS)   # она комментирует кадры — второй заход клипа
+T_TH_LOOK = q("th_look", "посмотрите какие целеустремленные", T_TH_CLIENT)
+T_TH_ISLAND = q("th_island", "туристы сталкиваются на островах", T_TH_LOOK)
+T_TH_QUESTION = q("th_question", "предприниматели уже поделили", T_TH_ISLAND)
 
 # ── сюжет 4: робот Tesla — молоток и шпаклёвка
 S4 = q("s4", "роботы никогда не заменят", T_TH_ISLAND)
 T_TS_VIDEO = q("ts_video", "появилось видео на котором", S4)
 T_TS_NAIL = q("ts_nail", "забивает гвозди", T_TS_VIDEO)
 T_TS_MASK = q("ts_mask", "илона пмаск", T_TS_NAIL)
-T_TS_PLASTER = q("ts_plaster", "а тут уже и за шпатль", T_TS_MASK)
+T_TS_LATE = q("ts_late", "на три часа", T_TS_MASK)
+T_TS_WATCH = q("ts_watch", "наблюдаем за еще одной", T_TS_LATE)   # «наблюдаем» — шпаклёвка стартует здесь, не на «шпатель»
+T_TS_PLASTER = q("ts_plaster", "а тут уже и за шпатль", T_TS_WATCH)
 T_TS_CEIL = q("ts_ceil", "деловито шпаклюет потолок", T_TS_PLASTER)
+T_TS_LIGHT = q("ts_light", "обыграем светом", T_TS_CEIL)
 
 # ── сюжет 5: кот-«гвардеец»
 S5 = q("s5", "у каждого в доме свои", T_TS_CEIL)
 T_CT_GUY = q("ct_guy", "этот очаровательный товарищ", S5)
 T_CT_MARCH = q("ct_march", "правый фланг проверил", T_CT_GUY)
-T_CT_PATROL = q("ct_patrol", "патрулирует дом", T_CT_MARCH)
-T_CT_SERVICE = q("ct_service", "не мешайте несению", T_CT_PATROL)
+T_CT_OWNER = q("ct_owner", "по словам хозяйки", T_CT_MARCH)
+T_CT_PATROL = q("ct_patrol", "патрулирует дом", T_CT_OWNER)
+T_CT_SERVICE = q("ct_service", "не мешайте несению", T_CT_PATROL)   # «гражданочка, не мешайте» — хозяйка в кадре, второй заход
+T_CT_CUTE = q("ct_cute", "какая же прелесть", T_CT_SERVICE)
+T_CT_PAYOK = q("ct_payok", "хозяйка выдает", T_CT_CUTE)
 
 # ── сюжет 6: карпы кои за миллионы (Китай) — без видео, фото
 S6 = q("s6", "а вы готовы заплатить за рыбку", T_CT_SERVICE)
 T_KO_FT = q("ko_ft", "как сообщает financial times", S6)
-T_KO_15M = q("ko_15m", "15 миллионов долларов", T_KO_FT)
+T_KO_CHEN = q("ko_chen", "предприниматель панжи чен", T_KO_FT)
+T_KO_15M = q("ko_15m", "15 миллионов долларов", T_KO_CHEN)
+T_KO_LOOK = q("ko_look", "вы только посмотрите какие", T_KO_15M)
 T_KO_POND = q("ko_pond", "плавающими в пруду", T_KO_15M)
 
 # ── сюжет 7: колокола Ла-Гарнаш (Франция) — без видео, фото колокольни
 S7 = q("s7", "под вашими окнами раздается", T_KO_POND)
 T_GN_TOWN = q("gn_town", "для гарнаж похоже заснуть", S7)
 T_GN_1942 = q("gn_1942", "с 1942 года", T_GN_TOWN)
-T_GN_VOTE = q("gn_vote", "проголосовавших высказали за сохранение", T_GN_1942)
+T_GN_MAN = q("gn_man", "однако одному из местных", T_GN_1942)
+T_GN_AUTH = q("gn_auth", "местные власти решили", T_GN_MAN)
+T_GN_VOTE = q("gn_vote", "проголосовавших высказали за сохранение", T_GN_AUTH)
 
 # ── сюжет 8: Чили — геоглиф «Гигант Атакамы»
 S8 = q("s8", "в чили задержали 14", T_GN_VOTE)
-T_AT_GIANT = q("at_giant", "гигант атакамы", S8)
+T_AT_HILL = q("at_hill", "забрались на холд", S8)   # raw whisper «холд»; видео стартует здесь (люди с флагом на холме)
+T_AT_GIANT = q("at_giant", "гигант атакамы", T_AT_HILL)
 T_AT_86M = q("at_86m", "86 метров", T_AT_GIANT)
 T_AT_DELETE = q("at_delete", "видео поспешили удалить", T_AT_86M)
 T_AT_ARREST = q("at_arrest", "задержали по подозрению", T_AT_DELETE)
+T_AT_RESPECT = q("at_respect", "приезжая в чужую страну", T_AT_ARREST)
+T_AT_PHOTO = q("at_photo", "в погоне за эффектными", T_AT_RESPECT)
 
 # ── сюжет 9: ИИ по имени Эмма
 S9 = q("s9", "искусственный интеллект готовится захватить", T_AT_ARREST)
 T_AI_NAME = q("ai_name", "по имени эмма", S9)
 T_AI_TASK = q("ai_task", "повторить букву а 100 раз", T_AI_NAME)
-T_AI_GLITCH = q("ai_glitch", "винтик сломался", T_AI_TASK)
+T_AI_LISTEN = q("ai_listen", "вы только послушайте", T_AI_TASK)   # зовёт слушать — у вставки свой звук, не тишина
+T_AI_GLITCH = q("ai_glitch", "винтик сломался", T_AI_LISTEN)
+T_AI_EARLY = q("ai_early", "рановато нам переживать", T_AI_GLITCH)
+T_AI_ALPHA = q("ai_alpha", "им с алфавитом", T_AI_EARLY)
 
 OUTRO = q("outro", "на сегодня все", T_AI_GLITCH)
 BYE = q("bye", "поставить лайк этому видео", OUTRO)
@@ -325,12 +351,14 @@ ev(T_AT_GIANT, "swoosh", -16); ev(T_AT_86M, "click", -20)
 
 
 def sc03(t):
-    t0 = T_AT_GIANT   # стинг sc02 держит экран от JOIN[8] до сюда — хватает времени на шторку+нижнюю треть
-    fr = V("chile_atacama_news.mov", 0.0, (1000, 542), CROP_CHILE).at(t - t0)
+    """клип 48 с: люди с флагом на холме → сплит с аэросъёмкой; идёт с «забрались на холм» до «видео удалили» (29 с)"""
+    t0 = T_AT_HILL   # стинг sc02 держит экран от JOIN[8] до сюда (5,9 с ≥ dur+0,6)
+    fr = V("chile_atacama_news.mov", 0.0, (1000, 542), CROP_CHILE, src_end=36.0).at(t - t0)
     right = [S.panel(RP, entry(t, t0, 0.5), title="Чили · теленовость"),
              S.map_panel((1150, 505, 666, 270), t - t0, "Chile", -69.95, -19.60, 9.0, point=(-69.95, -19.60), label="Атакама")]
-    chips = S.chips_by_cues(CH, [("Задержаны", "14 французских туристов"), ("Высота рисунка", "86 метров")],
-                             t, [T_AT_GIANT + 0.5, T_AT_86M])
+    chips = S.chips_by_cues(CH, [("Задержаны", "14 французских туристов"), ("Гигант Атакамы", "рисунок высотой 86 метров"),
+                                  ("Сняли на видео", "спонсоры выложили в сеть")],
+                             t, [t0 + 0.3, T_AT_86M, T_AT_86M + 7.0])
     return wide(t, t0, fr, "Чили · задержание на геоглифе", right, chips, box=(S.SAFE_X, 110, 1000, 542))
 
 
@@ -347,20 +375,27 @@ def at_photo(n):
 
 
 def sc03b(t):
-    """видео (24,6 с) короче остатка сюжета — аэрофото геоглифа планами, пока она рассказывает развязку"""
+    """развязка — его аэрофото геоглифа двумя планами (6 + 9 с), затем её мораль панелью (ни один план не дольше 15 с)"""
     t0 = T_AT_DELETE
     if t < T_AT_ARREST:
-        fr = C.kb(at_photo(1), t - t0, zoom=0.08, size=(1000, 627), dur=10.0)
+        fr = C.kb(at_photo(1), t - t0, zoom=0.08, size=(1000, 560), dur=8.0)
         right = [S.panel(RP, entry(t, t0, 0.5), title="Аэросъёмка геоглифа")]
         chips = S.chips_by_cues(CH, [("Видео", "удалили, но было поздно")], t, [t0 + 0.5])
-        return wide(t, t0, fr, "Пустыня Атакама · вид сверху", right, chips, box=(S.SAFE_X, 130, 1000, 627))
-    fr = C.kb(at_photo(2), t - T_AT_ARREST, zoom=0.08, size=(1000, 572), dur=14.0)
-    right = [S.panel(RP, entry(t, T_AT_ARREST, 0.5), title="Задержаны все 14")]
-    chips = S.chips_by_cues(CH, [("Подозрение", "повреждение памятника")], t, [T_AT_ARREST + 0.5])
-    return wide(t, T_AT_ARREST, fr, "Пустыня Атакама · другой ракурс", right, chips, box=(S.SAFE_X, 150, 1000, 572))
+        return wide(t, t0, fr, "Пустыня Атакама · вид сверху", right, chips, box=(S.SAFE_X, 110, 1000, 560))
+    if t < T_AT_RESPECT:
+        fr = C.kb(at_photo(2), t - T_AT_ARREST, zoom=0.10, size=(1000, 560), dur=11.0)
+        right = [S.panel(RP, entry(t, T_AT_ARREST, 0.5), title="Задержаны все 14")]
+        chips = S.chips_by_cues(CH, [("Подозрение", "повреждение памятника")], t, [T_AT_ARREST + 0.5])
+        return wide(t, T_AT_ARREST, fr, "Пустыня Атакама · другой ракурс", right, chips, box=(S.SAFE_X, 110, 1000, 560))
+    k = entry(t, T_AT_RESPECT, 0.5)
+    layers = [S.panel((1276, 110, 560, 300), k, title="Её вывод"),
+              rows_by_cues((1306, 180, 500, 220),
+                           [("Незнание закона", "не освобождает от ответственности"), ("В погоне за кадрами", "можно получить судимость")],
+                           t, [T_AT_RESPECT + 0.3, T_AT_PHOTO], px=20, label_px=15)]
+    return flash_in(olga_frame(t, *layers), t, T_AT_RESPECT)
 
 
-ev(T_AT_ARREST, "click", -20)
+ev(T_AT_ARREST, "click", -20); ev(T_AT_RESPECT, "tick", -20); ev(T_AT_PHOTO, "tick", -20)
 
 # ────────────────────────────────────────────────── сюжет 4: робот Tesla
 def sc04(t):
@@ -373,28 +408,43 @@ ev(T_TS_VIDEO, "swoosh", -16); ev(T_TS_NAIL, "click", -20)
 TS_BOX = (690, 90, 460, 840)
 
 
-T_TS_HAMMER_END = T_TS_VIDEO + 24.0   # клип 24,6 с; её речь про молоток/Маска идёт дольше клипа — держим на реакции
-T_TS_PLASTER_END = T_TS_PLASTER + 23.5   # клип 24,1 с
+# клипы Tesla КОРОТКИЕ: 14,7 и 14,1 с (в таблице промера 24.00 — это fps, не секунды; поймано ручной сверкой 01.12).
+# Её «посмотрите, как приноровился» (231–236) и «посмотрите, как шпаклюет… на коленочке» (264–276) — позже конца
+# клипов на обычной скорости → замедление ×0,7 (≥0,5 — рывка нет), 14,7/0,7 = 21 с и 14,1/0,7 = 20,1 с
+T_TS_HAMMER_END = T_TS_VIDEO + 20.8
+T_TS_PLASTER_END = T_TS_WATCH + 20.0
 
 
 def sc05(t):
-    """молоток (клип 24 с) → реакция (шутка про Маска, без видео) → шпаклёвка (клип 23,5 с) → реакция"""
-    chips = S.chips_by_cues(CH, [("Инструмент", "обычный молоток"), ("Илон Маск", "обещал научить большему"),
-                                  ("Дальше", "взялся за шпатель")], t, [T_TS_NAIL, T_TS_MASK, T_TS_PLASTER])
+    """молоток (клип 24 с) → панель «чему ещё научить» → шпаклёвка (клип 23,5 с с «наблюдаем») → панель «обыграем светом»"""
     if t < T_TS_HAMMER_END:
         t0 = T_TS_VIDEO
-        fr = V("tesla_hammer.mp4", 0.0, (460, 840), src_end=24.0).at(t - t0)
+        fr = V("tesla_hammer.mp4", 0.0, (460, 840), speed=0.7, src_end=14.7).at(t - t0)
+        chips = S.chips_by_cues(CH, [("Инструмент", "обычный молоток"), ("Посмотрите", "по пальцам не попадает"),
+                                      ("Илон Маск", "осталось научить большему")], t, [T_TS_NAIL, T_TS_NAIL + 2.5, T_TS_MASK])
         return vbox(t, t0, fr, "США · робот Tesla забивает гвозди", TS_BOX, chips=chips)
-    if t < T_TS_PLASTER:
-        return olga_frame(t)   # клип кончился раньше шутки про Маска — ведущая в кадре
+    if t < T_TS_WATCH:
+        k = entry(t, T_TS_HAMMER_END, 0.5)
+        layers = [S.panel((1276, 110, 560, 300), k, title="Чему ещё научить"),
+                  rows_by_cues((1306, 180, 500, 220),
+                               [("Обои, плитка, сантехника", "для полной достоверности"), ("Опаздывать на три часа", "и говорить «хозяюшка…»")],
+                               t, [T_TS_HAMMER_END + 0.3, T_TS_LATE], px=20, label_px=15)]
+        return flash_in(olga_frame(t, *layers), t, T_TS_HAMMER_END)
     if t < T_TS_PLASTER_END:
-        t0 = T_TS_PLASTER
-        fr = V("tesla_plaster.mp4", 0.0, (460, 840), src_end=23.5).at(t - t0)
+        t0 = T_TS_WATCH
+        fr = V("tesla_plaster.mp4", 0.0, (460, 840), speed=0.7, src_end=14.1).at(t - t0)
+        chips = S.chips_by_cues(CH, [("Дальше", "взялся за шпатель"), ("Посмотрите", "деловито шпаклюет потолок")],
+                                 t, [T_TS_PLASTER, T_TS_CEIL])
         return vbox(t, t0, fr, "США · робот Tesla шпаклюет стену", TS_BOX, chips=chips)
-    return olga_frame(t)   # короткий хвост сюжета после шпаклёвки
+    k = entry(t, T_TS_PLASTER_END, 0.5)
+    layers = [S.panel((1276, 110, 560, 300), k, title="Шанс для мастеров"),
+              rows_by_cues((1306, 180, 500, 220),
+                           [("Роботы не умеют", "«кривизну стен обыграем светом»"), ("Значит", "у наших мастеров есть шансы")],
+                           t, [T_TS_PLASTER_END + 0.3, T_TS_LIGHT + 2.0], px=20, label_px=15)]
+    return flash_in(olga_frame(t, *layers), t, T_TS_PLASTER_END)
 
 
-ev(T_TS_MASK, "tick", -20); ev(T_TS_CEIL, "click", -20)
+ev(T_TS_MASK, "tick", -20); ev(T_TS_WATCH, "swoosh", -16); ev(T_TS_CEIL, "click", -20); ev(T_TS_LIGHT, "tick", -20)
 
 # ────────────────────────────────────────────────── сюжет 1: бык против фургона (Севилья)
 def sc06(t):
@@ -404,7 +454,7 @@ def sc06(t):
 
 ev(T_BL_CITY, "swoosh", -16); ev(T_BL_VAN, "click", -20)
 
-T_BL_VIDEO_END = T_BL_CITY + 24.0   # клип 24,6 с — короче остатка сюжета, дальше её шутки без видео
+T_BL_VIDEO_END = T_BL_CITY + 24.0   # клип 24,6 с — короче сюжета; на «посмотрите» (T_BL_LOOK) второй заход с 8-й секунды
 
 
 def sc07(t):
@@ -418,11 +468,28 @@ def sc07(t):
 
 
 def sc07b(t):
-    """клип закончился — её шутки про голос быка, ведущая в полном кадре"""
-    return olga_frame(t)
+    """между заходами клипа — её шутка про вес и рога, панель справа"""
+    t0 = T_BL_VIDEO_END
+    k = entry(t, t0, 0.5)
+    layers = [S.panel((1276, 110, 560, 300), k, title="Её комментарий"),
+              rows_by_cues((1306, 180, 500, 220),
+                           [("Аргументы", "весьма весомы"), ("Вес и рога", "красноречие не требуется")],
+                           t, [T_BL_ARG, T_BL_WEIGHT], px=20, label_px=15)]
+    return flash_in(olga_frame(t, *layers), t, t0)
 
 
-ev(T_BL_VOTE, "tick", -20)
+def sc07c(t):
+    """«посмотрите, до последнего отстаивает» → второй заход: последние удары и уход быка под «я проголосовал, следующий»"""
+    t0 = T_BL_LOOK
+    fr = V("bull_psoe_van.mp4", 8.0, (1000, 562), src_end=24.6).at(t - t0)
+    right = [S.panel(RP, entry(t, t0, 0.5), title="Севилья · повтор"),
+             S.map_panel((1150, 505, 666, 270), t - t0, "Spain", -5.9845, 37.3886, 7.0, point=(-5.9845, 37.3886), label="Севилья")]
+    chips = S.chips_by_cues(CH, [("Настойчивый", "до последнего отстаивает позицию"), ("Голос подан", "«следующий!»")],
+                             t, [t0 + 0.3, T_BL_VOTE])
+    return wide(t, t0, fr, "Севилья · контрольный аргумент", right, chips, box=(S.SAFE_X, 110, 1000, 562))
+
+
+ev(T_BL_ARG, "tick", -20); ev(T_BL_LOOK, "swoosh", -16); ev(T_BL_VOTE, "tick", -20)
 
 # ────────────────────────────────────────────────── сюжет 2: чемоданы в аэропорту (Франция)
 def sc08(t):
@@ -440,14 +507,20 @@ def sc09(t):
     fr = V("airport_luggage.mp4", 0.0, (444, 788), src_end=23.5).at(t - t0)
     right = [S.panel(RP, entry(t, t0, 0.5), title="Франция"),
              S.map_panel((1150, 505, 666, 270), t - t0, "France", 2.5479, 49.0097, 7.0, point=(2.5479, 49.0097), label="Франция")]
-    chips = S.chips_by_cues(CH, [("Снято", "в одном из аэропортов"), ("Итог", "чемоданы без колёсиков")],
-                             t, [T_FR_AIRPORT, T_FR_SALTO])
+    chips = S.chips_by_cues(CH, [("Снято", "в одном из аэропортов"), ("Колёсики", "в самостоятельное путешествие"),
+                                  ("Принцип", "«не моё — не жалко»")], t, [T_FR_AIRPORT, T_FR_SALTO, T_FR_PRINCIPLE])
     return vbox(t, t0, fr, "Франция · разгрузка багажа", (684, 125, 444, 788), right=right, chips=chips)
 
 
 def sc09b(t):
-    """клип закончился — её рассуждение про авиабилет и аттракцион, ведущая в кадре"""
-    return olga_frame(t)
+    """клип закончился — её рассуждение про авиабилет и аттракцион, панель справа"""
+    t0 = T_FR_VIDEO_END
+    k = entry(t, t0, 0.5)
+    layers = [S.panel((1276, 110, 560, 300), k, title="Аттракцион в цене билета"),
+              rows_by_cues((1306, 180, 500, 220),
+                           [("В стоимость билета", "входит аттракцион для чемодана"), ("Радоваться", "что чемодан вообще прилетел")],
+                           t, [T_FR_TICKET, T_FR_GLAD], px=20, label_px=15)]
+    return flash_in(olga_frame(t, *layers), t, t0)
 
 
 ev(T_FR_TICKET, "tick", -20)
@@ -460,25 +533,55 @@ def sc10(t):
 
 ev(T_TH_STEAL, "swoosh", -16); ev(T_TH_BACKPACK, "click", -20)
 
-T_TH_VIDEO_END = T_TH_STEAL + 21.4
+T_TH_VIDEO_END = T_TH_STEAL + 9.0       # первый заход: макака на рюкзаке мужчины (0–9 с клипа)
+T_TH_VIDEO2_END = T_TH_CLIENT + 14.5    # второй заход на «клиент имеется… гражданочка»: макака и женщина с сумкой (7–21,9 с)
+TH_BOX = (S.SAFE_X, 150, 608, 532)
 
 
 def sc11(t):
     t0 = T_TH_STEAL   # стинг sc10 держит экран от JOIN[3] до сюда
-    fr = V("macaque_backpack.mp4", 0.0, (608, 532), src_end=21.9).at(t - t0)
+    fr = V("macaque_backpack.mp4", 0.0, (608, 532), src_end=9.0).at(t - t0)
     right = [S.panel(RP, entry(t, t0, 0.5), title="Таиланд"),
              S.map_panel((1150, 505, 666, 270), t - t0, "Thailand", 98.7784, 7.7407, 8.0, point=(98.7784, 7.7407), label="Пхи-Пхи")]
-    chips = S.chips_by_cues(CH, [("Воруют", "очки, деньги, телефоны"), ("Меняют на", "бананы у местных")],
-                             t, [T_TH_STEAL, T_TH_TRADE])
-    return wide(t, t0, fr, "Таиланд · макаки-карманники", right, chips, box=(S.SAFE_X, 180, 608, 532))
+    chips = S.chips_by_cues(CH, [("Воруют", "очки, деньги, телефоны")], t, [T_TH_BACKPACK])
+    return wide(t, t0, fr, "Таиланд · макаки-карманники", right, chips, box=TH_BOX)
 
 
 def sc11b(t):
-    """клип закончился — её шутка про «свободную конкуренцию» среди обезьян"""
-    return olga_frame(t)
+    """факты про расценки — ведущая в кадре, панель справа"""
+    t0 = T_TH_VIDEO_END
+    k = entry(t, t0, 0.5)
+    layers = [S.panel((1276, 110, 560, 360), k, title="Расценки макак"),
+              rows_by_cues((1306, 180, 500, 280),
+                           [("Добычу меняют", "на бананы у местных"), ("Тариф", "за каждый трофей — банан"),
+                            ("Ценная добыча", "ещё и премия")],
+                           t, [T_TH_TRADE, T_TH_PRICE, T_TH_BONUS], px=20, label_px=15)]
+    return flash_in(olga_frame(t, *layers), t, t0)
 
 
-ev(T_TH_ISLAND, "tick", -20)
+def sc11c(t):
+    """она комментирует кадры («клиент имеется… гражданочка… посмотрите») — второй заход клипа с 7-й секунды"""
+    t0 = T_TH_CLIENT
+    fr = V("macaque_backpack.mp4", 7.0, (608, 532), src_end=21.9).at(t - t0)
+    right = [S.panel(RP, entry(t, t0, 0.5), title="Таиланд · «клиент имеется»"),
+             S.map_panel((1150, 505, 666, 270), t - t0, "Thailand", 98.7784, 7.7407, 8.0, point=(98.7784, 7.7407), label="Пхи-Пхи")]
+    chips = S.chips_by_cues(CH, [("Гражданочка", "мы с вами ещё не закончили"), ("Сотрудники", "ни минуты без дела")],
+                             t, [t0 + 5.0, T_TH_LOOK])
+    return wide(t, t0, fr, "Таиланд · за работой", right, chips, box=TH_BOX)
+
+
+def sc11d(t):
+    """где встречаются и её вопрос про конкуренцию — панель"""
+    t0 = T_TH_VIDEO2_END
+    k = entry(t, t0, 0.5)
+    layers = [S.panel((1276, 110, 560, 300), k, title="Где встречаются"),
+              rows_by_cues((1306, 180, 500, 220),
+                           [("Чаще всего", "острова Пхи-Пхи, реже Паттайя"), ("Её вопрос", "территории поделили или конкуренция?")],
+                           t, [T_TH_ISLAND, T_TH_QUESTION], px=20, label_px=15)]
+    return flash_in(olga_frame(t, *layers), t, t0)
+
+
+ev(T_TH_PRICE, "tick", -20); ev(T_TH_CLIENT, "swoosh", -16); ev(T_TH_ISLAND, "tick", -20); ev(T_TH_QUESTION, "click", -20)
 
 # ────────────────────────────────────────────────── сюжет 5: кот-«гвардеец»
 def sc12(t):
@@ -488,22 +591,46 @@ def sc12(t):
 
 ev(T_CT_GUY, "swoosh", -16); ev(T_CT_MARCH, "click", -20)
 
-T_CT_VIDEO_END = T_CT_GUY + 21.2
+T_CT_VIDEO_END = T_CT_GUY + 11.5        # первый заход: марш по комнате (0–11,5 с)
+T_CT_VIDEO2_END = T_CT_SERVICE + 6.0    # второй заход на «гражданочка, не мешайте»: кот и хозяйка (11,5–17,5 с; «ByeBye!» с ~18 с не берём)
+CT_BOX = (S.SAFE_X, 110, 1000, 562)
 
 
 def sc13(t):
     t0 = T_CT_GUY   # стинг sc12 держит экран от JOIN[5] до сюда
-    fr = V("cat_patrol.mp4", 0.0, (1000, 562), src_end=21.7).at(t - t0)
-    chips = S.chips_by_cues(CH, [("По словам хозяйки", "патрулирует дом ежедневно"), ("От службы", "не отвлекают ни еда, ни мячик")],
-                             t, [T_CT_PATROL, T_CT_SERVICE])
-    return wide(t, t0, fr, "Видео · кот на «патрулировании»", chips=chips, box=(S.SAFE_X, 110, 1000, 562))
+    fr = V("cat_patrol.mp4", 0.0, (1000, 562), src_end=11.5).at(t - t0)
+    chips = S.chips_by_cues(CH, [("Раз-два", "правый фланг, левый фланг"), ("Походочка", "настоящий гвардеец")],
+                             t, [T_CT_MARCH, T_CT_MARCH + 5.0])
+    return wide(t, t0, fr, "Видео · кот на «патрулировании»", chips=chips, box=CT_BOX)
 
 
 def sc13b(t):
-    return olga_frame(t)
+    t0 = T_CT_VIDEO_END
+    k = entry(t, t0, 0.5)
+    layers = [S.panel((1276, 110, 560, 300), k, title="Несение службы"),
+              rows_by_cues((1306, 180, 500, 220),
+                           [("По словам хозяйки", "патрулирует дом ежедневно"), ("Не отвлекают", "ни мячик, ни еда")],
+                           t, [T_CT_OWNER, T_CT_PATROL + 3.5], px=20, label_px=15)]
+    return flash_in(olga_frame(t, *layers), t, t0)
 
 
-ev(T_CT_SERVICE, "tick", -20)
+def sc13c(t):
+    """«гражданочка, не мешайте несению службы» — хозяйка в кадре, второй заход клипа"""
+    t0 = T_CT_SERVICE
+    fr = V("cat_patrol.mp4", 11.5, (1000, 562), src_end=17.5).at(t - t0)
+    chips = S.chips_by_cues(CH, [("Гражданочка", "не мешайте несению службы")], t, [t0 + 0.3])
+    return wide(t, t0, fr, "Видео · «продолжаем патрулирование»", chips=chips, box=CT_BOX)
+
+
+def sc13d(t):
+    t0 = T_CT_VIDEO2_END
+    k = entry(t, t0, 0.5)
+    layers = [S.panel((1276, 110, 560, 220), k, title="Какая прелесть"),
+              rows_by_cues((1306, 180, 500, 140), [("Надеемся", "хозяйка выдаёт паёк за службу")], t, [T_CT_PAYOK], px=20, label_px=15)]
+    return flash_in(olga_frame(t, *layers), t, t0)
+
+
+ev(T_CT_OWNER, "tick", -20); ev(T_CT_SERVICE, "swoosh", -16); ev(T_CT_PAYOK, "tick", -20)
 
 # ────────────────────────────────────────────────── сюжет 6: карпы кои (Китай) — без видео, фото
 def sc14(t):
@@ -516,24 +643,32 @@ ev(T_KO_FT, "swoosh", -16); ev(T_KO_15M, "click", -20)
 _KOI = {}
 
 
-def koi_photo():
-    if "full" not in _KOI:
-        _KOI["full"] = C.foto("koi_fish.jpg")
-    return _KOI["full"]
+def koi_photo(plan="full"):
+    """его фото 868×868: общий план → крупно (ни один план не дольше 15 с)"""
+    if plan not in _KOI:
+        im = C.foto("koi_fish.jpg")
+        _KOI[plan] = im if plan == "full" else im.crop((120, 160, 760, 700))
+    return _KOI[plan]
 
 
 T_KO_MID = T_KO_15M + 7.0
+KO_BOX = (330, 110, 560, 560)
 
 
 def sc15(t):
     t0 = T_KO_FT   # стинг sc14 держит экран от JOIN[6] до сюда
-    if t < T_KO_MID:
-        fr = C.kb(koi_photo(), t - t0, zoom=0.08, size=(560, 560), dur=16.0)
+    if t < T_KO_CHEN:
+        fr = C.kb(koi_photo("full"), t - t0, zoom=0.08, size=(560, 560), dur=13.0)
         right = [S.panel(RP, entry(t, t0, 0.5), title="Китай"),
                  S.map_panel((1150, 505, 666, 270), t - t0, "China", 116.4074, 39.9042, 10.0, point=(116.4074, 39.9042), label="Китай")]
-        chips = S.chips_by_cues(CH, [("Пишет", "Financial Times"), ("Потрачено", "от 15 миллионов долларов")],
-                                 t, [T_KO_FT, T_KO_15M])
-        return wide(t, t0, fr, "Китай · коллекционные карпы кои", right, chips, box=(330, 110, 560, 560))
+        chips = S.chips_by_cues(CH, [("Пишет", "Financial Times"), ("Скупают", "японских карпов кои")], t, [T_KO_FT, T_KO_FT + 5.0])
+        return wide(t, t0, fr, "Китай · коллекционные карпы кои", right, chips, box=KO_BOX)
+    if t < T_KO_MID:
+        fr = C.kb(koi_photo("close"), t - T_KO_CHEN, zoom=0.10, size=(560, 560), dur=13.0)
+        right = [S.panel(RP, entry(t, T_KO_CHEN, 0.5), title="Панжи Чен · заводчик")]
+        chips = S.chips_by_cues(CH, [("Вложил", "не менее 15 миллионов долларов"), ("Посмотрите", "какие красавцы")],
+                                 t, [T_KO_15M, T_KO_LOOK])
+        return wide(t, T_KO_CHEN, fr, "Китай · карпы кои крупно", right, chips, box=KO_BOX)
     k = entry(t, T_KO_MID, 0.5)
     layers = [S.panel((1276, 110, 560, 220), k, title="Её наблюдение"),
               rows_by_cues((1306, 180, 500, 140), [("Другие", "коллекционируют яхты и картины")], t, [T_KO_MID + 0.3], px=20, label_px=15)]
@@ -553,24 +688,41 @@ ev(T_GN_TOWN, "swoosh", -16); ev(T_GN_1942, "click", -20)
 _GN = {}
 
 
-def garnache_photo():
-    if "full" not in _GN:
-        _GN["full"] = C.foto("garnache_eglise.jpg")
-    return _GN["full"]
+def garnache_photo(plan="full"):
+    """фото церкви 1600×1066 (Wikimedia CC BY-SA): общий план → колокольня крупно"""
+    if plan not in _GN:
+        im = C.foto("garnache_eglise.jpg")
+        _GN[plan] = im if plan == "full" else im.crop((760, 0, 1460, 560))
+    return _GN[plan]
 
 
 T_GN_MID = T_GN_VOTE + 6.0
+GN_BOX = (S.SAFE_X, 110, 900, 550)
 
 
 def sc17(t):
     t0 = T_GN_TOWN   # стинг sc16 держит экран от JOIN[7] до сюда
-    if t < T_GN_MID:
-        fr = C.kb(garnache_photo(), t - t0, zoom=0.08, size=(900, 550), dur=18.0)
+    if t < T_GN_1942:            # общий план церкви (11,6 с)
+        fr = C.kb(garnache_photo("full"), t - t0, zoom=0.08, size=(900, 550), dur=13.0)
         right = [S.panel(RP, entry(t, t0, 0.5), title="Ла-Гарнаш · Франция"),
                  S.map_panel((1150, 505, 666, 270), t - t0, "France", -1.7857, 46.8872, 6.0, point=(-1.7857, 46.8872), label="Ла-Гарнаш")]
-        chips = S.chips_by_cues(CH, [("Ударов за ночь", "726"), ("Традиция", "с 1942 года"), ("На референдуме", "75% — сохранить")],
-                                 t, [T_GN_TOWN, T_GN_1942, T_GN_VOTE])
-        return wide(t, t0, fr, "Ла-Гарнаш · колокольня церкви", right, chips, box=(S.SAFE_X, 110, 900, 550))
+        chips = S.chips_by_cues(CH, [("Ударов за ночь", "726"), ("Звонят", "каждые 15 минут, круглосуточно")],
+                                 t, [T_GN_TOWN, T_GN_TOWN + 5.5])
+        return wide(t, t0, fr, "Ла-Гарнаш · колокольня церкви", right, chips, box=GN_BOX)
+    if t < T_GN_AUTH:            # колокольня крупно (13 с): традиция с 1942, один против
+        fr = C.kb(garnache_photo("tower"), t - T_GN_1942, zoom=0.10, size=(900, 550), dur=14.0)
+        right = [S.panel(RP, entry(t, T_GN_1942, 0.5), title="Спор о звоне")]
+        chips = S.chips_by_cues(CH, [("Традиция", "с 1942 года"), ("Один житель", "выступил за прекращение ночного звона")],
+                                 t, [T_GN_1942, T_GN_MAN])
+        return wide(t, T_GN_1942, fr, "Ла-Гарнаш · шесть колоколов", right, chips, box=GN_BOX)
+    if t < T_GN_VOTE:            # власти — на голосование: ведущая в кадре, панель
+        k = entry(t, T_GN_AUTH, 0.5)
+        layers = [S.panel((1276, 110, 560, 220), k, title="Решение властей"),
+                  rows_by_cues((1306, 180, 500, 140), [("Вынесли", "на общее городское голосование")], t, [T_GN_AUTH + 0.3], px=20, label_px=15)]
+        return flash_in(olga_frame(t, *layers), t, T_GN_AUTH)
+    if t < T_GN_MID:             # итог — крупное число 75 % со счётчиком (O16), справа от лица
+        k = seg(t, T_GN_VOTE, T_GN_VOTE + 1.6)
+        return flash_in(olga_frame(t, S.big_number(75, "%", k, 1555, 400, px=170, label="за сохранение ночного звона")), t, T_GN_VOTE)
     k = entry(t, T_GN_MID, 0.5)
     layers = [S.panel((1276, 110, 560, 300), k, title="Её вопрос"),
               rows_by_cues((1306, 180, 500, 220),
@@ -579,7 +731,7 @@ def sc17(t):
     return flash_in(olga_frame(t, *layers), t, T_GN_MID)
 
 
-ev(T_GN_VOTE, "tick", -20)
+ev(T_GN_MAN, "tick", -20); ev(T_GN_AUTH, "click", -20); ev(T_GN_VOTE, "impact", -16)
 
 # ────────────────────────────────────────────────────────────── сюжет 9: ИИ по имени Эмма (последний)
 def sc18(t):
@@ -589,22 +741,28 @@ def sc18(t):
 
 ev(T_AI_NAME, "swoosh", -16); ev(T_AI_TASK, "click", -20)
 
-T_AI_VIDEO_END = T_AI_NAME + 13.0
+T_AI_VIDEO_END = T_AI_TASK + 13.0   # клип 13,3 с стартует на «повторить букву А» и накрывает «вы только послушайте» (своим звуком)
 
 
 def sc19(t):
-    t0 = T_AI_NAME   # стинг sc18 держит экран от JOIN[9] до сюда
+    t0 = T_AI_TASK   # стинг sc18 держит экран от JOIN[9] до сюда (16 с: «пока ИИ готовится захватить мир… Эмма»)
     fr = V("ai_emma_breaks.mov", 0.0, (498, 788), CROP_AI, src_end=13.3).at(t - t0)
-    chips = S.chips_by_cues(CH, [("Задание", "повторить букву «А» 100 раз"), ("Итог", "нейросеть «сломалась»")],
-                             t, [T_AI_TASK, T_AI_GLITCH])
+    chips = S.chips_by_cues(CH, [("Задание", "повторить букву «А» 100 раз"), ("Послушайте", "«винтик сломался»")],
+                             t, [t0 + 0.3, T_AI_LISTEN])
     return vbox(t, t0, fr, "Нейросеть по имени Эмма не справилась", (711, 125, 498, 788), chips=chips)
 
 
 def sc19b(t):
-    return olga_frame(t)
+    t0 = T_AI_VIDEO_END
+    k = entry(t, t0, 0.5)
+    layers = [S.panel((1276, 110, 560, 300), k, title="Её вывод"),
+              rows_by_cues((1306, 180, 500, 220),
+                           [("Рановато", "переживать, что ИИ заменит человека"), ("Совет нейросетям", "сначала разобраться с алфавитом")],
+                           t, [T_AI_EARLY, T_AI_ALPHA], px=20, label_px=15)]
+    return flash_in(olga_frame(t, *layers), t, t0)
 
 
-ev(T_AI_GLITCH, "tick", -20)
+ev(T_AI_LISTEN, "click", -20); ev(T_AI_EARLY, "tick", -20); ev(T_AI_ALPHA, "tick", -20)
 
 # ────────────────────────────────────────────────────────────── финал
 def sc20(t):
@@ -624,15 +782,15 @@ def sc20(t):
 # ────────────────────────────────────────────────────────────── список сцен
 _B0 = [
     (0.0, sc01),
-    (JOIN[8], sc02), (T_AT_GIANT, sc03), (T_AT_DELETE, sc03b),
+    (JOIN[8], sc02), (T_AT_HILL, sc03), (T_AT_DELETE, sc03b),
     (JOIN[4], sc04), (T_TS_VIDEO, sc05),
-    (JOIN[1], sc06), (T_BL_CITY, sc07), (T_BL_VIDEO_END, sc07b),
+    (JOIN[1], sc06), (T_BL_CITY, sc07), (T_BL_VIDEO_END, sc07b), (T_BL_LOOK, sc07c),
     (JOIN[2], sc08), (T_FR_AIRPORT, sc09), (T_FR_VIDEO_END, sc09b),
-    (JOIN[3], sc10), (T_TH_STEAL, sc11), (T_TH_VIDEO_END, sc11b),
-    (JOIN[5], sc12), (T_CT_GUY, sc13), (T_CT_VIDEO_END, sc13b),
+    (JOIN[3], sc10), (T_TH_STEAL, sc11), (T_TH_VIDEO_END, sc11b), (T_TH_CLIENT, sc11c), (T_TH_VIDEO2_END, sc11d),
+    (JOIN[5], sc12), (T_CT_GUY, sc13), (T_CT_VIDEO_END, sc13b), (T_CT_SERVICE, sc13c), (T_CT_VIDEO2_END, sc13d),
     (JOIN[6], sc14), (T_KO_FT, sc15),
     (JOIN[7], sc16), (T_GN_TOWN, sc17),
-    (JOIN[9], sc18), (T_AI_NAME, sc19), (T_AI_VIDEO_END, sc19b),
+    (JOIN[9], sc18), (T_AI_TASK, sc19), (T_AI_VIDEO_END, sc19b),
     (OUTRO, sc20),
 ]
 
@@ -660,7 +818,29 @@ BY_ID = {s["id"]: s for s in SCENES}
 EVENTS_OUT = [(OUT(t), snd, db) for (t, snd, db) in EVENTS if IN(t)]
 VOICE_PIECES = [(OUT(_a), _a, _b - _a) for _a, _b in SEGMENTS]
 VOICE_DUCKS_OUT = []
-CLIP_AUDIO = []   # родной звук вставок — проверка на слух/расшифровкой отложена на финальную полировку (Fable)
+CLIP_AUDIO = []
+
+
+def ca(m0, m1, nm, ss, db=-30.0, avail=None):
+    """родной звук вставки под голосом (его слово 29.11.2026, дефолт −30 дБ); мастер-время → время ролика"""
+    if m1 <= m0 or not IN(m0):
+        return
+    d = m1 - m0
+    if avail is not None:
+        d = min(d, avail)
+    if d > 1.0:
+        CLIP_AUDIO.append((OUT(m0), nm, ss, d, db))
+
+
+# Родной звук — только у вставок с «живым» звуком места: улица/толпа у быка, улица у макак. Эмма — её прямое «вы только послушайте»: звук ролика громче обычного (−22). Не кладём: airport_luggage
+# (мем с подписями — вероятна музыка), cat_patrol (домашняя тишина/музыка), chile_atacama_news (испанская речь репортёра).
+# На слух в облаке не проверено — его отсмотр покажет, уровни правятся сведением без пересчёта видео.
+ca(T_BL_CITY, T_BL_VIDEO_END, "bull_psoe_van.mp4", 0.0, avail=24.0)
+ca(T_BL_LOOK, JOIN[2], "bull_psoe_van.mp4", 8.0, avail=16.6)
+# tesla_hammer/tesla_plaster идут ×0,7 — родной звук разъехался бы с картинкой (нужен atempo в zvuk/ через раннер), не кладём
+ca(T_TH_STEAL, T_TH_VIDEO_END, "macaque_backpack.mp4", 0.0, avail=9.0)
+ca(T_TH_CLIENT, T_TH_VIDEO2_END, "macaque_backpack.mp4", 7.0, avail=14.9)
+ca(T_AI_TASK, T_AI_VIDEO_END, "ai_emma_breaks.mov", 0.0, -22.0, avail=13.3)
 
 
 if __name__ == "__main__":

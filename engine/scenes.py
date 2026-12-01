@@ -379,14 +379,14 @@ def sc03b(t):
     t0 = T_AT_DELETE
     if t < T_AT_ARREST:
         fr = C.kb(at_photo(1), t - t0, zoom=0.08, size=(1000, 560), dur=8.0)
-        right = [S.panel(RP, entry(t, t0, 0.5), title="Аэросъёмка геоглифа"),
+        right = [S.panel(S.RPANEL, entry(t, t0, 0.5), title="Аэросъёмка геоглифа"),   # без карты — панель выше (заголовок 445), строки с 505
                  rows_by_cues((1160, 505, 650, 230), [("Ролик", "привлёк внимание властей"), ("Удалили", "но было поздно")],
                               t, [t0 + 0.3, t0 + 3.0], px=20, label_px=14)]
         chips = S.chips_by_cues(CH, [("Видео", "удалили, но было поздно")], t, [t0 + 0.5])
         return wide(t, t0, fr, "Пустыня Атакама · вид сверху", right, chips, box=(S.SAFE_X, 110, 1000, 560))
     if t < T_AT_RESPECT:
         fr = C.kb(at_photo(2), t - T_AT_ARREST, zoom=0.10, size=(1000, 560), dur=11.0)
-        right = [S.panel(RP, entry(t, T_AT_ARREST, 0.5), title="Задержаны все 14"),
+        right = [S.panel(S.RPANEL, entry(t, T_AT_ARREST, 0.5), title="Задержаны все 14"),
                  rows_by_cues((1160, 505, 650, 230), [("Подозрение", "повреждение памятника"), ("Незнание закона", "не освобождает")],
                               t, [T_AT_ARREST + 0.3, T_AT_ARREST + 5.0], px=20, label_px=14)]
         chips = S.chips_by_cues(CH, [("Подозрение", "повреждение памятника")], t, [T_AT_ARREST + 0.5])
@@ -669,7 +669,7 @@ def sc15(t):
         return wide(t, t0, fr, "Китай · коллекционные карпы кои", right, chips, box=KO_BOX)
     if t < T_KO_MID:
         fr = C.kb(koi_photo("close"), t - T_KO_CHEN, zoom=0.10, size=(560, 560), dur=13.0)
-        right = [S.panel(RP, entry(t, T_KO_CHEN, 0.5), title="Панжи Чен · заводчик"),
+        right = [S.panel(S.RPANEL, entry(t, T_KO_CHEN, 0.5), title="Панжи Чен · заводчик"),
                  rows_by_cues((1160, 505, 650, 230), [("Один из крупнейших", "заводчиков кои в Китае"), ("Вложил", "не менее 15 миллионов долларов")],
                               t, [T_KO_CHEN + 0.3, T_KO_15M], px=20, label_px=14)]
         chips = S.chips_by_cues(CH, [("Посмотрите", "какие красавцы")], t, [T_KO_LOOK])
@@ -716,7 +716,7 @@ def sc17(t):
         return wide(t, t0, fr, "Ла-Гарнаш · колокольня церкви", right, chips, box=GN_BOX)
     if t < T_GN_AUTH:            # колокольня крупно (13 с): традиция с 1942, один против
         fr = C.kb(garnache_photo("tower"), t - T_GN_1942, zoom=0.10, size=(900, 550), dur=14.0)
-        right = [S.panel(RP, entry(t, T_GN_1942, 0.5), title="Спор о звоне"),
+        right = [S.panel(S.RPANEL, entry(t, T_GN_1942, 0.5), title="Спор о звоне"),
                  rows_by_cues((1160, 505, 650, 230), [("Традиция", "с 1942 года, шесть колоколов"), ("Один житель", "против ночного звона")],
                               t, [T_GN_1942 + 0.3, T_GN_MAN], px=20, label_px=14)]
         chips = S.chips_by_cues(CH, [("Выступил", "за прекращение ночного звона")], t, [T_GN_MAN + 1.5])

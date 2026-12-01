@@ -663,25 +663,34 @@ T_KO_MID = T_KO_15M + 7.0
 KO_BOX = (330, 110, 560, 560)
 
 
+# «Карпов нельзя было живых найти?» (его слово 01.12.2026 вечером) — найдено: аукцион Sakai Fish Farm 2018 (Япония, та
+# самая рыба-рекорд), 1080p, вырезка 30–170 с оригинала без перекодирования (koi_auction.mp4, таймкоды = оригинал − 30).
+# Знак «KOI PARTNER» в правом верхнем углу и текст первых секунд срезаны кропом; «Movie by Ying N Wei» (25–34 с ориг.) не берём.
+# Отрезки: 106–125 — толпа коллекционеров снимает рыбу в тазу на телефоны; 28–60 — рыба крупно в синем тазу, руки.
+CROP_KOI = (0.0, 0.13, 0.84, 1.0)   # 1613×940 → окно 1000×583
+KO_BOX = (S.SAFE_X, 110, 1000, 583)
+
+
 def sc15(t):
     t0 = T_KO_FT   # стинг sc14 держит экран от JOIN[6] до сюда
-    if t < T_KO_CHEN:
-        fr = C.kb(koi_photo("full"), t - t0, zoom=0.08, size=(560, 560), dur=13.0)
-        right = [S.panel(RP, entry(t, t0, 0.5), title="Китай"),
+    if t < T_KO_CHEN:            # коллекционеры с телефонами вокруг таза (11,7 с)
+        fr = V("koi_auction.mp4", 106.0, (1000, 583), CROP_KOI, src_end=125.0).at(t - t0)
+        right = [S.panel(RP, entry(t, t0, 0.5), title="Аукцион кои · Япония"),
                  S.map_panel((1150, 505, 666, 270), t - t0, "China", 116.4074, 39.9042, 10.0, point=(116.4074, 39.9042), label="Китай")]
         chips = S.chips_by_cues(CH, [("Пишет", "Financial Times"), ("Скупают", "японских карпов кои")], t, [T_KO_FT, T_KO_FT + 5.0])
-        return wide(t, t0, fr, "Китай · коллекционные карпы кои", right, chips, box=KO_BOX)
-    if t < T_KO_MID:
-        fr = C.kb(koi_photo("close"), t - T_KO_CHEN, zoom=0.10, size=(560, 560), dur=13.0)
+        return wide(t, t0, fr, "Аукцион · коллекционеры у таза с кои", right, chips, box=KO_BOX)
+    if t < T_KO_POND:            # рыба крупно в тазу (18,3 с) — «посмотрите, какие красавцы», «миллионы в пруду»
+        fr = V("koi_auction.mp4", 28.0, (1000, 583), CROP_KOI, src_end=60.0).at(t - T_KO_CHEN)
         right = [S.panel(S.RPANEL, entry(t, T_KO_CHEN, 0.5), title="Панжи Чен · заводчик"),
                  rows_by_cues((1160, 505, 650, 230), [("Один из крупнейших", "заводчиков кои в Китае"), ("Вложил", "не менее 15 миллионов долларов")],
                               t, [T_KO_CHEN + 0.3, T_KO_15M], px=20, label_px=14)]
-        chips = S.chips_by_cues(CH, [("Посмотрите", "какие красавцы")], t, [T_KO_LOOK])
-        return wide(t, T_KO_CHEN, fr, "Китай · карпы кои крупно", right, chips, box=KO_BOX)
-    k = entry(t, T_KO_MID, 0.5)
+        chips = S.chips_by_cues(CH, [("Посмотрите", "какие красавцы"), ("Миллионы", "плавают в пруду")], t, [T_KO_LOOK, T_KO_POND - 3.0])
+        return wide(t, T_KO_CHEN, fr, "Аукцион · рыба-рекорд крупно", right, chips, box=KO_BOX)
+    k = entry(t, T_KO_POND, 0.5)
     layers = [S.panel((1276, 110, 560, 220), k, title="Её наблюдение"),
-              rows_by_cues((1306, 180, 500, 140), [("Другие", "коллекционируют яхты и картины")], t, [T_KO_MID + 0.3], px=20, label_px=15)]
-    return flash_in(olga_frame(t, *layers), t, T_KO_MID)
+              rows_by_cues((1306, 180, 500, 220), [("Спать спокойно", "с миллионами в пруду — не смогла бы"), ("Вдруг", "соседский кот придёт на рыбалку")],
+                           t, [T_KO_POND + 0.3, T_KO_POND + 5.5], px=20, label_px=15)]
+    return flash_in(olga_frame(t, *layers), t, T_KO_POND)
 
 
 ev(T_KO_POND, "tick", -20)

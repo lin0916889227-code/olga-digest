@@ -54,7 +54,7 @@ jobs:
           EOF
       - name: Исходники из релиза sources
         env: {GH_TOKEN: "${{ github.token }}"}
-        run: gh release download "${{ github.event.inputs.sources || 'sources' }}" -R "${{ github.repository }}" -D engine/archiv --clobber && ls -la engine/archiv
+        run: (gh release download "${{ github.event.inputs.sources || 'sources' }}" -R "${{ github.repository }}" -D engine/archiv --clobber || echo "релиз без ассетов — беру из git checkout") && ls -la engine/archiv
       - name: Клип сцены
         run: |
           cd engine
@@ -81,7 +81,7 @@ jobs:
           EOF
       - name: Исходники из релиза sources
         env: {GH_TOKEN: "${{ github.token }}"}
-        run: gh release download "${{ github.event.inputs.sources || 'sources' }}" -R "${{ github.repository }}" -D engine/archiv --clobber
+        run: gh release download "${{ github.event.inputs.sources || 'sources' }}" -R "${{ github.repository }}" -D engine/archiv --clobber || echo "релиз без ассетов — беру из git checkout"
       - name: Пробы кадров → лист
         env:
           PROBY: ${{ github.event.inputs.proby }}
@@ -160,7 +160,7 @@ jobs:
           EOF
       - name: Исходники из релиза sources
         env: {GH_TOKEN: "${{ github.token }}"}
-        run: gh release download "${{ github.event.inputs.sources || 'sources' }}" -R "${{ github.repository }}" -D engine/archiv --clobber
+        run: gh release download "${{ github.event.inputs.sources || 'sources' }}" -R "${{ github.repository }}" -D engine/archiv --clobber || echo "релиз без ассетов — беру из git checkout"
       - name: Клипы этого же прогона
         if: contains(github.event.inputs.sborka, 'self')
         uses: actions/download-artifact@v4

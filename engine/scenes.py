@@ -533,7 +533,7 @@ def sc10(t):
 
 ev(JOIN[5], "swoosh", -16); ev(T_AK_PILOT, "click", -20)
 
-AK_BOX = (700, 150, 700, 633)
+AK_BOX = (S.SAFE_X, 150, 700, 633)   # x=84 — иначе окно (до x=1400) налезает на S.olga_window справа (с x=1276)
 T_AK_VIDEO_END = S5 + 25.0
 
 
@@ -603,7 +603,7 @@ def sc14(t):
 
 ev(JOIN[7], "swoosh", -16); ev(T_AI2_ASK, "click", -20)
 
-AI2_BOX = (610, 150, 700, 634)
+AI2_BOX = (S.SAFE_X, 150, 700, 634)
 
 
 def sc15(t):

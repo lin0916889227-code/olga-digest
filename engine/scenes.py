@@ -218,13 +218,13 @@ S.CAP_BREAKS = []   # вырезов речи нет — разрывы субт
 # ────────────────────────────────────────────── кроп внутри контейнеров (доли кадра)
 # вертикальные 384×848-контейнеры с горизонтальным содержимым внутри (свой cropdetect 02.12.2026,
 # по несколько кадров/полный проход на составных роликах):
-CROP_IN = (0.0238, 0.0, 0.9762, 1.0)     # india_prison_walkout.mp4 (420×720): crop=400:720:10:0 — лишь узкие боковые поля
-CROP_LB = (0.0, 0.1038, 1.0, 0.8962)     # lambo_grandmothers.mov: crop=384:672:0:88
-CROP_ME = (0.0, 0.1792, 1.0, 0.8208)     # meribel_water_fine.mov: crop=384:544:0:152
-# caixa_metropoles_report.mp4 — 1920×1080, без чёрных полей, кроп не нужен (замена 02.12.2026: нашёлся
-# настоящий новостной репортаж канала Metrópoles вместо слабой записи экрана с блогером в кадре)
-CROP_AK = (0.0677, 0.3231, 0.9427, 0.6816)  # alaska_pilot_scotus.mov: crop=336:304:26:274
-CROP_HW = (0.0, 0.4835, 1.0, 0.7099)     # hawaii_coqui_frogs.mov: crop=384:192:0:410 (составной ролик, кроп преобл. кадра)
+# cropdetect режет только чёрное; чужие плашки внутри картинки промерены по кадру с линейкой долей (Fable 02.12):
+CROP_IN = (0.0238, 0.10, 0.9762, 1.0)    # india_prison_walkout.mp4 (420×720): боковые поля + знак канала в правом верхнем углу (y<0.09)
+CROP_LB = (0.0, 0.115, 1.0, 0.79)        # lambo_grandmothers.mov: «Reels» сверху (y<0.10) и англ. подписи снизу (y>0.80)
+CROP_ME = (0.0, 0.1792, 1.0, 0.8208)     # meribel_water_fine.mov: crop=384:544:0:152; франц. субтитры внутри картинки — не срезать
+CROP_CX = (0.0, 0.10, 1.0, 1.0)          # caixa_metropoles_report.mp4 (1920×1080): знак METRÓPOLES в правом верхнем углу; чайрон репортёра — 1–6,5 с, берём с 7-й
+CROP_AK = (0.065, 0.455, 0.94, 0.635)    # alaska_pilot_scotus.mov: это запись сайта ABC — шапка/меню (y 0.31–0.41) и чайрон (y>0.64) отрезаны, остаётся само видео
+CROP_HW = (0.0, 0.50, 1.0, 0.7099)       # hawaii_coqui_frogs.mov: полоса 410–602 px, верхние 7% полосы с бейджем «COURTESY…» срезаны
 CROP_DW = (0.0, 0.3868, 1.0, 0.6132)     # dire_wolves_colossal.mov: crop=384:192:0:328 (составной ролик)
 # ai_jesus_refusal.mp4 — 848×768, без чёрных полей, кроп не нужен
 
@@ -260,7 +260,8 @@ def kick(n, place=None):
 # точка, когда отбивка сюжета (стинг) полностью доигрывает (t0+dur) — отсюда планируем сцену С КОНТЕНТОМ
 # в _B0 (мина 01.12.2026: граница короче dur обрывает шторку). Сама сцена-контент внутри по-прежнему
 # считает от S{n} (видео уже на несколько секунд вперёд к этому моменту — непрерывность, не перезапуск).
-CONTENT_AT = {n: JOIN[n] + STORIES[NUM[n] - 1][3] for n in ORDER}
+LT_HOLD = 2.5   # после шторки ведущая в полном кадре с нижней третью (O6) — иначе треть не успевает показаться вовсе
+CONTENT_AT = {n: JOIN[n] + STORIES[NUM[n] - 1][3] + LT_HOLD for n in ORDER}
 
 
 def chrome(img, t, ticker=True, caps=True, cap_y=S.CAP_Y, t_ticker=None):
@@ -363,9 +364,9 @@ def sc01(t):
         layers.append(S.alpha(S.kicker_line(kk, "Сегодня в выпуске", x=84, y=150), 1 - k_out))
         layers.append(S.alpha(line(kk, "Истории, в которые трудно поверить", 84, 230, 54, C.WHITE, "head"), 1 - k_out))
     ww, wh, y = 540, 304, 330
-    teasers = [(0.3, "lambo_grandmothers.mov", 48.0, CROP_LB, "ОАЭ · Lamborghini в подарок"),
+    teasers = [(0.3, "lambo_grandmothers.mov", 42.0, CROP_LB, "ОАЭ · Lamborghini в подарок"),
                (0.8, "dire_wolves_colossal.mov", 20.6, CROP_DW, "США · волки-ужасы"),
-               (1.3, "alaska_pilot_scotus.mov", 2.1, CROP_AK, "США · пилот и Верховный суд")]
+               (1.3, "alaska_pilot_scotus.mov", 5.6, CROP_AK, "США · пилот и Верховный суд")]
     for i, (tw, nm, src, cr, lab) in enumerate(teasers):
         k = seg(t, tw, tw + 0.5)
         if k <= 0:
@@ -390,13 +391,13 @@ def sc02(t):
 
 ev(S1, "swoosh", -16); ev(T_IN_INDIA, "click", -20)
 
-IN_BOX = (740, 130, 440, 792)
-T_IN_VIDEO_END = S1 + 21.0
+IN_BOX = (740, 130, 440, 713)
+T_IN_VIDEO_END = CONTENT_AT[1] + 21.0   # клип 21,56 с целиком
 
 
 def sc03(t):
-    t0 = S1   # стинг sc02 держит экран от JOIN[1] до сюда
-    fr = V("india_prison_walkout.mp4", 0.0, (440, 792), CROP_IN, src_end=21.56).at(t - t0)
+    t0 = CONTENT_AT[1]   # стинг sc02 + нижняя треть держат экран от JOIN[1] до сюда; клип идёт с первого кадра
+    fr = V("india_prison_walkout.mp4", 0.0, (440, 713), CROP_IN, src_end=21.56).at(t - t0)
     right = [S.panel(RP, entry(t, t0, 0.5), title="Индия"),
              S.map_panel((1150, 505, 666, 270), t - t0, "India", 77.2090, 28.6139, 10.0, point=(77.2090, 28.6139), label="Индия")]
     chips = S.chips_by_cues(CH, [("Приговор", "пожизненное заключение, убийство"), ("Ушёл", "через главный вход, помахав охраннику")],
@@ -408,10 +409,11 @@ def sc03b(t):
     """дальше — её ирония про тюремщиков и полицию, панель справа"""
     t0 = T_IN_VIDEO_END
     k = entry(t, t0, 0.5)
-    layers = [S.panel((1276, 110, 560, 300), k, title="Нашли виноватых"),
-              rows_by_cues((1306, 180, 500, 220),
-                           [("Разыскивает", "полиция, двух сотрудников отстранили"), ("Её вывод", "«не тюрьма, а проходной двор»")],
-                           t, [T_IN_SEARCH, T_IN_NOTICE], px=20, label_px=15)]
+    layers = [S.panel((1276, 110, 560, 360), k, title="Нашли виноватых"),
+              rows_by_cues((1306, 180, 500, 280),
+                           [("Беглец", "разыскивает полиция"), ("Двое сотрудников", "отстранены от работы"),
+                            ("Её вывод", "«не тюрьма, а проходной двор»")],
+                           t, [t0 + 0.3, T_IN_STAFF, T_IN_NOTICE], px=20, label_px=15)]
     return flash_in(olga_frame(t, *layers), t, t0)
 
 
@@ -425,32 +427,22 @@ def sc04(t):
 
 ev(JOIN[2], "swoosh", -16); ev(T_LB_GIFT, "click", -20)
 
-LB_BOX = (734, 130, 452, 792)
-T_LB_VIDEO_END = S2 + 24.0
+LB_BOX = (734, 130, 452, 673)
 
 
 def sc05(t):
-    """церемония открытия: конфетти, машина под тканью, бабушки в салоне (42–66 с исходника)"""
-    t0 = S2   # стинг sc04 держит экран от JOIN[2] до сюда
-    fr = V("lambo_grandmothers.mov", 42.0, (452, 792), CROP_LB, src_end=66.0).at(t - t0)
+    """церемония открытия: конфетти, машина под тканью, бабушки в салоне (42–63,5 с исходника) — до конца сюжета"""
+    t0 = CONTENT_AT[2]   # стинг sc04 + нижняя треть держат экран от JOIN[2] до сюда
+    fr = V("lambo_grandmothers.mov", 42.0, (452, 673), CROP_LB, src_end=66.0).at(t - t0)
     right = [S.panel(RP, entry(t, t0, 0.5), title="Дубай · ОАЭ"),
              S.map_panel((1150, 505, 666, 270), t - t0, "United Arab Emirates", 55.2708, 25.2048, 6.0, point=(55.2708, 25.2048), label="Дубай")]
-    chips = S.chips_by_cues(CH, [("Подарок", "Lamborghini Aventador SV"), ("Цвет", "вдохновлён узором сари бабушек")],
-                             t, [t0 + 0.3, T_LB_COLOR])
+    chips = S.chips_by_cues(CH, [("Подарок", "Lamborghini Aventador SV"), ("Цвет", "вдохновлён узором сари бабушек"),
+                                  ("Её вопрос", "карманные расходы такие же щедрые?")],
+                             t, [t0 + 0.3, T_LB_COLOR, T_LB_POCKET])
     return vbox(t, t0, fr, "Дубай · подарок для внука", LB_BOX, right=right, chips=chips)
 
 
-def sc05b(t):
-    t0 = T_LB_VIDEO_END
-    k = entry(t, t0, 0.5)
-    layers = [S.panel((1276, 110, 560, 300), k, title="Её вопрос"),
-              rows_by_cues((1306, 180, 500, 220),
-                           [("Побаловали", "внука роскошным автомобилем"), ("А по мелочи?", "такие же щедрые карманные расходы?")],
-                           t, [t0 + 0.3, T_LB_RATES], px=20, label_px=15)]
-    return flash_in(olga_frame(t, *layers), t, t0)
-
-
-ev(T_LB_COLOR, "tick", -20); ev(T_LB_RATES, "tick", -20)
+ev(T_LB_COLOR, "tick", -20); ev(T_LB_POCKET, "tick", -20)
 
 # ────────────────────────────────────────────────── сюжет 3: Мерибель, штраф за воду
 def sc06(t):
@@ -460,13 +452,13 @@ def sc06(t):
 
 ev(JOIN[3], "swoosh", -16); ev(T_ME_RESORT, "click", -20)
 
-ME_BOX = (S.SAFE_X, 110, 715, 1000)
-T_ME_VIDEO_END = S3 + 38.0
+ME_BOX = (S.SAFE_X, 110, 578, 820)   # аспект кропа 384:544 — 1000 по высоте уходило за нижний край кадра (мина)
+T_ME_VIDEO_END = CONTENT_AT[3] + 36.0   # репортаж 40,2 с: 0,5 с заморозки в начале и ~2 с чёрного с логотипом в конце не берём
 
 
 def sc07(t):
-    t0 = S3   # стинг sc06 держит экран от JOIN[3] до сюда
-    fr = V("meribel_water_fine.mov", 0.5, (715, 1000), CROP_ME, src_end=38.5).at(t - t0)
+    t0 = CONTENT_AT[3]   # стинг sc06 + нижняя треть держат экран от JOIN[3] до сюда
+    fr = V("meribel_water_fine.mov", 0.5, (578, 820), CROP_ME, src_end=36.5).at(t - t0)
     right = [S.panel(RP, entry(t, t0, 0.5), title="Мерибель · Франция"),
              S.map_panel((1150, 505, 666, 270), t - t0, "France", 6.5658, 45.3966, 5.0, point=(6.5658, 45.3966), label="Мерибель")]
     chips = S.chips_by_cues(CH, [("Отказались", "наливать бесплатную воду из-под крана"), ("Штраф", "10 тысяч евро")],
@@ -495,13 +487,13 @@ def sc08(t):
 
 ev(JOIN[4], "swoosh", -16); ev(T_BR_EMOTION, "click", -20)
 
-BR_BOX = (S.SAFE_X, 110, 1000, 542)
-T_BR_VIDEO_END = S4 + 26.0
+BR_BOX = (S.SAFE_X, 110, 1000, 506)
+T_BR_VIDEO_END = T_BR_FORGOT   # «один мужчина неожиданно нашёл…» → дальше числа карточкой
 
 
 def sc09(t):
-    t0 = S4   # стинг sc08 держит экран от JOIN[4] до сюда; репортаж Metrópoles — банкомат, затем студия
-    fr = V("caixa_metropoles_report.mp4", 0.0, (1000, 542), src_end=26.0).at(t - t0)
+    t0 = CONTENT_AT[4]   # стинг sc08 + нижняя треть держат экран от JOIN[4] до сюда; репортаж Metrópoles с 7-й с (чайрон репортёра на 1–6,5 с не берём)
+    fr = V("caixa_metropoles_report.mp4", 7.0, (1000, 506), CROP_CX, src_end=33.0).at(t - t0)
     right = [S.panel(RP, entry(t, t0, 0.5), title="Банк Кайша · Бразилия"),
              S.map_panel((1150, 505, 666, 270), t - t0, "Brazil", -47.9292, -15.7801, 30.0, point=(-47.9292, -15.7801), label="Бразилия")]
     chips = S.chips_by_cues(CH, [("После обновления", "приложения одного из крупнейших банков"), ("Находят", "деньги, о которых давно забыли")],
@@ -510,11 +502,14 @@ def sc09(t):
 
 
 def sc09b(t):
-    """крупная находка — почти 1200 евро, крупным числом"""
+    """крупная находка — 7000 реалов, затем те же деньги в евро, крупными числами (O16)"""
     t0 = T_BR_VIDEO_END
-    if t < T_BR_LUCKY:
+    if t < T_BR_EURO:
         k = seg(t, t0, t0 + 1.6)
-        return flash_in(olga_frame(t, S.big_number(1200, "€", k, 1555, 400, px=150, label="нашёл мужчина на забытом счёте")), t, t0)
+        return flash_in(olga_frame(t, S.big_number(7000, "реалов", k, 1555, 400, px=150, label="нашёл мужчина на забытом счёте")), t, t0)
+    if t < T_BR_LUCKY:
+        k = seg(t, T_BR_EURO, T_BR_EURO + 1.2)
+        return flash_in(olga_frame(t, S.big_number(1200, "€", k, 1555, 400, px=150, label="«а это на минуточку»")), t, T_BR_EURO)
     k = entry(t, T_BR_LUCKY, 0.5)
     layers = [S.panel((1276, 110, 560, 300), k, title="Повезло не всем"),
               rows_by_cues((1306, 180, 500, 220),
@@ -533,13 +528,13 @@ def sc10(t):
 
 ev(JOIN[5], "swoosh", -16); ev(T_AK_PILOT, "click", -20)
 
-AK_BOX = (S.SAFE_X, 150, 700, 633)   # x=84 — иначе окно (до x=1400) налезает на S.olga_window справа (с x=1276)
-T_AK_VIDEO_END = S5 + 25.0
+AK_BOX = (S.SAFE_X, 150, 880, 400)   # x=84 — иначе окно налезает на S.olga_window справа (с x=1276); полоса 336×153 → ×2,6
+T_AK_VIDEO_END = CONTENT_AT[5] + 20.0   # ×0,55 → 11 с исходника: пилот с банками, кокпит; сплит с репортёром у суда (с 16,8 с) не берём
 
 
 def sc11(t):
-    t0 = S5   # стинг sc10 держит экран от JOIN[5] до сюда
-    fr = V("alaska_pilot_scotus.mov", 0.0, (700, 633), CROP_AK, speed=0.55, src_end=25.3).at(t - t0)
+    t0 = CONTENT_AT[5]   # стинг sc10 + нижняя треть держат экран от JOIN[5] до сюда
+    fr = V("alaska_pilot_scotus.mov", 0.0, (880, 400), CROP_AK, speed=0.55, src_end=25.3).at(t - t0)
     right = [S.panel(RP, entry(t, t0, 0.5), title="Аляска · США"),
              S.map_panel((1150, 505, 666, 270), t - t0, "United States of America", -149.9003, 61.2181, 20.0, point=(-149.9003, 61.2181), label="Аляска")]
     chips = S.chips_by_cues(CH, [("Запрет", "ввозить алкоголь в сухую деревню"), ("Нашли", "6 банок пива, затем ещё 72")],
@@ -554,7 +549,7 @@ def sc11b(t):
     layers = [S.panel((1276, 110, 560, 360), k, title="Чем это обернулось"),
               rows_by_cues((1306, 180, 500, 280),
                            [("Конфисковали", "самолёт стоимостью 95 тысяч долларов"), ("Максимальный штраф", "составлял всего 10 тысяч"),
-                            ("Пассажирке", "ничего не было")],
+                            ("Произошло", "больше десяти лет назад")],
                            t, [t0 + 0.3, T_AK_FINE, T_AK_YEAR], px=20, label_px=15)]
     return flash_in(olga_frame(t, *layers), t, t0)
 
@@ -580,12 +575,12 @@ def sc12(t):
 
 ev(JOIN[6], "swoosh", -16); ev(T_HW_GUARD, "click", -20)
 
-HW_BOX = (S.SAFE_X, 130, 1000, 500)
+HW_BOX = (S.SAFE_X, 130, 1000, 464)
 
 
 def sc13(t):
-    t0 = S6   # стинг sc12 держит экран от JOIN[6] до сюда — клип почти точно покрывает весь сюжет
-    fr = V("hawaii_coqui_frogs.mov", 1.5, (1000, 500), CROP_HW, src_end=47.2).at(t - t0)
+    t0 = CONTENT_AT[6]   # стинг sc12 + нижняя треть держат экран от JOIN[6] до сюда — клип покрывает весь сюжет (42,6 с из 45,7 годных)
+    fr = V("hawaii_coqui_frogs.mov", 1.5, (1000, 464), CROP_HW, src_end=47.2).at(t - t0)
     right = [S.panel(RP, entry(t, t0, 0.5), title="Гавайи · США"),
              S.map_panel((1150, 505, 666, 270), t - t0, "United States of America", -157.8583, 21.3099, 8.0, point=(-157.8583, 21.3099), label="Гавайи")]
     chips = S.chips_by_cues(CH, [("Лягушки-коки", "размером всего с палец"), ("Поймали за вечер", "больше тысячи штук")],
@@ -604,26 +599,31 @@ def sc14(t):
 ev(JOIN[7], "swoosh", -16); ev(T_AI2_ASK, "click", -20)
 
 AI2_BOX = (S.SAFE_X, 150, 700, 634)
+AI2_SRC = 22.4            # первые 22 с ролика — вводная другой девушки; сам отказ («Okay. J… Why you can't say it?») с 22,9 с
+T_AI2_VIDEO_END = CONTENT_AT[7] + 27.0   # до конца ролика (49,5 с); на «вы только послушайте» (326,5) и её паузу до 337 — как раз запинки ИИ
 
 
 def sc15(t):
-    """клип (49,5 с) почти точно покрывает весь сюжет — играет целиком, свой звук не глушим («послушайте»)"""
-    t0 = S7   # стинг sc14 держит экран от JOIN[7] до сюда
-    fr = V("ai_jesus_refusal.mp4", 0.0, (700, 634), src_end=49.53).at(t - t0)
-    chips = S.chips_by_cues(CH, [("Просит", "назвать вслух имя «Иисус»"), ("Послушайте", "раз за разом — отказ")],
+    """демо-ролик с 22,4 с до конца — свой звук не глушим, это суть сюжета («вы только послушайте», пауза ~9 с)"""
+    t0 = CONTENT_AT[7]   # стинг sc14 + нижняя треть держат экран от JOIN[7] до сюда
+    fr = V("ai_jesus_refusal.mp4", AI2_SRC, (700, 634), src_end=49.53).at(t - t0)
+    chips = S.chips_by_cues(CH, [("Просит", "назвать вслух имя «Иисус»"), ("Послушайте", "раз за разом — не выговаривает")],
                              t, [t0 + 0.3, T_AI2_LISTEN])
     return wide(t, t0, fr, "Демо-ролик · голосовой ИИ-ассистент", chips=chips, box=AI2_BOX)
 
 
 def sc15b(t):
-    t0 = T_AI2_THOUGHTS
+    t0 = T_AI2_VIDEO_END
     k = entry(t, t0, 0.5)
-    layers = [S.panel((1276, 110, 560, 220), k, title="Её вопрос"),
-              rows_by_cues((1306, 180, 500, 140), [("Программный сбой", "или намеренная настройка — как думаете?")], t, [t0 + 0.4], px=20, label_px=15)]
+    layers = [S.panel((1276, 110, 560, 360), k, title="Её вопросы"),
+              rows_by_cues((1306, 180, 500, 280),
+                           [("Сбой или умысел", "программный сбой — или так запрограммировали?"), ("Если намеренно", "то с какой целью?"),
+                            ("Ваши мысли", "в комментариях — обсудим вместе")],
+                           t, [t0 + 0.3, T_AI2_PROGRAMMED, T_AI2_THOUGHTS], px=20, label_px=15)]
     return flash_in(olga_frame(t, *layers), t, t0)
 
 
-ev(T_AI2_LISTEN, "swoosh", -16); ev(T_AI2_GLITCH, "tick", -20)
+ev(T_AI2_LISTEN, "swoosh", -16); ev(T_AI2_GLITCH, "tick", -20); ev(T_AI2_THOUGHTS, "tick", -20)
 
 # ────────────────────────────────────────────────────────────── сюжет 8: волки-ужасы (последний)
 def sc16(t):
@@ -634,11 +634,11 @@ def sc16(t):
 ev(JOIN[8], "swoosh", -16); ev(T_DW_PUPS, "click", -20)
 
 DW_BOX = (S.SAFE_X, 130, 1000, 500)
-T_DW_VIDEO_END = S8 + 64.9
+T_DW_VIDEO_END = T_DW_NEXT   # «кого следующим они решат вернуть» → её шутка панелью; клип 1→48 с из 64,9 годных
 
 
 def sc17(t):
-    t0 = S8   # стинг sc16 держит экран от JOIN[8] до сюда — клип почти точно покрывает весь рассказ
+    t0 = CONTENT_AT[8]   # стинг sc16 + нижняя треть держат экран от JOIN[8] до сюда
     fr = V("dire_wolves_colossal.mov", 1.0, (1000, 500), CROP_DW, src_end=65.9).at(t - t0)
     right = [S.panel(RP, entry(t, t0, 0.5), title="Colossal Biosciences · США"),
              S.map_panel((1150, 505, 666, 270), t - t0, "United States of America", -96.7970, 32.7767, 25.0, point=(-96.7970, 32.7767), label="США")]
@@ -651,14 +651,15 @@ def sc17b(t):
     """её шутка про мамонтов и динозавров, панель справа"""
     t0 = T_DW_VIDEO_END
     k = entry(t, t0, 0.5)
-    layers = [S.panel((1276, 110, 560, 300), k, title="Кто следующий"),
-              rows_by_cues((1306, 180, 500, 220),
-                           [("На очереди", "мамонты, саблезубые тигры"), ("Главное", "чтобы не добрались до динозавров")],
-                           t, [t0 + 0.3, T_DW_DINO], px=20, label_px=15)]
+    layers = [S.panel((1276, 110, 560, 360), k, title="Кто следующий"),
+              rows_by_cues((1306, 180, 500, 280),
+                           [("Кого вернут", "мамонтов, саблезубых тигров"), ("Главное", "чтобы не добрались до динозавров"),
+                            ("Чем это кончается", "мы уже видели в кино")],
+                           t, [t0 + 0.3, T_DW_DINO, T_DW_MOVIE], px=20, label_px=15)]
     return flash_in(olga_frame(t, *layers), t, t0)
 
 
-ev(T_DW_NAMES, "tick", -20); ev(T_DW_DINO, "tick", -20)
+ev(T_DW_NAMES, "tick", -20); ev(T_DW_DINO, "tick", -20); ev(T_DW_MOVIE, "tick", -20)
 
 # ────────────────────────────────────────────────────────────── финал
 def sc18(t):
@@ -679,12 +680,12 @@ def sc18(t):
 _B0 = [
     (0.0, sc01),
     (JOIN[1], sc02), (CONTENT_AT[1], sc03), (T_IN_VIDEO_END, sc03b),
-    (JOIN[2], sc04), (CONTENT_AT[2], sc05), (T_LB_VIDEO_END, sc05b),
+    (JOIN[2], sc04), (CONTENT_AT[2], sc05),
     (JOIN[3], sc06), (CONTENT_AT[3], sc07), (T_ME_VIDEO_END, sc07b),
     (JOIN[4], sc08), (CONTENT_AT[4], sc09), (T_BR_VIDEO_END, sc09b),
     (JOIN[5], sc10), (CONTENT_AT[5], sc11), (T_AK_VIDEO_END, sc11b), (T_AK_COURT, sc11c),
     (JOIN[6], sc12), (CONTENT_AT[6], sc13),
-    (JOIN[7], sc14), (CONTENT_AT[7], sc15), (T_AI2_THOUGHTS, sc15b),
+    (JOIN[7], sc14), (CONTENT_AT[7], sc15), (T_AI2_VIDEO_END, sc15b),
     (JOIN[8], sc16), (CONTENT_AT[8], sc17), (T_DW_VIDEO_END, sc17b),
     (OUTRO, sc18),
 ]
@@ -731,7 +732,7 @@ def ca(m0, m1, nm, ss, db=-30.0, avail=None):
 # это сам предмет сюжета (ИИ отказывается произносить слово), не фон. Остальные вставки — без родного звука
 # (репортажи на чужом языке, соцсети без внятного звука, официальная видеосъёмка без интершума) — его отсмотр
 # покажет, если что-то стоит включить; уровни правятся сведением без пересчёта видео.
-ca(S7, S7 + 34.0, "ai_jesus_refusal.mp4", 0.0, -20.0, avail=34.0)
+ca(CONTENT_AT[7], T_AI2_VIDEO_END, "ai_jesus_refusal.mp4", AI2_SRC, -18.0, avail=49.53 - AI2_SRC)
 
 
 if __name__ == "__main__":

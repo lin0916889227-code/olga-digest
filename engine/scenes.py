@@ -198,13 +198,13 @@ S.CAP_BREAKS = list(CUTS)
 # Полосы промерены ЧИСЛОМ (max яркости строк по 5–8 кадрам каждого файла, порог 14) — у пяти из семи
 # вертикальных контейнеров 384×848 внутри широкая картинка ~384×200 в середине (пробы 03-12 это показали,
 # на контактных листах с чёрным фоном поля сливались). Окна под такие полосы — strip_box(): ≤2,6× по ширине.
-CROP_TU = (0.0, 0.371, 1.0, 0.586)      # tureen_meissonnier.mp4: полоса 0.371–0.631, низ с англ. подписями срезан
+CROP_TU = (0.0, 0.371, 1.0, 0.572)      # tureen_meissonnier.mp4: полоса 0.371–0.631, низ с англ. подписями срезан
 CROP_CAT = (0.0, 0.485, 1.0, 0.723)     # cat_amazon_return.mp4: полоса 384×202
 CROP_UG = (0.039, 0.389, 0.997, 0.612)  # uganda_president_fly.mp4: полоса 368×189 (сплит-скрин)
 CROP_TR = (0.0, 0.373, 1.0, 0.629)      # tortoise_ladder.mp4: полоса 384×217 (камера двора, таймстамп оставлен)
-CROP_GT = (0.0, 0.369, 1.0, 0.598)      # garbage_truck_ai_violations.mp4: полоса 0.369–0.631, бейдж NBC в правом нижнем углу срезан
+CROP_GT = (0.0, 0.369, 1.0, 0.584)      # garbage_truck_ai_violations.mp4: полоса 0.369–0.631, светлая плашка NBC по низу (y 0.587–0.627, промер) срезана
 CROP_RG = (0.0, 0.104, 1.0, 0.897)      # robot_graduate_fall.mp4: вертикальная картинка 384×673 с полями сверху/снизу
-CROP_MO = (0.307, 0.27, 0.613, 0.57)    # musk_optimus_check.mp4 (640×360, запись телефона в фактчеке): только зона без штампа FAKE и подписей, ~196×108
+CROP_MO = (0.307, 0.30, 0.60, 0.545)    # musk_optimus_check.mp4 (640×360, запись телефона в фактчеке): только зона без штампа FAKE и подписей, ~196×108
 SRC_W, SRC_H = 384, 848
 
 
@@ -377,12 +377,16 @@ def sc02(t):
 ev(S1, "swoosh", -16); ev(T_TU_SUM, "click", -20)
 
 TU_BOX = strip_box(CROP_TU)
-T_TU_VIDEO_END = CONTENT_AT[1] + 36.0   # титульная заставка и титр ведущей — 0–10,5 с; берём 11–47 с (чисто до 56,7 с)
+T_TU_VIDEO_END = CONTENT_AT[1] + 35.5   # заставка и титр ведущей 0–10,5 с, титр «DESIGNED BY» 31–41 с (лист по секунде) — обходим: 11–31 + 41–56,5
 
 
 def sc03(t):
     t0 = CONTENT_AT[1]
-    fr = V("tureen_meissonnier.mp4", 11.0, TU_BOX[2:], CROP_TU, src_end=47.0).at(t - t0)
+    e = t - t0
+    if e < 20.0:
+        fr = V("tureen_meissonnier.mp4", 11.0, TU_BOX[2:], CROP_TU, src_end=31.0).at(e)
+    else:
+        fr = V("tureen_meissonnier.mp4", 41.0, TU_BOX[2:], CROP_TU, src_end=56.5).at(e - 20.0)
     right = [S.panel(RP, entry(t, t0, 0.5), title="Лондон"),
              S.map_panel((1150, 505, 666, 270), t - t0, "London", -0.1278, 51.5074, 6.0, point=(-0.1278, 51.5074), label="Лондон")]
     chips = S.chips_by_cues(CH, [("Возраст", "изготовлена почти 300 лет назад"), ("Торги", "всего 15 минут, рекорд для серебра")],
@@ -451,16 +455,22 @@ ev(S3, "swoosh", -16); ev(T_RG_FAINT, "impact", -16)
 RG_BOX = (740, 130, 440, 713)
 
 
-RG_DUR = JOIN[4] - CONTENT_AT[3]   # вся сцена — один клип; источник короче, замедляем (его правило ≥0,5)
-RG_SPEED = max(0.5, 15.3 / RG_DUR)
+RG_CLEAN = 13.6                      # с 13,8 с — чёрный экран CapCut (лист по секунде)
+RG_PASS1 = (RG_CLEAN - 0.05) / 0.6    # ≈22,6 с первого прохода ×0,6; дальше повтор падения ×0,5 (O29) под «он сам у ног всего мира»
 
 
 def sc07(t):
     t0 = CONTENT_AT[3]
-    fr = V("robot_graduate_fall.mp4", 0.0, (440, 713), CROP_RG, speed=RG_SPEED, src_end=15.3).at(t - t0)
+    e = t - t0
+    if e < RG_PASS1:
+        fr = V("robot_graduate_fall.mp4", 0.0, (440, 713), CROP_RG, speed=0.6, src_end=RG_CLEAN).at(e)
+        label = "Выпускной робота"
+    else:
+        fr = V("robot_graduate_fall.mp4", 1.0, (440, 713), CROP_RG, speed=0.5, src_end=4.2).at(e - RG_PASS1)
+        label = "Повтор, замедленно"
     chips = S.chips_by_cues(CH, [("Церемония", "выпускник в академической мантии"), ("Итог", "весь мир у его ног — в буквальном смысле")],
                              t, [T_RG_LOOK, T_RG_FEET])
-    return vbox(t, t0, fr, "Выпускной робота", RG_BOX, chips=chips)
+    return vbox(t, t0, fr, label, RG_BOX, chips=chips)
 
 
 ev(T_RG_FREE, "tick", -20)
@@ -474,12 +484,12 @@ def sc08(t):
 ev(S4, "swoosh", -16); ev(T_MO_VIRAL, "click", -20)
 
 MO_BOX = strip_box(CROP_MO, top=250, srcw=640, srch=360)
-T_MO_VIDEO_END = CONTENT_AT[4] + 13.0
+T_MO_VIDEO_END = CONTENT_AT[4] + 11.5   # в фактчеке сам клип 13,5–20,6 с → 7 с ×0,6
 
 
 def sc09(t):
     t0 = CONTENT_AT[4]
-    fr = V("musk_optimus_check.mp4", 12.6, MO_BOX[2:], CROP_MO, speed=0.6, src_end=20.6).at(t - t0)
+    fr = V("musk_optimus_check.mp4", 13.6, MO_BOX[2:], CROP_MO, speed=0.6, src_end=20.6).at(t - t0)
     chips = S.chips_by_cues(CH, [("В сети спорят", "подлинное видео или ИИ-подделка"), ("Пока без ответа", "официального подтверждения от Tesla нет")],
                              t, [T_MO_LOOK, T_MO_HELPER])
     return vbox(t, t0, fr, "Вирусное видео · Optimus", MO_BOX, chips=chips)
@@ -544,7 +554,12 @@ T_GT_VIDEO_END = CONTENT_AT[6] + 36.0   # чисто до 55,0 с
 
 def sc13(t):
     t0 = CONTENT_AT[6]
-    fr = V("garbage_truck_ai_violations.mp4", 0.0, (GT_BOX[2], GT_BOX[3]), CROP_GT, src_end=36.5).at(t - t0)
+    if t < T_GT_PHOTO:
+        fr = V("garbage_truck_ai_violations.mp4", 0.0, (GT_BOX[2], GT_BOX[3]), CROP_GT, src_end=16.0).at(t - t0)        # мусоровоз на улице, затем сводка
+    elif t < T_GT_100:
+        fr = V("garbage_truck_ai_violations.mp4", 24.0, (GT_BOX[2], GT_BOX[3]), CROP_GT, src_end=55.0).at(t - T_GT_PHOTO)  # дома, крыши, трубы — «фотографируют дома»
+    else:
+        fr = V("garbage_truck_ai_violations.mp4", 17.0, (GT_BOX[2], GT_BOX[3]), CROP_GT, src_end=55.0).at(t - T_GT_100)   # таблица → чайрон «4-WORST» ложится на «четырёхбалльной шкале»
     right = [S.panel(RP, entry(t, t0, 0.5), title="Даллас"),
              S.map_panel((1150, 505, 666, 270), t - t0, "Dallas", -96.7970, 32.7767, 5.0, point=(-96.7970, 32.7767), label="Даллас")]
     chips = S.chips_by_cues(CH, [("ИИ различает", "более 100 видов нарушений"), ("Шкала", "от 1 — наименее тяжкое до 4 — самое тяжкое")],
@@ -573,12 +588,12 @@ def sc14(t):
 ev(S7, "swoosh", -16); ev(T_UG_FLY, "click", -20)
 
 UG_BOX = strip_box(CROP_UG)
-T_UG_VIDEO_END = CONTENT_AT[7] + 18.0   # CapCut-знак с 18,5 с — берём с запасом до 18,0
+T_UG_VIDEO_END = CONTENT_AT[7] + 17.5   # с 18-й с — другая сцена (зал), CapCut-знак с 18,5
 
 
 def sc15(t):
     t0 = CONTENT_AT[7]
-    fr = V("uganda_president_fly.mp4", 0.0, UG_BOX[2:], CROP_UG, src_end=18.3).at(t - t0)
+    fr = V("uganda_president_fly.mp4", 0.0, UG_BOX[2:], CROP_UG, src_end=17.8).at(t - t0)
     right = [S.panel(RP, entry(t, t0, 0.5), title="Уганда"),
              S.map_panel((1150, 505, 666, 270), t - t0, "Uganda", 32.5825, 0.3476, 10.0, point=(32.5825, 0.3476), label="Кампала")]
     chips = S.chips_by_cues(CH, [("Приказ", "ликвидировать муху электрической мухобойкой"), ("Исполнитель", "военнослужащий, по прямому приказу")],
@@ -679,7 +694,7 @@ def ca(m0, m1, nm, ss, db=-30.0, avail=None):
 
 # tortoise/мусоровоз — Viral Press/NBC, интершум естественный, уровни правятся сведением при надобности;
 # ролик Маск-фактчек с штампом FAKE несёт закадровый голос фактчекера — приглушаем:
-ca(CONTENT_AT[4], T_MO_VIDEO_END, "musk_optimus_check.mp4", 12.6, -28.0, avail=20.6 - 12.6)
+ca(CONTENT_AT[4], T_MO_VIDEO_END, "musk_optimus_check.mp4", 13.6, -28.0, avail=20.6 - 13.6)
 
 
 if __name__ == "__main__":

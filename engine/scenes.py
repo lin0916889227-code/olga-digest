@@ -483,16 +483,20 @@ def sc08(t):
 
 ev(S4, "swoosh", -16); ev(T_MO_VIRAL, "click", -20)
 
-MO_BOX = strip_box(CROP_MO, top=250, srcw=640, srch=360)
+MO_BOX = strip_box(CROP_MO, top=330, scale=2.9, srcw=640, srch=360)   # зона без штампа крошечная — 2,9× (предел), окно по центру левой половины
 T_MO_VIDEO_END = CONTENT_AT[4] + 11.5   # в фактчеке сам клип 13,5–20,6 с → 7 с ×0,6
 
 
 def sc09(t):
     t0 = CONTENT_AT[4]
-    fr = V("musk_optimus_check.mp4", 13.6, MO_BOX[2:], CROP_MO, speed=0.6, src_end=20.6).at(t - t0)
+    fr = V("musk_optimus_check.mp4", 13.6, MO_BOX[2:], CROP_MO, speed=0.6, src_end=20.8).at(t - t0)
+    right = [S.panel(S.RPANEL, entry(t, t0, 0.5), title="Что в кадре"),
+             rows_by_cues((1160, 505, 650, 230),
+                          [("Трап частного самолёта", "Илон Маск и робот с двумя чемоданами"), ("Откуда", "соцсети, ролик разошёлся за часы")],
+                          t, [t0 + 0.3, T_MO_MUSK], px=20, label_px=15)]
     chips = S.chips_by_cues(CH, [("В сети спорят", "подлинное видео или ИИ-подделка"), ("Пока без ответа", "официального подтверждения от Tesla нет")],
                              t, [T_MO_LOOK, T_MO_HELPER])
-    return vbox(t, t0, fr, "Вирусное видео · Optimus", MO_BOX, chips=chips)
+    return vbox(t, t0, fr, "Вирусное видео · Optimus", MO_BOX, right=right, chips=chips)
 
 
 def sc09b(t):

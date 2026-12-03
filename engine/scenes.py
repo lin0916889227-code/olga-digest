@@ -50,21 +50,29 @@ _TICKER = {
     7: "Уганда: муха помешала речи президента — солдату приказали её прихлопнуть",
     8: "Черепаха утащила со двора хозяйственную стремянку, несмотря на её размеры",
 }
-ORDER = [1, 2, 3, 4, 5, 6, 7, 8]   # сюжет 9 (ёж) вырезан — видеоисточник не найден
+ORDER = [7, 2, 4, 5, 8, 3, 1]   # ЕГО ПОРЯДОК на этот выпуск (03.12.2026, отсмотр v1): генерал → кошка → Маск → домик → черепаха → робот → супница;
+                                # мусоровозы (6) не названы → вырезаны с речью, как ёж (9)
 TICKER = [_TICKER[n] for n in ORDER]
 
 EVENTS = []          # (мастер-время, звук, дБ) — читает sborka.py
 
 END = min(C.master_dur(), 485.3)   # хвост записи ведущей: с 485,45 с чёрный экран, с 486,0 — логотип CapCut (промер яркости); речь кончается 484,67
-CUTS = [(411.90, 464.72)]   # сюжет 9 (бронзовый ёж) вырезан целиком вместе с речью — видео не нашлось;
-                            # границы по RMS 20 мс: речь кончается 411.64 → тишина до 411.96; «Ну что» с 464.76
-CUT_A, CUT_B = CUTS[0]
-SEGMENTS = []
-_prev = 0.0
-for _a, _b in CUTS:
-    SEGMENTS.append((_prev, _a))
-    _prev = _b
-SEGMENTS.append((_prev, END))
+# Отрезки мастера в порядке ролика (его команда 03.12): границы — в тишине по RMS 20 мс (не по концам слов whisper).
+# Мусоровозы (266,00–333,05) и ёж (411,90–464,72) вырезаны целиком вместе с речью.
+SEG = {
+    0: (0.0, 14.55),       # холодный старт: «…я начинаю» кончается 14,00, тишина 14,10–14,92
+    7: (333.05, 379.10),   # Уганда: тишина 332,92–333,20 / 378,82–379,44
+    2: (63.60, 122.50),    # кошка: 63,10–63,66 / 122,18–122,82
+    4: (156.45, 204.26),   # Маск: 156,20–156,76 / 204,18–204,34
+    5: (204.26, 266.00),   # Берн: 204,18–204,34 / 265,94–266,04
+    8: (379.10, 411.90),   # черепаха: 378,82–379,44 / 411,66–411,96
+    3: (122.50, 156.45),   # робот
+    1: (14.55, 63.60),     # супница
+    9: (464.72, 485.30),   # прощание: тишина 464,08–464,74, «Ну что» с 464,76
+}
+SEGMENTS = [SEG[0]] + [SEG[n] for n in ORDER] + [SEG[9]]
+OUTRO_AT = SEG[9][0]
+CUTS = [(266.00, 333.05), (411.90, 464.72)]   # для разрывов субтитров
 
 
 def IN(m):
@@ -190,8 +198,9 @@ OUTRO = q("outro", "на сегодня все хотя я уверена", 464.
 BYE = q("bye", "ставьте лайк этому выпуску", OUTRO)
 
 # стыки записи (JOIN[n] — перед сюжетом n)
-JOIN = {1: 13.83, 2: 62.63, 3: 121.93, 4: 155.53, 5: 204.03, 6: 265.43, 7: 332.33, 8: 378.43}
-S.OLGA_HOLD = [(411.13, CUT_A, 411.08), (CUT_B, 465.30), (466.53, 467.50), (468.43, 469.00), (476.53, 477.10), (477.76, 478.30)]
+JOIN = {n: SEG[n][0] for n in ORDER}   # отбивка каждого сюжета — на начале его отрезка
+S.OLGA_HOLD = [(13.83, 15.53), (62.63, 64.40), (121.93, 123.70), (155.53, 157.30), (204.03, 204.73), (265.43, 267.20), (332.33, 334.10),
+               (378.43, 380.20), (411.13, 411.90, 411.08), (464.72, 465.30), (466.53, 467.50), (468.43, 469.00), (476.53, 477.10), (477.76, 478.30)]
 S.CAP_BREAKS = list(CUTS)
 
 # ────────────────────────────────────────────── кроп внутри контейнеров (доли кадра)
@@ -204,7 +213,7 @@ CROP_UG = (0.039, 0.389, 0.997, 0.612)  # uganda_president_fly.mp4: полоса
 CROP_TR = (0.0, 0.373, 1.0, 0.629)      # tortoise_ladder.mp4: полоса 384×217 (камера двора, таймстамп оставлен)
 CROP_GT = (0.0, 0.369, 1.0, 0.584)      # garbage_truck_ai_violations.mp4: полоса 0.369–0.631, светлая плашка NBC по низу (y 0.587–0.627, промер) срезана
 CROP_RG = (0.0, 0.104, 1.0, 0.897)      # robot_graduate_fall.mp4: вертикальная картинка 384×673 с полями сверху/снизу
-CROP_MO = (0.307, 0.30, 0.60, 0.545)    # musk_optimus_check.mp4 (640×360, запись телефона в фактчеке): только зона без штампа FAKE и подписей, ~196×108
+CROP_MO = (0.307, 0.27, 0.613, 0.76)   # фигуры в полный рост (его слово 03.12: «безобразно отрезана»); штамп FAKE (y<0.27) срезан, подписи поверх ног — остаются    # musk_optimus_check.mp4 (640×360, запись телефона в фактчеке): только зона без штампа FAKE и подписей, ~196×108
 SRC_W, SRC_H = 384, 848
 
 
@@ -217,6 +226,7 @@ def strip_box(crop, x=84, top=160, scale=2.6, srcw=SRC_W, srch=SRC_H, maxw=1000)
 
 
 OLGA_R = (1276, 100, 560, 315)
+MAPBOX_T = (1150, 495, 666, 285)   # карта под заголовком панели RPANEL — масштаб страны (его замечание 4)
 RP = (1150, 505, 666, 270)
 CH = (84, 700, 1000, 60)
 
@@ -349,7 +359,7 @@ def sc01(t):
         layers.append(S.alpha(S.kicker_line(kk, "Сегодня в выпуске", x=84, y=150), 1 - k_out))
         layers.append(S.alpha(line(kk, "Истории, в которые трудно поверить", 84, 230, 54, C.WHITE, "head"), 1 - k_out))
     ww, wh, y = 540, 304, 330
-    teasers = [(0.3, "tureen_meissonnier.mp4", 20.0, CROP_TU, "Лондон · супница за 16 млн $"),
+    teasers = [(0.3, "uganda_president_fly.mp4", 9.0, CROP_UG, "Уганда · муха и президент"),
                (0.8, "bern_firehouse_relocation.mp4", 30.0, None, "Швейцария · дом на рельсах"),
                (1.3, "tortoise_ladder.mp4", 10.0, CROP_TR, "Черепаха и стремянка")]
     for i, (tw, nm, src, cr, lab) in enumerate(teasers):
@@ -387,8 +397,8 @@ def sc03(t):
         fr = V("tureen_meissonnier.mp4", 11.0, TU_BOX[2:], CROP_TU, src_end=31.0).at(e)
     else:
         fr = V("tureen_meissonnier.mp4", 41.0, TU_BOX[2:], CROP_TU, src_end=48.0).at(e - 20.0)
-    right = [S.panel(RP, entry(t, t0, 0.5), title="Лондон"),
-             S.map_panel((1150, 505, 666, 270), t - t0, "London", -0.1278, 51.5074, 6.0, point=(-0.1278, 51.5074), label="Лондон")]
+    right = [S.panel(S.RPANEL, entry(t, t0, 0.5), title="Лондон"),
+             S.map_panel(MAPBOX_T, t - t0, "United Kingdom", -2.5, 54.0, 14.0, point=(-0.1278, 51.5074), label="Лондон")]
     chips = S.chips_by_cues(CH, [("Возраст", "изготовлена почти 300 лет назад"), ("Торги", "всего 15 минут, рекорд для серебра")],
                              t, [T_TU_300, T_TU_MINUTES])
     return vbox(t, t0, fr, "Лондон · аукцион серебра", TU_BOX, right=right, chips=chips)
@@ -424,9 +434,9 @@ T_CAT_VIDEO_END = CONTENT_AT[2] + 27.0   # чисто до 35,7 с, берём 2
 def sc05(t):
     t0 = CONTENT_AT[2]
     fr = V("cat_amazon_return.mp4", 0.0, CAT_BOX[2:], CROP_CAT, src_end=27.0).at(t - t0)
-    right = [S.panel(RP, entry(t, t0, 0.5), title="Путь кота"),
-             S.route_icon((1150, 505, 666, 270), t - t0, -100.3, 42.9, 9.0, (-100.3, 44.3), (-99.9, 41.5),
-                           kind="ship", t0=1.0, dur=14.0, bulge=0.1, keep=True)]
+    right = [S.panel(S.RPANEL, entry(t, t0, 0.5), title="Путь кота"),
+             S.map_panel(MAPBOX_T, t - t0, "United States of America", -98.0, 43.0, 30.0, point=(-99.9, 41.5), label="Небраска"),
+             S.route_icon(MAPBOX_T, t - t0, -98.0, 43.0, 30.0, (-100.3, 44.3), (-99.9, 41.5), kind="ship", t0=1.0, dur=14.0, bulge=0.1, keep=True)]
     chips = S.chips_by_cues(CH, [("Путь", "почти 1000 километров в закрытой коробке"), ("Хозяйка", "24 часа не замечала пропажи")],
                              t, [T_CAT_1000KM, T_CAT_24H])
     return vbox(t, t0, fr, "США · путешествие кота", CAT_BOX, right=right, chips=chips)
@@ -483,30 +493,46 @@ def sc08(t):
 
 ev(S4, "swoosh", -16); ev(T_MO_VIRAL, "click", -20)
 
-MO_BOX = strip_box(CROP_MO, top=330, scale=2.9, srcw=640, srch=360)   # зона без штампа крошечная — 2,9× (предел), окно по центру левой половины
-T_MO_VIDEO_END = CONTENT_AT[4] + 11.5   # в фактчеке сам клип 13,5–20,6 с → 7 с ×0,6
+MO_BOX = strip_box(CROP_MO, top=176, scale=2.9, srcw=640, srch=360)   # 568×510, фигуры целиком
+MO_SRC0, MO_SRC1 = 13.6, 20.8                     # сам клип внутри фактчека
+T_MO_VIDEO_AT = T_MO_MUSK                         # его замечание 3: ролик — ровно когда она описывает «из самолёта выходит Илон Маск»
+T_MO_PASS1 = T_MO_VIDEO_AT + (MO_SRC1 - MO_SRC0 - 0.05) / 0.6   # ≈186: первый проход ×0,6
+T_MO_VIDEO_END = T_MO_PASS1 + (19.5 - MO_SRC0) / 0.5            # ≈198: повтор ×0,5 накрывает «вы только посмотрите» и «от такого помощника»
+
+
+def sc09a(t):
+    """от отбивки до её описания — ведущая в полном кадре с панелью «Что в кадре»"""
+    t0 = CONTENT_AT[4]
+    k = entry(t, t0, 0.5)
+    layers = [S.panel((1276, 110, 560, 260), k, title="Что в кадре"),
+              rows_by_cues((1306, 180, 500, 180),
+                           [("Где", "трап частного самолёта"), ("Кто", "Илон Маск и робот с двумя чемоданами")],
+                           t, [t0 + 0.3, T_MO_VIRAL], px=20, label_px=15)]
+    return flash_in(olga_frame(t, *layers), t, t0)
 
 
 def sc09(t):
-    t0 = CONTENT_AT[4]
-    fr = V("musk_optimus_check.mp4", 13.6, MO_BOX[2:], CROP_MO, speed=0.6, src_end=20.8).at(t - t0)
-    right = [S.panel(S.RPANEL, entry(t, t0, 0.5), title="Что в кадре"),
-             rows_by_cues((1160, 505, 650, 230),
-                          [("Трап частного самолёта", "Илон Маск и робот с двумя чемоданами"), ("Откуда", "соцсети, ролик разошёлся за часы")],
-                          t, [t0 + 0.3, T_MO_MUSK], px=20, label_px=15)]
+    t0 = T_MO_VIDEO_AT
+    e = t - t0
+    if t < T_MO_PASS1:
+        fr = V("musk_optimus_check.mp4", MO_SRC0, MO_BOX[2:], CROP_MO, speed=0.6, src_end=MO_SRC1).at(e)
+        label = "Вирусное видео · Optimus"
+    else:
+        fr = V("musk_optimus_check.mp4", MO_SRC0, MO_BOX[2:], CROP_MO, speed=0.5, src_end=19.5).at(t - T_MO_PASS1)
+        label = "Повтор, замедленно"
     chips = S.chips_by_cues(CH, [("В сети спорят", "подлинное видео или ИИ-подделка"), ("Пока без ответа", "официального подтверждения от Tesla нет")],
                              t, [T_MO_LOOK, T_MO_HELPER])
-    return vbox(t, t0, fr, "Вирусное видео · Optimus", MO_BOX, right=right, chips=chips)
+    return vbox(t, t0, fr, label, MO_BOX, chips=chips)
 
 
 def sc09b(t):
-    """клип короткий (вирусный ролик ~8с), дальше — её рассуждение про домашние дела робота панелью"""
+    """хвост сюжета — её мечты о помощнике, панелью"""
     t0 = T_MO_VIDEO_END
     k = entry(t, t0, 0.5)
     layers = [S.panel((1276, 110, 560, 260), k, title="Мечты о помощнике"),
               rows_by_cues((1306, 180, 500, 180),
                            [("Хотелось бы", "чтобы разобрал чемоданы и приготовил ужин"), ("Реальность", "по темпам технологий — уже скоро")],
-                           t, [t0 + 0.3, T_MO_SOON], px=20, label_px=15)]
+                           t, [t0 + 0.3, max(t0 + 0.9, T_MO_SOON)], px=20, label_px=15)]
     return flash_in(olga_frame(t, *layers), t, t0)
 
 
@@ -527,8 +553,8 @@ T_BN_VIDEO_END = CONTENT_AT[5] + 31.0
 def sc11(t):
     t0 = CONTENT_AT[5]
     fr = V("bern_firehouse_relocation.mp4", 0.0, (BN_BOX[2], BN_BOX[3]), None, src_end=31.8).at(t - t0)
-    right = [S.panel(RP, entry(t, t0, 0.5), title="Берн"),
-             S.map_panel((1150, 505, 666, 270), t - t0, "Bern", 7.4474, 46.9480, 4.0, point=(7.4474, 46.9480), label="Берн")]
+    right = [S.panel(S.RPANEL, entry(t, t0, 0.5), title="Берн"),
+             S.map_panel(MAPBOX_T, t - t0, "Switzerland", 8.2, 46.8, 9.0, point=(7.4474, 46.9480), label="Берн")]
     chips = S.chips_by_cues(CH, [("Построено", "1958 год, старая пожарная станция"), ("Переезд", "на 50 метров с разворотом на 90°")],
                              t, [T_BN_1958, T_BN_90DEG])
     return wide(t, t0, fr, "Берн · здание на рельсах", right=right, chips=chips, box=BN_BOX)
@@ -553,7 +579,7 @@ def sc12(t):
 ev(S6, "swoosh", -16); ev(T_GT_DALLAS, "click", -20)
 
 GT_BOX = S.LSTAGE
-T_GT_VIDEO_END = CONTENT_AT[6] + 36.0   # чисто до 55,0 с
+T_GT_VIDEO_END = CONTENT_AT.get(6, 0.0) + 36.0   # сюжет вырезан его командой 03.12; сцены сохранены на случай возврата
 
 
 def sc13(t):
@@ -592,24 +618,30 @@ def sc14(t):
 ev(S7, "swoosh", -16); ev(T_UG_FLY, "click", -20)
 
 UG_BOX = strip_box(CROP_UG)
-T_UG_VIDEO_END = CONTENT_AT[7] + 17.5   # с 18-й с — другая сцена (зал), CapCut-знак с 18,5
+T_UG_PASS1 = CONTENT_AT[7] + 17.5                 # клип целиком 0–17,8 (с 18-й — другая сцена)
+T_UG_VIDEO_END = T_UG_PASS1 + (16.5 - 8.0) / 0.5  # повтор 8–16,5 ×0,5 = 17 с → накрывает «вы только посмотрите на это» (его правило 03.12)
 
 
 def sc15(t):
     t0 = CONTENT_AT[7]
-    fr = V("uganda_president_fly.mp4", 0.0, UG_BOX[2:], CROP_UG, src_end=17.8).at(t - t0)
-    right = [S.panel(RP, entry(t, t0, 0.5), title="Уганда"),
-             S.map_panel((1150, 505, 666, 270), t - t0, "Uganda", 32.5825, 0.3476, 10.0, point=(32.5825, 0.3476), label="Кампала")]
+    if t < T_UG_PASS1:
+        fr = V("uganda_president_fly.mp4", 0.0, UG_BOX[2:], CROP_UG, src_end=17.8).at(t - t0)
+        label = "Уганда · муха и президент"
+    else:
+        fr = V("uganda_president_fly.mp4", 8.0, UG_BOX[2:], CROP_UG, speed=0.5, src_end=16.5).at(t - T_UG_PASS1)
+        label = "Повтор, замедленно"
+    right = [S.panel(S.RPANEL, entry(t, t0, 0.5), title="Уганда"),
+             S.map_panel(MAPBOX_T, t - t0, "Uganda", 32.5, 1.5, 18.0, point=(32.5825, 0.3476), label="Кампала")]
     chips = S.chips_by_cues(CH, [("Приказ", "ликвидировать муху электрической мухобойкой"), ("Исполнитель", "военнослужащий, по прямому приказу")],
                              t, [T_UG_ORDER, T_UG_SWATTER])
-    return vbox(t, t0, fr, "Уганда · муха и президент", UG_BOX, right=right, chips=chips)
+    return vbox(t, t0, fr, label, UG_BOX, right=right, chips=chips)
 
 
 def sc15b(t):
     t0 = T_UG_VIDEO_END
     k = entry(t, t0, 0.5)
     layers = [S.panel((1276, 110, 560, 220), k, title="Итог операции"),
-              rows_by_cues((1306, 180, 500, 140), [("Муха", "даже не подозревала о масштабе своей дерзости")], t, [T_UG_AWARD], px=20, label_px=15)]
+              rows_by_cues((1306, 180, 500, 140), [("Муха", "даже не подозревала о масштабе своей дерзости")], t, [t0 + 0.3], px=20, label_px=15)]
     return flash_in(olga_frame(t, *layers), t, t0)
 
 
@@ -642,7 +674,7 @@ def sc18(t):
     img = olga_frame(t)
     if k > 0:
         img = S.over(img, S.kicker_line(k, "Делитесь в комментариях своим мнением", x=84, y=860))
-    return flash_in(img, t, CUT_B)   # склейка выреза сюжета 9 — вспышка 0,14 с
+    return flash_in(img, t, OUTRO_AT)   # склейка на прощание — вспышка 0,14 с
 
 
 _B0 = [
@@ -650,12 +682,11 @@ _B0 = [
     (JOIN[1], sc02), (CONTENT_AT[1], sc03), (T_TU_VIDEO_END, sc03b),
     (JOIN[2], sc04), (CONTENT_AT[2], sc05), (T_CAT_VIDEO_END, sc05b),
     (JOIN[3], sc06), (CONTENT_AT[3], sc07),
-    (JOIN[4], sc08), (CONTENT_AT[4], sc09), (T_MO_VIDEO_END, sc09b),
+    (JOIN[4], sc08), (CONTENT_AT[4], sc09a), (T_MO_VIDEO_AT, sc09), (T_MO_VIDEO_END, sc09b),
     (JOIN[5], sc10), (CONTENT_AT[5], sc11), (T_BN_VIDEO_END, sc11b),
-    (JOIN[6], sc12), (CONTENT_AT[6], sc13), (T_GT_VIDEO_END, sc13b),
     (JOIN[7], sc14), (CONTENT_AT[7], sc15), (T_UG_VIDEO_END, sc15b),
     (JOIN[8], sc16), (CONTENT_AT[8], sc17),
-    (CUT_B, sc18),
+    (OUTRO_AT, sc18),
 ]
 
 
@@ -698,7 +729,7 @@ def ca(m0, m1, nm, ss, db=-30.0, avail=None):
 
 # tortoise/мусоровоз — Viral Press/NBC, интершум естественный, уровни правятся сведением при надобности;
 # ролик Маск-фактчек с штампом FAKE несёт закадровый голос фактчекера — приглушаем:
-ca(CONTENT_AT[4], T_MO_VIDEO_END, "musk_optimus_check.mp4", 13.6, -28.0, avail=20.6 - 13.6)
+ca(T_MO_VIDEO_AT, T_MO_PASS1, "musk_optimus_check.mp4", MO_SRC0, -28.0, avail=MO_SRC1 - MO_SRC0)
 
 
 if __name__ == "__main__":

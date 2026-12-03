@@ -72,5 +72,46 @@ def perehody(path="archiv/olga.mov"):
     print("S.OLGA_HOLD = [" + ", ".join(f"({a}, {b})" for a, b, mx in out if mx >= 20) + "]")
 
 
+# ── его правило 03.12.2026: «вы только посмотрите / послушайте / вот это» — ВСЕГДА под видео или фото, не под ведущей с панелью
+CALLS = ("посмотрите", "посмотри", "послушайте", "взгляните", "наблюдаем", "увидите", "увидеть", "полюбуйтесь", "только посмотрите")
+
+
+def posmotrite(hold=3.0):
+    import inspect, re
+    import scenes, core as C
+    ws = C.words()
+    hits = []
+    for i, w in enumerate(ws):
+        nw = re.sub(r"[^а-яё]", "", w["w"].lower())
+        if any(nw.startswith(c) for c in CALLS):
+            ctx = " ".join(x["w"].strip() for x in ws[max(0, i - 2):i + 3])
+            hits.append((w["t0"], ctx))
+    bad = 0
+    for m, ctx in hits:
+        if not scenes.IN(m):
+            print("  (вырезано)  %7.2f  %s" % (m, ctx))
+            continue
+        ok = True
+        for mm in (m, min(m + hold, scenes.END)):
+            if not scenes.IN(mm):
+                continue
+            o = scenes.OUT(mm)
+            sc = next((x for x in scenes.SCENES if x["t0"] <= o < x["t1"]), None)
+            if sc is None:
+                continue
+            fn = getattr(scenes, sc["fn"].__name__, None)
+            src = inspect.getsource(fn) if fn else ""
+            if not re.search(r"\bV\(|foto\(|\bkb\(|cover\(", src):
+                ok = False
+                bad += 1
+                print("  ГОЛЫЙ ПРИЗЫВ %7.2f (ролик %6.2f)  «%s» → сцена %s (%s) без видео/фото" % (m, scenes.OUT(m), ctx, sc["id"], sc["fn"].__name__))
+                break
+        if ok:
+            print("  ок          %7.2f  «%s»" % (m, ctx))
+    print("голых призывов:", bad)
+
+
 if __name__ == "__main__":
+    if len(sys.argv) > 1 and sys.argv[1] == "posmotrite":
+        posmotrite(); sys.exit(0)
     {"dliny": dliny, "perehody": perehody}[sys.argv[1] if len(sys.argv) > 1 else "dliny"]()

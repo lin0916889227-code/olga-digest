@@ -547,17 +547,23 @@ def sc10(t):
 ev(S5, "swoosh", -16); ev(T_BN_RAILS, "click", -20)
 
 BN_BOX = S.LSTAGE
-T_BN_VIDEO_END = CONTENT_AT[5] + 31.0
+T_BN_PASS1 = CONTENT_AT[5] + 31.0                 # вебкамера целиком 0–31,8
+T_BN_VIDEO_END = T_BN_PASS1 + (21.0 - 12.0) / 0.5  # повтор самого переезда 12–21 с ×0,5 = 18 с → накрывает «посмотрите, как это происходило» (гейт posmotrite)
 
 
 def sc11(t):
     t0 = CONTENT_AT[5]
-    fr = V("bern_firehouse_relocation.mp4", 0.0, (BN_BOX[2], BN_BOX[3]), None, src_end=31.8).at(t - t0)
+    if t < T_BN_PASS1:
+        fr = V("bern_firehouse_relocation.mp4", 0.0, (BN_BOX[2], BN_BOX[3]), None, src_end=31.8).at(t - t0)
+        label = "Берн · здание на рельсах"
+    else:
+        fr = V("bern_firehouse_relocation.mp4", 12.0, (BN_BOX[2], BN_BOX[3]), None, speed=0.5, src_end=21.0).at(t - T_BN_PASS1)
+        label = "Повтор, замедленно"
     right = [S.panel(S.RPANEL, entry(t, t0, 0.5), title="Берн"),
              S.map_panel(MAPBOX_T, t - t0, "Switzerland", 8.2, 46.8, 9.0, point=(7.4474, 46.9480), label="Берн")]
     chips = S.chips_by_cues(CH, [("Построено", "1958 год, старая пожарная станция"), ("Переезд", "на 50 метров с разворотом на 90°")],
                              t, [T_BN_1958, T_BN_90DEG])
-    return wide(t, t0, fr, "Берн · здание на рельсах", right=right, chips=chips, box=BN_BOX)
+    return wide(t, t0, fr, label, right=right, chips=chips, box=BN_BOX)
 
 
 def sc11b(t):

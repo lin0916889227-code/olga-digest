@@ -359,7 +359,7 @@ def sc01(t):
         layers.append(S.alpha(S.kicker_line(kk, "Сегодня в выпуске", x=84, y=150), 1 - k_out))
         layers.append(S.alpha(line(kk, "Истории, в которые трудно поверить", 84, 230, 54, C.WHITE, "head"), 1 - k_out))
     ww, wh, y = 540, 304, 330
-    teasers = [(0.3, "uganda_president_fly.mp4", 9.0, CROP_UG, "Уганда · муха и президент"),
+    teasers = [(0.3, "uganda_president_fly.mp4", 0.5, CROP_UG, "Уганда · муха и президент"),   # с 0,5: тизер идёт 14 с, а чистого клипа только до 17,8 (с 9-й упирался в CapCut)
                (0.8, "bern_firehouse_relocation.mp4", 30.0, None, "Швейцария · дом на рельсах"),
                (1.3, "tortoise_ladder.mp4", 10.0, CROP_TR, "Черепаха и стремянка")]
     for i, (tw, nm, src, cr, lab) in enumerate(teasers):

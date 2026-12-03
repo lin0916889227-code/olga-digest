@@ -435,8 +435,8 @@ def sc05(t):
     t0 = CONTENT_AT[2]
     fr = V("cat_amazon_return.mp4", 0.0, CAT_BOX[2:], CROP_CAT, src_end=27.0).at(t - t0)
     right = [S.panel(S.RPANEL, entry(t, t0, 0.5), title="Путь кота"),
-             S.map_panel(MAPBOX_T, t - t0, "United States of America", -98.0, 43.0, 30.0, point=(-99.9, 41.5), label="Небраска"),
-             S.route_icon(MAPBOX_T, t - t0, -98.0, 43.0, 30.0, (-100.3, 44.3), (-99.9, 41.5), kind="ship", t0=1.0, dur=14.0, bulge=0.1, keep=True)]
+             S.map_panel(MAPBOX_T, t - t0, "United States of America", -98.0, 43.0, 70.0, point=(-99.9, 41.5), label="Небраска"),   # 70° — оба побережья и Великие озёра, Америка узнаваема (его замечание 1/4)
+             S.route_icon(MAPBOX_T, t - t0, -98.0, 43.0, 70.0, (-100.3, 44.3), (-99.9, 41.5), kind="ship", t0=1.0, dur=14.0, bulge=0.1, keep=True)]
     chips = S.chips_by_cues(CH, [("Путь", "почти 1000 километров в закрытой коробке"), ("Хозяйка", "24 часа не замечала пропажи")],
                              t, [T_CAT_1000KM, T_CAT_24H])
     return vbox(t, t0, fr, "США · путешествие кота", CAT_BOX, right=right, chips=chips)

@@ -56,7 +56,9 @@ TICKER = [_TICKER[n] for n in ORDER]
 EVENTS = []          # (мастер-время, звук, дБ) — читает sborka.py
 
 END = C.master_dur()
-CUTS = [(411.5, 464.55)]   # сюжет 9 (бронзовый ёж) вырезан целиком вместе с речью — видео не нашлось
+CUTS = [(411.90, 464.72)]   # сюжет 9 (бронзовый ёж) вырезан целиком вместе с речью — видео не нашлось;
+                            # границы по RMS 20 мс: речь кончается 411.64 → тишина до 411.96; «Ну что» с 464.76
+CUT_A, CUT_B = CUTS[0]
 SEGMENTS = []
 _prev = 0.0
 for _a, _b in CUTS:
@@ -189,16 +191,30 @@ BYE = q("bye", "ставьте лайк этому выпуску", OUTRO)
 
 # стыки записи (JOIN[n] — перед сюжетом n)
 JOIN = {1: 13.83, 2: 62.63, 3: 121.93, 4: 155.53, 5: 204.03, 6: 265.43, 7: 332.33, 8: 378.43}
-S.OLGA_HOLD = [(466.53, 467.50), (468.43, 469.00), (476.53, 477.10), (477.76, 478.30)]
+S.OLGA_HOLD = [(411.13, CUT_A, 411.08), (CUT_B, 465.30), (466.53, 467.50), (468.43, 469.00), (476.53, 477.10), (477.76, 478.30)]
 S.CAP_BREAKS = list(CUTS)
 
 # ────────────────────────────────────────────── кроп внутри контейнеров (доли кадра)
-# cropdetect первого промера на этих клипах оказался ненадёжен (путает тёмные сцены с чёрными полями —
-# проверено глазами по кадрам, реальных широких чёрных полей нет); крою только то, что подтверждено:
-CROP_UG = (0.0417, 0.0, 0.9583, 1.0)     # uganda_president_fly.mp4: тонкие чёрные поля по бокам (x 16..384 из 384)
-CROP_RG = (0.0417, 0.0, 0.9583, 1.0)     # robot_graduate_fall.mp4: та же тонкая рамка по бокам
-CROP_GT = (0.0, 0.1038, 1.0, 0.8962)     # garbage_truck_ai_violations.mp4: crop=384:672:0:88 — горизонтальный репортаж с полями
-# cat_amazon_return.mp4, tureen_meissonnier.mp4, tortoise_ladder.mp4 — без кропа (контент на весь кадр)
+# Полосы промерены ЧИСЛОМ (max яркости строк по 5–8 кадрам каждого файла, порог 14) — у пяти из семи
+# вертикальных контейнеров 384×848 внутри широкая картинка ~384×200 в середине (пробы 03-12 это показали,
+# на контактных листах с чёрным фоном поля сливались). Окна под такие полосы — strip_box(): ≤2,6× по ширине.
+CROP_TU = (0.0, 0.371, 1.0, 0.586)      # tureen_meissonnier.mp4: полоса 0.371–0.631, низ с англ. подписями срезан
+CROP_CAT = (0.0, 0.485, 1.0, 0.723)     # cat_amazon_return.mp4: полоса 384×202
+CROP_UG = (0.039, 0.389, 0.997, 0.612)  # uganda_president_fly.mp4: полоса 368×189 (сплит-скрин)
+CROP_TR = (0.0, 0.373, 1.0, 0.629)      # tortoise_ladder.mp4: полоса 384×217 (камера двора, таймстамп оставлен)
+CROP_GT = (0.0, 0.369, 1.0, 0.598)      # garbage_truck_ai_violations.mp4: полоса 0.369–0.631, бейдж NBC в правом нижнем углу срезан
+CROP_RG = (0.0, 0.104, 1.0, 0.897)      # robot_graduate_fall.mp4: вертикальная картинка 384×673 с полями сверху/снизу
+CROP_MO = (0.307, 0.27, 0.613, 0.57)    # musk_optimus_check.mp4 (640×360, запись телефона в фактчеке): только зона без штампа FAKE и подписей, ~196×108
+SRC_W, SRC_H = 384, 848
+
+
+def strip_box(crop, x=84, top=160, scale=2.6, srcw=SRC_W, srch=SRC_H, maxw=1000):
+    """окно под полосу внутри контейнера: ширина ≤2,6× исходной полосы, пропорции полосы"""
+    pw, ph = (crop[2] - crop[0]) * srcw, (crop[3] - crop[1]) * srch
+    w = int(min(maxw, round(pw * scale)))
+    h = int(round(w * ph / pw))
+    return (x, top, w, h)
+
 
 OLGA_R = (1276, 100, 560, 315)
 RP = (1150, 505, 666, 270)
@@ -333,9 +349,9 @@ def sc01(t):
         layers.append(S.alpha(S.kicker_line(kk, "Сегодня в выпуске", x=84, y=150), 1 - k_out))
         layers.append(S.alpha(line(kk, "Истории, в которые трудно поверить", 84, 230, 54, C.WHITE, "head"), 1 - k_out))
     ww, wh, y = 540, 304, 330
-    teasers = [(0.3, "tureen_meissonnier.mp4", 20.0, None, "Лондон · супница за 16 млн $"),
+    teasers = [(0.3, "tureen_meissonnier.mp4", 20.0, CROP_TU, "Лондон · супница за 16 млн $"),
                (0.8, "bern_firehouse_relocation.mp4", 30.0, None, "Швейцария · дом на рельсах"),
-               (1.3, "tortoise_ladder.mp4", 10.0, None, "США · черепаха и стремянка")]
+               (1.3, "tortoise_ladder.mp4", 10.0, CROP_TR, "Черепаха и стремянка")]
     for i, (tw, nm, src, cr, lab) in enumerate(teasers):
         k = seg(t, tw, tw + 0.5)
         if k <= 0:
@@ -360,13 +376,13 @@ def sc02(t):
 
 ev(S1, "swoosh", -16); ev(T_TU_SUM, "click", -20)
 
-TU_BOX = (740, 130, 440, 713)
-T_TU_VIDEO_END = CONTENT_AT[1] + 36.0   # пропускаем титульную заставку (0-5с), берём 5.5-41.5с клипа (чисто до 56,7 с)
+TU_BOX = strip_box(CROP_TU)
+T_TU_VIDEO_END = CONTENT_AT[1] + 36.0   # титульная заставка и титр ведущей — 0–10,5 с; берём 11–47 с (чисто до 56,7 с)
 
 
 def sc03(t):
     t0 = CONTENT_AT[1]
-    fr = V("tureen_meissonnier.mp4", 5.5, (440, 713), None, src_end=41.5).at(t - t0)
+    fr = V("tureen_meissonnier.mp4", 11.0, TU_BOX[2:], CROP_TU, src_end=47.0).at(t - t0)
     right = [S.panel(RP, entry(t, t0, 0.5), title="Лондон"),
              S.map_panel((1150, 505, 666, 270), t - t0, "London", -0.1278, 51.5074, 6.0, point=(-0.1278, 51.5074), label="Лондон")]
     chips = S.chips_by_cues(CH, [("Возраст", "изготовлена почти 300 лет назад"), ("Торги", "всего 15 минут, рекорд для серебра")],
@@ -397,13 +413,13 @@ def sc04(t):
 
 ev(S2, "swoosh", -16); ev(T_CAT_RETURN, "click", -20)
 
-CAT_BOX = (740, 130, 440, 713)
+CAT_BOX = strip_box(CROP_CAT)
 T_CAT_VIDEO_END = CONTENT_AT[2] + 27.0   # чисто до 35,7 с, берём 27 с
 
 
 def sc05(t):
     t0 = CONTENT_AT[2]
-    fr = V("cat_amazon_return.mp4", 0.0, (440, 713), None, src_end=27.0).at(t - t0)
+    fr = V("cat_amazon_return.mp4", 0.0, CAT_BOX[2:], CROP_CAT, src_end=27.0).at(t - t0)
     right = [S.panel(RP, entry(t, t0, 0.5), title="Путь кота"),
              S.route_icon((1150, 505, 666, 270), t - t0, -100.3, 42.9, 9.0, (-100.3, 44.3), (-99.9, 41.5),
                            kind="ship", t0=1.0, dur=14.0, bulge=0.1, keep=True)]
@@ -457,13 +473,13 @@ def sc08(t):
 
 ev(S4, "swoosh", -16); ev(T_MO_VIRAL, "click", -20)
 
-MO_BOX = (740, 130, 440, 713)
+MO_BOX = strip_box(CROP_MO, top=250, srcw=640, srch=360)
 T_MO_VIDEO_END = CONTENT_AT[4] + 13.0
 
 
 def sc09(t):
     t0 = CONTENT_AT[4]
-    fr = V("musk_optimus_check.mp4", 12.6, (440, 713), None, speed=0.6, src_end=20.6).at(t - t0)
+    fr = V("musk_optimus_check.mp4", 12.6, MO_BOX[2:], CROP_MO, speed=0.6, src_end=20.6).at(t - t0)
     chips = S.chips_by_cues(CH, [("В сети спорят", "подлинное видео или ИИ-подделка"), ("Пока без ответа", "официального подтверждения от Tesla нет")],
                              t, [T_MO_LOOK, T_MO_HELPER])
     return vbox(t, t0, fr, "Вирусное видео · Optimus", MO_BOX, chips=chips)
@@ -556,13 +572,13 @@ def sc14(t):
 
 ev(S7, "swoosh", -16); ev(T_UG_FLY, "click", -20)
 
-UG_BOX = (740, 130, 440, 713)
+UG_BOX = strip_box(CROP_UG)
 T_UG_VIDEO_END = CONTENT_AT[7] + 18.0   # CapCut-знак с 18,5 с — берём с запасом до 18,0
 
 
 def sc15(t):
     t0 = CONTENT_AT[7]
-    fr = V("uganda_president_fly.mp4", 0.0, (440, 713), CROP_UG, src_end=18.3).at(t - t0)
+    fr = V("uganda_president_fly.mp4", 0.0, UG_BOX[2:], CROP_UG, src_end=18.3).at(t - t0)
     right = [S.panel(RP, entry(t, t0, 0.5), title="Уганда"),
              S.map_panel((1150, 505, 666, 270), t - t0, "Uganda", 32.5825, 0.3476, 10.0, point=(32.5825, 0.3476), label="Кампала")]
     chips = S.chips_by_cues(CH, [("Приказ", "ликвидировать муху электрической мухобойкой"), ("Исполнитель", "военнослужащий, по прямому приказу")],
@@ -588,12 +604,12 @@ def sc16(t):
 
 ev(S8, "swoosh", -16); ev(T_TR_LADDER, "click", -20)
 
-TR_BOX = (740, 130, 440, 713)
+TR_BOX = strip_box(CROP_TR)
 
 
 def sc17(t):
     t0 = CONTENT_AT[8]
-    fr = V("tortoise_ladder.mp4", 0.0, (440, 713), None, src_end=33.9).at(t - t0)
+    fr = V("tortoise_ladder.mp4", 5.0, TR_BOX[2:], CROP_TR, src_end=33.9).at(t - t0)   # 0–4 с — кнопки плеера поверх записи
     chips = S.chips_by_cues(CH, [("Камера", "зафиксировала похищение во дворе"), ("Цель", "хозяйственная стремянка в рост человека")],
                              t, [T_TR_LOOK, T_TR_LADDER])
     return vbox(t, t0, fr, "Черепаха-похитительница", TR_BOX, chips=chips)
@@ -607,7 +623,7 @@ def sc18(t):
     img = olga_frame(t)
     if k > 0:
         img = S.over(img, S.kicker_line(k, "Делитесь в комментариях своим мнением", x=84, y=860))
-    return img
+    return flash_in(img, t, CUT_B)   # склейка выреза сюжета 9 — вспышка 0,14 с
 
 
 _B0 = [
@@ -620,7 +636,7 @@ _B0 = [
     (JOIN[6], sc12), (CONTENT_AT[6], sc13), (T_GT_VIDEO_END, sc13b),
     (JOIN[7], sc14), (CONTENT_AT[7], sc15), (T_UG_VIDEO_END, sc15b),
     (JOIN[8], sc16), (CONTENT_AT[8], sc17),
-    (OUTRO, sc18),
+    (CUT_B, sc18),
 ]
 
 

@@ -377,7 +377,7 @@ def sc02(t):
 ev(S1, "swoosh", -16); ev(T_TU_SUM, "click", -20)
 
 TU_BOX = strip_box(CROP_TU)
-T_TU_VIDEO_END = CONTENT_AT[1] + 35.5   # заставка и титр ведущей 0–10,5 с, титр «DESIGNED BY» 31–41 с (лист по секунде) — обходим: 11–31 + 41–56,5
+T_TU_VIDEO_END = CONTENT_AT[1] + 27.0   # чистые отрезки по листу: 11–31 и 41–48; 0–10,5 заставка, 31–41 титр «DESIGNED BY», с 48 портрет с титром «COMMISSIONED BY»
 
 
 def sc03(t):
@@ -386,7 +386,7 @@ def sc03(t):
     if e < 20.0:
         fr = V("tureen_meissonnier.mp4", 11.0, TU_BOX[2:], CROP_TU, src_end=31.0).at(e)
     else:
-        fr = V("tureen_meissonnier.mp4", 41.0, TU_BOX[2:], CROP_TU, src_end=56.5).at(e - 20.0)
+        fr = V("tureen_meissonnier.mp4", 41.0, TU_BOX[2:], CROP_TU, src_end=48.0).at(e - 20.0)
     right = [S.panel(RP, entry(t, t0, 0.5), title="Лондон"),
              S.map_panel((1150, 505, 666, 270), t - t0, "London", -0.1278, 51.5074, 6.0, point=(-0.1278, 51.5074), label="Лондон")]
     chips = S.chips_by_cues(CH, [("Возраст", "изготовлена почти 300 лет назад"), ("Торги", "всего 15 минут, рекорд для серебра")],
@@ -402,7 +402,7 @@ def sc03b(t):
               rows_by_cues((1306, 180, 500, 220),
                            [("Вес", "почти 20 килограммов"), ("На крышке", "утка, краб, рыба, устрица, улитка"),
                             ("Рекорд", "самое дорогое серебряное изделие на аукционе")],
-                           t, [t0 + 0.3, T_TU_WEIGHT, T_TU_RECORD], px=20, label_px=15)]
+                           t, [t0 + 0.3, t0 + 0.9, max(t0 + 1.5, T_TU_RECORD)], px=20, label_px=15)]
     return flash_in(olga_frame(t, *layers, lt=("Хотите подключить сигнализацию?", "суп безопаснее есть из обычной тарелки"),
                                 lt_k=seg(t, T_TU_ALARM, T_TU_ALARM + 3.0)), t, t0)
 

@@ -454,7 +454,7 @@ def sc07(t):
     t0 = CONTENT_AT[2]
     fr = V("magpie_pet.mp4", 2.5, MAG_BOX[2:], CROP_MAG, src_end=MAGPIE_END).at(t - t0)
     right = [S.panel(RP, entry(t, t0, 0.5), title="Баньгит в деле"),
-             S.map_panel(MAPBOX_T, t - t0, "United Kingdom", -3.5, 52.3, 3.5, point=(-3.5, 52.3), label="Уэльс")]
+             S.map_panel(MAPBOX_T, t - t0, "United Kingdom", -2.5, 54.0, 14.0, point=(-3.5, 52.3), label="Уэльс")]
     chips = S.chips_by_cues(CH, [("Повадки", "заходит в магазины, гоняет животных"), ("Ловят", "только на блестящие монеты")],
                              t, [T2_SHOPS, T2_COINS])
     return vbox(t, t0, fr, "Уэльс · пернатый авторитет", MAG_BOX, right=right, chips=chips)
@@ -506,7 +506,7 @@ def sc11(t):
     t0 = CONTENT_AT[5]
     fr = V("santa_monica_pier.mp4", 5.5, SM_BOX[2:], CROP_SM, src_end=62.3).at(t - t0)
     right = [S.panel(RP, entry(t, t0, 0.5), title="Зимняя деревня"),
-             S.map_panel(MAPBOX_T, t - t0, "United States of America", -118.497, 34.01, 2.0, point=(-118.497, 34.01), label="Санта-Моника")]
+             S.map_panel(MAPBOX_T, t - t0, "United States of America", -98.0, 40.0, 70.0, point=(-118.497, 34.01), label="Санта-Моника")]
     chips = S.chips_by_cues(CH, [("Жалобы", "лёд ненастоящий, часть вывесок — от нейросети"), ("Атмосфера", "ярко, красочно, празднично")],
                              t, [T5_AI, T5_SWISS])
     return vbox(t, t0, fr, "Калифорния · спорный праздник", SM_BOX, right=right, chips=chips)
@@ -539,8 +539,8 @@ def sc13(t):
     else:
         fr = V("tiny_car_record.mp4", 80.0, TC_BOX[2:], CROP_TC, src_end=92.5).at(12.4)
     right = [S.panel(RP, entry(t, t0, 0.5), title="Марафон на игрушках"),
-             S.map_panel(MAPBOX_T, t - t0, "United States of America", -73.5, 41.3, 12.0, point=(-71.06, 42.36), label="Бостон"),
-             S.route_icon(MAPBOX_T, t - t0, -73.5, 41.3, 12.0, (-75.16, 39.95), (-71.06, 42.36), kind="truck", t0=1.0, dur=14.0, bulge=0.1, keep=True)]
+             S.map_panel(MAPBOX_T, t - t0, "United States of America", -98.0, 40.0, 70.0, point=(-71.06, 42.36), label="Бостон"),
+             S.route_icon(MAPBOX_T, t - t0, -98.0, 40.0, 70.0, (-75.16, 39.95), (-71.06, 42.36), kind="truck", t0=1.0, dur=14.0, bulge=0.12, keep=True)]
     chips = S.chips_by_cues(CH, [("Путь", "почти 800 км, около 50 дней в дороге"), ("Собрали", "20 тысяч долларов на благотворительность")],
                              t, [T6_50DAYS, T6_20K])
     return vbox(t, t0, fr, "США · Филадельфия — Бостон", TC_BOX, right=right, chips=chips)
@@ -560,7 +560,7 @@ def sc15(t):
     t0 = CONTENT_AT[7]
     fr = V("grouse_attack.mp4", 8.0, WIDE_BOX[2:], None, src_end=50.4).at(t - t0)
     right = [S.panel(RP, entry(t, t0, 0.5), title="Защитница болот"),
-             S.map_panel(MAPBOX_T, t - t0, "United Kingdom", -1.9, 54.2, 3.0, point=(-1.9, 54.2), label="Йоркшир")]
+             S.map_panel(MAPBOX_T, t - t0, "United Kingdom", -2.5, 54.0, 14.0, point=(-1.9, 54.2), label="Йоркшир")]
     chips = S.chips_by_cues(CH_W, [("Территория", "вересковый луг национального парка"), ("Атакует", "и велосипедистов, и телефоны туристов")],
                              t, [T7_PARK, T7_PHONE])
     return vbox(t, t0, fr, "Йоркшир · куропатка на тропе", WIDE_BOX, right=right, chips=chips)
@@ -583,7 +583,7 @@ def sc17(t):
     t0 = CONTENT_AT[8]
     fr = V("night_highway.mp4", 0.0, NH_BOX[2:], CROP_NH, src_end=25.7).at(t - t0)
     right = [S.panel(RP, entry(t, t0, 0.5), title="Ночной манёвр"),
-             S.map_panel(MAPBOX_T, t - t0, "United Kingdom", -1.53, 52.29, 2.0, point=(-1.53, 52.29), label="Лемингтон")]
+             S.map_panel(MAPBOX_T, t - t0, "United Kingdom", -2.5, 54.0, 14.0, point=(-1.53, 52.29), label="Лемингтон")]
     chips = S.chips_by_cues(CH, [("Как в кино", "сцена напомнила «Ограбление по-итальянски» (1969)"), ("Причина", "навигатор повёл до последнего метра")],
                              t, [T8_FILM, T8_NAV])
     return vbox(t, t0, fr, "Лемингтон · ночная набережная", NH_BOX, right=right, chips=chips)

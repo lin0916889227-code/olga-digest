@@ -175,8 +175,33 @@ RP = (1150, 505, 666, 270)
 MAPBOX_T = (1150, 495, 666, 285)
 CH = (84, 700, 1000, 60)
 
-PORT_BOX = (740, 130, 440, 713)    # портретные вставки 384×848, без полос — во весь кадр без кропа
-WIDE_BOX = (560, 260, 880, 495)    # ландшафтные вставки (паркинг, куропатка)
+# ── кропы (доли кадра), полосы промерены ЧИСЛОМ (max яркости строк/столбцов по 8 кадрам, порог 14) + листы ×2 по секунде
+CROP_ROBOT = (0.0, 0.20, 1.0, 0.846)     # china_robot_army: картинка 0.156–0.846, бейдж CGTN у верхней кромки → срез до 0.20; англ. титр 0–5,5 с → src 5.5
+CROP_MAG = (0.344, 0.396, 0.667, 0.629)  # magpie_pet: полоса 124×217 в центре (BBC), сверху знак BBC и имена авторов → ещё 9 % полосы; 0–2 с титр → src 2.5
+CROP_IND = (0.012, 0.205, 0.988, 0.795)  # india_toy_gift: полосы сверху/снизу + красные кромки по бокам; 0–4 с размыто → src 4.5
+CROP_SM = (0.0, 0.381, 1.0, 0.620)       # santa_monica_pier: полоса 384×203; «Santa Monica Pier»/SM©U 0–5 с → src 5.5
+CROP_TC = (0.0, 0.375, 1.0, 0.627)       # tiny_car_record: полоса 384×214; стикеры 0–4, карта 16–19, реклама игры 42–51, титры 73–79 — обходим отрезками
+CROP_NH = (0.0, 0.401, 1.0, 0.626)       # night_highway: полоса 384×208 (BBC), знак BBC сверху слева → ещё 8 %
+CROP_PARK = (0.0, 0.21, 1.0, 1.0)        # ai_self_parking_car 836×720: белая плашка-титр сверху 0–6 с; бейдж ANHUI 7–11 с — обходим отрезком 11–15,2
+SRC_W, SRC_H = 384, 848
+
+
+def strip_box(crop, x=84, top=160, scale=2.6, srcw=SRC_W, srch=SRC_H, maxw=1000):
+    """окно под полосу внутри контейнера: ширина ≤2,6× исходной полосы, пропорции полосы"""
+    pw, ph = (crop[2] - crop[0]) * srcw, (crop[3] - crop[1]) * srch
+    w = int(min(maxw, round(pw * scale)))
+    h = int(round(w * ph / pw))
+    return (x, top, w, h)
+
+
+ROBOT_BOX = (700, 130, 500, 713)   # портрет 384×548 → ×1,3
+IND_BOX = (690, 130, 535, 713)     # портрет 375×500 → ×1,43
+MAG_BOX = strip_box(CROP_MAG, x=740, top=140)   # 322×514 — узкий пилон, ×2,6 (предел)
+SM_BOX = strip_box(CROP_SM)                      # 998×528
+TC_BOX = strip_box(CROP_TC, top=140)             # 998×556
+NH_BOX = strip_box(CROP_NH)                      # 998×~497
+WIDE_BOX = (84, 140, 1000, 580)    # ландшафтные (паркинг 836×569 после кропа, куропатка 640×360) — слева, чтобы не лезть под панель/карту
+CH_W = (84, 760, 1000, 60)         # чипы под широким окном
 
 _ST = {
     1: (S1, "Робот-солдат и стаи роботов-волков", "Китай"),
@@ -298,14 +323,15 @@ def sc01(t):
         layers.append(S.alpha(S.kicker_line(kk, "Сегодня в выпуске", x=84, y=150), 1 - k_out))
         layers.append(S.alpha(line(kk, "От роботов-солдат до хулиганки-сороки", 84, 230, 54, C.WHITE, "head"), 1 - k_out))
     ww, wh, y = 540, 304, 330
-    teasers = [(0.3, "ai_self_parking_car.mp4", 1.0, None, "Китай · самопаркующийся авто"),
-               (0.8, "china_robot_army.mp4", 2.0, None, "Китай · роботы-солдаты"),
-               (1.3, "magpie_pet.mp4", 5.0, None, "Уэльс · сорока-бандитка")]
-    for i, (tw, nm, src, cr, lab) in enumerate(teasers):
+    # тизер бежит ~11 с: паркинг 0–6,5 ×0,6 без плашки; роботы с 6 с (после англ. титра); куропатка с 12-й с (сорока — полоса 124 px, в окно не годится)
+    teasers = [(0.3, "ai_self_parking_car.mp4", 0.0, CROP_PARK, 0.6, "Китай · самопаркующийся авто"),
+               (0.8, "china_robot_army.mp4", 6.0, CROP_ROBOT, 1.0, "Китай · роботы-солдаты"),
+               (1.3, "grouse_attack.mp4", 12.0, None, 1.0, "Йоркшир · куропатка на тропе")]
+    for i, (tw, nm, src, cr, sp, lab) in enumerate(teasers):
         k = seg(t, tw, tw + 0.5)
         if k <= 0:
             continue
-        fr = V(nm, src, (ww, wh), cr).at(max(0.0, t - tw))
+        fr = V(nm, src, (ww, wh), cr, speed=sp).at(max(0.0, t - tw))
         layers.append(S.framed(fr, (84 + i * 576, y, ww, wh), k, r=12, label=lab, live=True, slide=(0, 50)))
     layers.append(S.olga_window(t, seg(t, 0.0, 0.5), box=(1516, 720, 320, 180)))
     img = S.over(img, *[l for l in layers if l is not None])
@@ -326,19 +352,32 @@ def sc02(t):
 ev(S4, "swoosh", -16); ev(T4_868, "click", -20)
 
 
-T4_SPEED = 0.65   # клип 15,2 с короче окна 47,4 с — замедляем и добиваем панелью (T4_VIDEO_END)
-T4_VIDEO_END = CONTENT_AT[4] + 15.2 / T4_SPEED
+# клип 15,2 с на окно 47,4 с: три прохода — 0–6,5 без плашки (×0,65) → 11–15,2 чистый хвост (×0,6) → повтор 1–6,5 ×0,5 (O29);
+# бейдж ANHUI (7–11 с) не показываем вовсе
+PARK_A1, PARK_B0, PARK_B1 = 6.5, 11.0, 15.2
+T4_P1 = CONTENT_AT[4] + PARK_A1 / 0.65
+T4_P2 = T4_P1 + (PARK_B1 - PARK_B0) / 0.6
+T4_VIDEO_END = T4_P2 + (PARK_A1 - 1.0) / 0.5
 
 
 def sc03(t):
     t0 = CONTENT_AT[4]
-    fr = V("ai_self_parking_car.mp4", 0.0, WIDE_BOX[2:], None, speed=T4_SPEED, src_end=15.2).at(t - t0)
-    right = [S.panel(RP, entry(t, t0, 0.5), title="Ночной рейс по паркингу"),
-             rows_by_cues((1180, 575, 620, 200), [("Срабатываний за ночь", "868 раз"), ("За рулём", "никого — машина сама")],
-                          t, [T4_868, T4_GUARD], px=24, label_px=16)]
-    chips = S.chips_by_cues(CH, [("Хозяин", "мирно спал дома"), ("Итог", "угомонился и припарковался сам")],
+    if t < T4_P1:
+        fr = V("ai_self_parking_car.mp4", 0.0, WIDE_BOX[2:], CROP_PARK, speed=0.65, src_end=PARK_A1).at(t - t0)
+        label = "Китай · автопаркинг без водителя (замедленно)"
+    elif t < T4_P2:
+        fr = V("ai_self_parking_car.mp4", PARK_B0, WIDE_BOX[2:], None, speed=0.6, src_end=PARK_B1).at(t - T4_P1)
+        label = "Китай · автопаркинг без водителя (замедленно)"
+    else:
+        fr = V("ai_self_parking_car.mp4", 1.0, WIDE_BOX[2:], CROP_PARK, speed=0.5, src_end=PARK_A1).at(t - T4_P2)
+        label = "Повтор, замедленно"
+    right = [S.panel((1150, 505, 666, 290), entry(t, t0, 0.5), title="Ночной рейс по паркингу"),
+             rows_by_cues((1180, 575, 620, 220), [("Где", "подземный паркинг, провинция Аньхой"), ("Срабатываний за ночь", "868 раз"),
+                                                  ("За рулём", "никого — машина сама")],
+                          t, [t0 + 0.3, T4_868, T4_GUARD], px=22, label_px=15)]
+    chips = S.chips_by_cues(CH_W, [("Хозяин", "мирно спал дома"), ("Итог", "угомонился и припарковался сам")],
                              t, [T4_NIGHT, T4_GUARD])
-    return vbox(t, t0, fr, "Китай · автопаркинг без водителя (замедленно)", WIDE_BOX, right=right, chips=chips)
+    return vbox(t, t0, fr, label, WIDE_BOX, right=right, chips=chips)
 
 
 def sc03b(t):
@@ -360,16 +399,18 @@ def sc04(t):
 ev(S1, "swoosh", -16); ev(T1_SHOW, "click", -20)
 
 
-T1_VIDEO_END = CONTENT_AT[1] + 27.1   # клип 27,1 с короче окна 34,2 с — добиваем короткой панелью
+T1_VIDEO_END = CONTENT_AT[1] + (27.1 - 5.5)   # чистый отрезок 5,5–27,1 = 21,6 с, окно 34,2 с — добиваем панелью
 
 
 def sc05(t):
     t0 = CONTENT_AT[1]
-    fr = V("china_robot_army.mp4", 0.0, PORT_BOX[2:], None, src_end=27.1).at(t - t0)
-    right = [S.panel(RP, entry(t, t0, 0.5), title="Учения CGTN")]
+    fr = V("china_robot_army.mp4", 5.5, ROBOT_BOX[2:], CROP_ROBOT, src_end=27.1).at(t - t0)
+    right = [S.panel(RP, entry(t, t0, 0.5), title="Кадры учений"),
+             rows_by_cues((1180, 575, 620, 180), [("В строю", "человекоподобный робот-солдат"), ("Рядом", "стаи роботов-волков")],
+                          t, [t0 + 0.3, max(t0 + 0.9, T1_WOLVES)], px=22, label_px=15)]
     chips = S.chips_by_cues(CH, [("В строю", "робот-солдат и стаи роботов-волков"), ("Вопрос без ответа", "кому присягают — государству или разработчику")],
                              t, [T1_WOLVES, T1_OATH])
-    return vbox(t, t0, fr, "Китай · военные учения", PORT_BOX, right=right, chips=chips)
+    return vbox(t, t0, fr, "Китай · военные учения", ROBOT_BOX, right=right, chips=chips)
 
 
 def sc05b(t):
@@ -390,17 +431,17 @@ def sc06(t):
 
 ev(S2, "swoosh", -16); ev(T2_NAME, "click", -20)
 
-MAGPIE_END = 56.3   # хвост с 56,5 — чёрный экран (промер яркости по 0,5 с)
+MAGPIE_END = 55.8   # хвост с 56,5 — чёрный экран CapCut (промер яркости по 0,5 с)
 
 
 def sc07(t):
     t0 = CONTENT_AT[2]
-    fr = V("magpie_pet.mp4", 0.0, PORT_BOX[2:], None, src_end=MAGPIE_END).at(t - t0)
+    fr = V("magpie_pet.mp4", 2.5, MAG_BOX[2:], CROP_MAG, src_end=MAGPIE_END).at(t - t0)
     right = [S.panel(RP, entry(t, t0, 0.5), title="Баньгит в деле"),
              S.map_panel(MAPBOX_T, t - t0, "United Kingdom", -3.5, 52.3, 3.5, point=(-3.5, 52.3), label="Уэльс")]
     chips = S.chips_by_cues(CH, [("Повадки", "заходит в магазины, гоняет животных"), ("Ловят", "только на блестящие монеты")],
                              t, [T2_SHOPS, T2_COINS])
-    return vbox(t, t0, fr, "Уэльс · пернатый авторитет", PORT_BOX, right=right, chips=chips)
+    return vbox(t, t0, fr, "Уэльс · пернатый авторитет", MAG_BOX, right=right, chips=chips)
 
 
 ev(T2_TRIBUTE, "tick", -20); ev(T2_AUTHORITY, "tick", -20)
@@ -414,14 +455,26 @@ def sc08(t):
 ev(S3, "swoosh", -16); ev(T3_SUV, "click", -20)
 
 
+T3_VIDEO_END = CONTENT_AT[3] + (58.5 - 4.5)   # 54 с видео, окно 58,9 — хвост панелью-развязкой
+
+
 def sc09(t):
     t0 = CONTENT_AT[3]
-    fr = V("india_toy_gift.mp4", 0.0, PORT_BOX[2:], None, src_end=58.5).at(t - t0)
+    fr = V("india_toy_gift.mp4", 4.5, IND_BOX[2:], CROP_IND, src_end=58.5).at(t - t0)
     right = [S.panel(RP, entry(t, t0, 0.5), title="Несостоявшаяся свадьба"),
              S.map_panel(MAPBOX_T, t - t0, "India", 78.9, 22.6, 22.0, point=(78.9, 22.6), label="Индия")]
     chips = S.chips_by_cues(CH, [("Продал землю", "почти 4 миллиона рублей на свадьбу"), ("Сваты просили", "внедорожник в придачу")],
                              t, [T3_LAND, T3_SUV])
-    return vbox(t, t0, fr, "Индия · отменённая свадьба", PORT_BOX, right=right, chips=chips)
+    return vbox(t, t0, fr, "Индия · отменённая свадьба", IND_BOX, right=right, chips=chips)
+
+
+def sc09b(t):
+    t0 = T3_VIDEO_END
+    k = entry(t, t0, 0.5)
+    layers = [S.panel((1276, 110, 560, 220), k, title="Развязка"),
+              rows_by_cues((1306, 180, 500, 140), [("Вручил", "игрушечный внедорожник"), ("И", "отменил свадьбу")],
+                           t, [t0 + 0.3, t0 + 0.9], px=20, label_px=15)]
+    return flash_in(olga_frame(t, *layers), t, t0)
 
 
 ev(T3_10PM, "tick", -20); ev(T3_CANCEL, "tick", -20)
@@ -437,12 +490,12 @@ ev(S5, "swoosh", -16); ev(T5_SWISS, "click", -20)
 
 def sc11(t):
     t0 = CONTENT_AT[5]
-    fr = V("santa_monica_pier.mp4", 0.0, PORT_BOX[2:], None, src_end=62.3).at(t - t0)
+    fr = V("santa_monica_pier.mp4", 5.5, SM_BOX[2:], CROP_SM, src_end=62.3).at(t - t0)
     right = [S.panel(RP, entry(t, t0, 0.5), title="Зимняя деревня"),
              S.map_panel(MAPBOX_T, t - t0, "United States of America", -118.497, 34.01, 2.0, point=(-118.497, 34.01), label="Санта-Моника")]
     chips = S.chips_by_cues(CH, [("Жалобы", "лёд ненастоящий, часть вывесок — от нейросети"), ("Атмосфера", "ярко, красочно, празднично")],
                              t, [T5_AI, T5_SWISS])
-    return vbox(t, t0, fr, "Калифорния · спорный праздник", PORT_BOX, right=right, chips=chips)
+    return vbox(t, t0, fr, "Калифорния · спорный праздник", SM_BOX, right=right, chips=chips)
 
 
 ev(T5_AI, "tick", -20)
@@ -458,15 +511,26 @@ ev(S6, "swoosh", -16); ev(T6_800KM, "click", -20)
 TINY_END = 92.8   # хвост с 93,0 — чёрный экран
 
 
+# чистые отрезки по листу: 5–16 (две машинки, девушка), 20–42 (кошелёк, город), 63–69,5 (обе машут), 80–89,5 (мост Франклина)
+TC_SEG = [(5.0, 16.0), (20.0, 42.0), (63.0, 69.5), (80.0, 89.5)]
+
+
 def sc13(t):
     t0 = CONTENT_AT[6]
-    fr = V("tiny_car_record.mp4", 0.0, PORT_BOX[2:], None, src_end=TINY_END).at(t - t0)
+    e = t - t0
+    for a, b in TC_SEG:
+        if e < b - a:
+            fr = V("tiny_car_record.mp4", a, TC_BOX[2:], CROP_TC, src_end=b).at(e)
+            break
+        e -= b - a
+    else:
+        fr = V("tiny_car_record.mp4", 80.0, TC_BOX[2:], CROP_TC, src_end=89.5).at(9.4)
     right = [S.panel(RP, entry(t, t0, 0.5), title="Марафон на игрушках"),
              S.map_panel(MAPBOX_T, t - t0, "United States of America", -73.5, 41.3, 12.0, point=(-71.06, 42.36), label="Бостон"),
              S.route_icon(MAPBOX_T, t - t0, -73.5, 41.3, 12.0, (-75.16, 39.95), (-71.06, 42.36), kind="truck", t0=1.0, dur=14.0, bulge=0.1, keep=True)]
     chips = S.chips_by_cues(CH, [("Путь", "почти 800 км, около 50 дней в дороге"), ("Собрали", "20 тысяч долларов на благотворительность")],
                              t, [T6_50DAYS, T6_20K])
-    return vbox(t, t0, fr, "США · Филадельфия → Бостон", PORT_BOX, right=right, chips=chips)
+    return vbox(t, t0, fr, "США · Филадельфия — Бостон", TC_BOX, right=right, chips=chips)
 
 
 ev(T6_50DAYS, "tick", -20); ev(T6_20K, "tick", -20)
@@ -482,10 +546,10 @@ ev(S7, "swoosh", -16); ev(T7_PHONE, "impact", -16)
 
 def sc15(t):
     t0 = CONTENT_AT[7]
-    fr = V("grouse_attack.mp4", 0.0, WIDE_BOX[2:], None, src_end=50.4).at(t - t0)
+    fr = V("grouse_attack.mp4", 8.0, WIDE_BOX[2:], None, src_end=50.4).at(t - t0)
     right = [S.panel(RP, entry(t, t0, 0.5), title="Защитница болот"),
              S.map_panel(MAPBOX_T, t - t0, "United Kingdom", -1.9, 54.2, 3.0, point=(-1.9, 54.2), label="Йоркшир")]
-    chips = S.chips_by_cues(CH, [("Территория", "вересковый луг национального парка"), ("Атакует", "и велосипедистов, и телефоны туристов")],
+    chips = S.chips_by_cues(CH_W, [("Территория", "вересковый луг национального парка"), ("Атакует", "и велосипедистов, и телефоны туристов")],
                              t, [T7_PARK, T7_PHONE])
     return vbox(t, t0, fr, "Йоркшир · куропатка на тропе", WIDE_BOX, right=right, chips=chips)
 
@@ -506,12 +570,12 @@ T8_VIDEO_END = CONTENT_AT[8] + 25.7   # клип 25,7 с короче окна 4
 
 def sc17(t):
     t0 = CONTENT_AT[8]
-    fr = V("night_highway.mp4", 0.0, PORT_BOX[2:], None, src_end=25.7).at(t - t0)
+    fr = V("night_highway.mp4", 0.0, NH_BOX[2:], CROP_NH, src_end=25.7).at(t - t0)
     right = [S.panel(RP, entry(t, t0, 0.5), title="Ночной манёвр"),
              S.map_panel(MAPBOX_T, t - t0, "United Kingdom", -1.53, 52.29, 2.0, point=(-1.53, 52.29), label="Лемингтон")]
     chips = S.chips_by_cues(CH, [("Как в кино", "сцена напомнила «Ограбление по-итальянски» (1969)"), ("Причина", "навигатор повёл до последнего метра")],
                              t, [T8_FILM, T8_NAV])
-    return vbox(t, t0, fr, "Лемингтон · ночная набережная", PORT_BOX, right=right, chips=chips)
+    return vbox(t, t0, fr, "Лемингтон · ночная набережная", NH_BOX, right=right, chips=chips)
 
 
 def sc17b(t):
@@ -538,7 +602,7 @@ _B0 = [
     (JOIN[4], sc02), (CONTENT_AT[4], sc03), (T4_VIDEO_END, sc03b),
     (JOIN[1], sc04), (CONTENT_AT[1], sc05), (T1_VIDEO_END, sc05b),
     (JOIN[2], sc06), (CONTENT_AT[2], sc07),
-    (JOIN[3], sc08), (CONTENT_AT[3], sc09),
+    (JOIN[3], sc08), (CONTENT_AT[3], sc09), (T3_VIDEO_END, sc09b),
     (JOIN[5], sc10), (CONTENT_AT[5], sc11),
     (JOIN[6], sc12), (CONTENT_AT[6], sc13),
     (JOIN[7], sc14), (CONTENT_AT[7], sc15),

@@ -72,6 +72,25 @@ def perehody(path="archiv/olga.mov"):
     print("S.OLGA_HOLD = [" + ", ".join(f"({a}, {b})" for a, b, mx in out if mx >= 20) + "]")
 
 
+# ── мина 04.12.2026: ветка нового дня форкнулась от предыдущей, golos/olga.mp3 унаследовался старым —
+# расшифровали вчерашний звук под сегодняшние видео-вставки, координатор поверил докладу агента не проверив.
+# Звать СРАЗУ после извлечения olga.mp3 из сегодняшнего мастер-видео, ДО commit/push/transcribe.
+def golos(master_video, mp3="golos/olga.mp3"):
+    def dur(path):
+        return float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration",
+                                      "-of", "csv=p=0", path], capture_output=True, text=True).stdout or 0)
+    d_src, d_mp3 = dur(master_video), dur(mp3)
+    diff = abs(d_src - d_mp3)
+    print(f"мастер-видео {master_video}: {d_src:.1f} с")
+    print(f"{mp3}: {d_mp3:.1f} с")
+    if diff > 1.5:
+        print(f"СТОП — расхождение {diff:.1f} с. {mp3} НЕ сегодняшний звук (похоже, унаследован с прошлой ветки "
+              f"или извлечён не из того файла). Перезаписать: ffmpeg -y -i '{master_video}' -vn -acodec "
+              f"libmp3lame -q:a 2 {mp3}, проверить снова, и только потом commit/push/transcribe.")
+        sys.exit(1)
+    print("ок — звук сегодняшний")
+
+
 # ── его правило 03.12.2026: «вы только посмотрите / послушайте / вот это» — ВСЕГДА под видео или фото, не под ведущей с панелью
 CALLS = ("посмотрите", "посмотри", "послушайте", "взгляните", "наблюдаем", "увидите", "увидеть", "полюбуйтесь", "только посмотрите")
 
@@ -114,4 +133,6 @@ def posmotrite(hold=3.0):
 if __name__ == "__main__":
     if len(sys.argv) > 1 and sys.argv[1] == "posmotrite":
         posmotrite(); sys.exit(0)
+    if len(sys.argv) > 1 and sys.argv[1] == "golos":
+        golos(sys.argv[2]); sys.exit(0)
     {"dliny": dliny, "perehody": perehody}[sys.argv[1] if len(sys.argv) > 1 else "dliny"]()

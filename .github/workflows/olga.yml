@@ -12,6 +12,9 @@ on:
       transcribe:
         description: "расшифровать звук: файл:язык (пусто — нет), файлы из engine/golos"
         default: ""
+      expect_duration:
+        description: "мина 04.12.2026 (ветка унаследовала вчерашний golos/olga.mp3, расшифровали не тот день): длительность СЕГОДНЯШНЕГО мастер-видео в секундах (ffprobe) — обязательна при одиночном transcribe=olga.mp3:ru, иначе прогон падает ДО расшифровки, если golos/olga.mp3 на ≥1.5 с короче/длиннее"
+        default: ""
       sborka:
         description: "собрать ролик из клипов этих прогонов (run_id через запятую; self — клипы этого прогона; пусто — нет)"
         default: ""
@@ -128,6 +131,26 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: pip install --quiet faster-whisper imageio-ffmpeg numpy
+      - name: Проверка длительности (мина 04.12.2026 — ветка унаследовала вчерашний golos/olga.mp3)
+        if: github.event.inputs.expect_duration != ''
+        run: |
+          cd engine
+          exp="${{ github.event.inputs.expect_duration }}"
+          IFS=',' read -ra ITEMS <<< "${{ github.event.inputs.transcribe }}"
+          f="${ITEMS[0]%%:*}"
+          python3 - "$f" "$exp" <<'EOF'
+          import subprocess, sys
+          f, exp = sys.argv[1], float(sys.argv[2])
+          d = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration",
+                                     "-of", "csv=p=0", f"golos/{f}"], capture_output=True, text=True).stdout or 0)
+          print(f"golos/{f}: {d:.1f} с, ожидали {exp:.1f} с")
+          if abs(d - exp) > 1.5:
+              print(f"::error::СТОП — golos/{f} не сегодняшний звук (разница {abs(d-exp):.1f} с). "
+                    f"Похоже на унаследованный файл с прошлого дня (ветка день-ДД-ММ форкнулась от предыдущей "
+                    f"и golos/* не перезаписан свежим извлечением). Пересчитать olga.mp3 из сегодняшнего "
+                    f"мастер-видео, закоммитить, запустить заново.")
+              sys.exit(1)
+          EOF
       - name: Расшифровка
         run: |
           cd engine

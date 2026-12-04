@@ -751,6 +751,17 @@ def _icon_silhouette(kind, sz):
         fin = [(o - sz * 0.8, o - sz * 0.12), (o - sz * 1.0, o - sz * 0.42), (o - sz * 1.08, o - sz * 0.4), (o - sz * 0.92, o - sz * 0.12)]
         fin2 = [(xx, 2 * o - yy) for (xx, yy) in fin]
         return [hull, sail, scope, fin, fin2]
+    if kind in ("truck", "car", "box"):
+        # вид сбоку, нос вправо: низкое шасси + кабина/кузов, колёса — многоугольники-эллипсы (04.12.2026,
+        # для наземных маршрутов — его правило 03.12: значок только по реальному транспорту сюжета)
+        chassis = [(o - sz, o + sz * 0.18), (o + sz, o + sz * 0.18), (o + sz, o - sz * 0.02), (o - sz, o - sz * 0.02)]
+        cab = [(o - sz * 0.55, o - sz * 0.02), (o - sz * 0.4, o - sz * 0.4), (o + sz * 0.35, o - sz * 0.4), (o + sz * 0.55, o - sz * 0.02)]
+
+        def wheel(cx):
+            r = sz * 0.22
+            return [(cx + r * math.cos(a2), o + sz * 0.3 + r * 0.7 * math.sin(a2)) for a2 in [i2 * math.pi / 6 for i2 in range(12)]]
+
+        return [chassis, cab, wheel(o - sz * 0.55), wheel(o + sz * 0.55)]
     # plane
     body = [(o + sz, o), (o + sz * 0.55, o - sz * 0.16), (o - sz * 0.7, o - sz * 0.16), (o - sz, o - sz * 0.05), (o - sz, o + sz * 0.05), (o - sz * 0.7, o + sz * 0.16), (o + sz * 0.55, o + sz * 0.16)]
     wing = [(o + sz * 0.15, o - sz * 0.1), (o - sz * 0.55, o - sz * 0.95), (o - sz * 0.8, o - sz * 0.9), (o - sz * 0.3, o - sz * 0.1)]
@@ -762,7 +773,7 @@ def _icon_silhouette(kind, sz):
 
 def route_icon(box, k, lon_c, lat_c, span, a, b, kind="plane", t0=1.5, dur=16.0, bulge=0.18, color=C.WHITE, trail=C.BLUE, keep=False):
     """ДВИЖЕНИЕ ПО МАРШРУТУ (его слово 28.11.2026: «самолётики, кораблики, космические корабли, подводные
-    лодки — применять иногда»): иконка kind (plane/ship/rocket/submarine) идёт по дуге из a в b поверх
+    лодки — применять иногда»): иконка kind (plane/ship/rocket/submarine/truck) идёт по дуге из a в b поверх
     map_panel с теми же (box, lon_c, lat_c, span); k — секунды от появления карты; движение с t0 длится dur;
     за иконкой пунктирный след. keep=False — после прибытия иконка исчезает, след остаётся; keep=True —
     остаётся стоять в точке b. Рисуется только внутри окна карты. Корабль/подлодка — bulge меньше (0.08),

@@ -131,8 +131,13 @@ def posmotrite(hold=3.0):
 
 
 if __name__ == "__main__":
+    # мина 04.12.2026 (повтор той же мины на этом же выпуске): "perehody" молча игнорировал путь из
+    # аргумента и всегда брал дефолт archiv/olga.mov — это гитигнорённый файл, который переживает смену
+    # дня нетронутым (вчерашний олга.mov из 03-12 спокойно пролежал там и выдал вчерашние стыки как сегодняшние).
     if len(sys.argv) > 1 and sys.argv[1] == "posmotrite":
         posmotrite(); sys.exit(0)
     if len(sys.argv) > 1 and sys.argv[1] == "golos":
         golos(sys.argv[2]); sys.exit(0)
-    {"dliny": dliny, "perehody": perehody}[sys.argv[1] if len(sys.argv) > 1 else "dliny"]()
+    if len(sys.argv) > 1 and sys.argv[1] == "perehody":
+        perehody(sys.argv[2] if len(sys.argv) > 2 else "golos/olga.mov"); sys.exit(0)
+    {"dliny": dliny}[sys.argv[1] if len(sys.argv) > 1 else "dliny"]()

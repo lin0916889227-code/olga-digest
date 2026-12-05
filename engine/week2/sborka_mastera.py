@@ -128,12 +128,12 @@ def main():
         segs, lines = words_of(c["day"])
         a, b, sh = c["from"], c["to"], c["offset"] - c["from"]
         for i, s in enumerate(segs):
-            kept = [w for w in s["words"] if a - 0.02 <= w["t0"] < b]
+            kept = [w for w in s["words"] if w["t1"] > a + 0.05 and w["t0"] < b]   # whisper начинает слово на 0,1–0,3 с раньше звука
             if not kept:
                 continue
             whole = len(kept) == len(s["words"])
             text = lines[i] if (whole and i < len(lines)) else " ".join(w["w"].strip() for w in kept)
-            ws2 = [{"t0": round(w["t0"] + sh, 3), "t1": round(min(w["t1"], b) + sh, 3), "w": w["w"]} for w in kept]
+            ws2 = [{"t0": round(max(w["t0"], a) + sh, 3), "t1": round(min(w["t1"], b) + sh, 3), "w": w["w"]} for w in kept]
             merged.append({"t0": ws2[0]["t0"], "t1": ws2[-1]["t1"], "text": text, "words": ws2})
             lines_out.append(text)
     json.dump(merged, open("week2/olga.json", "w"), ensure_ascii=False, indent=0)

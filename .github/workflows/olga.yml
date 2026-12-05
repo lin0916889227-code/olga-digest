@@ -278,5 +278,6 @@ jobs:
           name: composite-master
           path: |
             engine/week2/olga.*
+            engine/week2/olga_text.txt
             engine/week2/cut_list.final.json
           retention-days: 7

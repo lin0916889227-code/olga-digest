@@ -867,14 +867,44 @@ ev(T_TR_SIZE, "tick", -20); ev(T_TR_YEARS, "tick", -20)
 
 
 # ────────────────────────────────────────────────────────────── вступление и прощание
+T_INTRO_SUB = q("intro_sub", "подписывайтесь на канал", 0.0)   # вступление: плита на «подписывайтесь на канал» (как TITLE в дневных)
+T_INTRO_SWAP = 12.0                                           # смена тройки тизеров
+
+
 def sc_intro(t):
-    """ведущая приветствует зрителей и анонсирует сводку недели — отдельная запись (archiv/intro.mp4),
-    своей расшифровки якорями не используем, просто живой кадр + студийный фон"""
-    img = S.olga_full(t)
-    k = seg(t, 0.4, 1.2) * (1.0 - seg(t, 4.6, 5.4))   # плита коротко и НИЖЕ лица (его замечание 30.11: не закрывать лицо)
-    if k > 0:
-        img = S.over(img, S.title_card(k, small="ИТОГИ НЕДЕЛИ", cy=830))
-    return chrome(img, t, ticker=False)
+    """холодный старт как в дневных (его правило 28.11: окна-тизеры с первой секунды): шесть тизеров слева двумя тройками,
+    ведущая окном справа внизу, плита «ОЛЬГА ДАЙДЖЕСТ» ниже окон на «подписывайтесь на канал»"""
+    img = C.studio_bg(t, 1.0)
+    k_title = seg(t, T_INTRO_SUB, T_INTRO_SUB + 1.2)
+    k_out = smoother(seg(t, T_INTRO_SUB - 0.3, T_INTRO_SUB + 0.3))
+    layers = []
+    kk = seg(t, 0.2, 0.8)
+    if k_out < 1:
+        layers.append(S.alpha(S.kicker_line(kk, "Итоги недели", x=84, y=150), 1 - k_out))
+        layers.append(S.alpha(line(kk, "От быка на выборах до черепахи со стремянкой", 84, 230, 54, C.WHITE, "head"), 1 - k_out))
+    ww, wh, y = 540, 304, 330
+    set_a = [(0.3, "bull_psoe_van.mp4", 8.0, None, 1.0, "Севилья · бык против фургона"),
+             (0.8, "ai_self_parking_car.mp4", 0.0, CROP_PARK, 0.55, "Китай · самопаркующийся авто"),
+             (1.3, "cat_patrol.mp4", 0.0, None, 1.0, "Кот на «патрулировании»")]
+    set_b = [(T_INTRO_SWAP + 0.3, "macaque_backpack.mp4", 0.0, None, 1.0, "Таиланд · макаки-карманники"),
+             (T_INTRO_SWAP + 0.8, "garbage_truck_ai_violations.mp4", 0.0, CROP_GT, 1.0, "Даллас · мусоровоз-инспектор"),
+             (T_INTRO_SWAP + 1.3, "tortoise_ladder.mp4", 5.0, CROP_TR, 1.0, "Черепаха и стремянка")]
+    teasers = set_a if t < T_INTRO_SWAP else set_b
+    for i, (tw, nm, src, cr, sp, lab) in enumerate(teasers):
+        k = seg(t, tw, tw + 0.5)
+        if k <= 0:
+            continue
+        fr = V(nm, src, (ww, wh), cr, speed=sp).at(max(0.0, t - tw))
+        layers.append(S.framed(fr, (84 + i * 576, y, ww, wh), k, r=12, label=lab, live=True, slide=(0, 50)))
+    layers.append(S.olga_window(t, seg(t, 0.0, 0.5), box=(1516, 720, 320, 180)))
+    img = S.over(img, *[l for l in layers if l is not None])
+    img = S.flash(img, seg(t, T_INTRO_SWAP, T_INTRO_SWAP + 0.14), 0.5)
+    if k_title > 0:
+        img = S.over(img, S.title_card(k_title, small="ИТОГИ НЕДЕЛИ", cy=790))
+        img = S.flash(img, seg(t, T_INTRO_SUB, T_INTRO_SUB + 0.16), 0.6)
+    img = S.over(img, S.bug(t, seg(t, 0.0, 0.6)))
+    img = S.over(img, S.captions(t, y=S.CAP_Y + 40))
+    return img
 
 
 def sc_bye(t):

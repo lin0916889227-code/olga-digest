@@ -278,8 +278,8 @@ jobs:
                   if cut["day"] == "intro":
                       path = "archiv/intro.mp4"
                   else:
-                      path = f"olga_{cut['day']}.mov"
-                  f.write(f"file '{path}'\n")
+                      path = f"archiv/olga_{cut['day']}.mov"
+                  f.write(f"file '{os.path.abspath(path)}'\n")
                   f.write(f"inpoint {cut['from']}\n")
                   f.write(f"outpoint {cut['to']}\n")
           cmd = ["ffmpeg", "-y", "-f", "concat", "-safe", "0",

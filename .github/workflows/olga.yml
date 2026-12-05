@@ -290,11 +290,14 @@ jobs:
           result = subprocess.run(cmd)
           if result.returncode != 0:
               raise RuntimeError(f"ffmpeg failed with code {result.returncode}")
-          subprocess.run(["ffmpeg", "-y", "-i", "week2/olga.mov", "-vn", "-acodec", "aac", "week2/olga.mp3"])
-          dur = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration",
+          subprocess.run(["ffmpeg", "-y", "-i", "week2/olga.mov", "-vn", "-acodec", "libmp3lame", "week2/olga.mp3"])
+          try:
+              probe = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration",
                                       "-of", "default=noprint_wrappers=1:nokey=1", "week2/olga.mov"],
-                                     capture_output=True, text=True).stdout or 0)
-          print(f"Duration: {dur:.2f}s")
+                                     capture_output=True, text=True)
+              print(f"Duration: {probe.stdout.strip() or probe.stderr.strip()}")
+          except FileNotFoundError:
+              print("ffprobe недоступен на раннере — длительность проверить отдельно (ffprobe локально разрешён)")
           EOFPYTHON
       - uses: actions/upload-artifact@v4
         with:

@@ -273,31 +273,51 @@ jobs:
           import json, subprocess, os
           with open("week2/cut_list.json") as f:
               cuts = json.load(f)
-          with open("/tmp/composite_concat.txt", "w") as f:
-              for cut in cuts:
-                  if cut["day"] == "intro":
-                      path = "archiv/intro.mp4"
-                  else:
-                      path = f"archiv/olga_{cut['day']}.mov"
-                  f.write(f"file '{os.path.abspath(path)}'\n")
-                  f.write(f"inpoint {cut['from']}\n")
-                  f.write(f"outpoint {cut['to']}\n")
-          cmd = ["ffmpeg", "-y", "-f", "concat", "-safe", "0",
-                 "-i", "/tmp/composite_concat.txt",
-                 "-c:v", "libx264", "-crf", "18", "-r", "30", "-c:a", "aac",
-                 "week2/olga.mov"]
+
+          # Точная резка видео+звук одним filter_complex (trim/atrim), НЕ -f concat demuxer
+          # с inpoint/outpoint — демуксер режет аудио- и видеопотоки не синхронно, ошибка
+          # накапливается на каждом куске (найдено на week2: 13 кусков дали расхождение 11 с).
+          files = []   # уникальные входные файлы по порядку первого упоминания
+          file_idx = {}
+          cut_inputs = []
+          for cut in cuts:
+              path = "archiv/intro.mp4" if cut["day"] == "intro" else f"archiv/olga_{cut['day']}.mov"
+              if path not in file_idx:
+                  file_idx[path] = len(files)
+                  files.append(path)
+              cut_inputs.append(file_idx[path])
+
+          cmd = ["ffmpeg", "-y"]
+          for f in files:
+              cmd += ["-i", f]
+
+          filt = []
+          concat_parts = []
+          for n, (cut, idx) in enumerate(zip(cuts, cut_inputs)):
+              a, b = cut["from"], cut["to"]
+              filt.append(f"[{idx}:v]trim=start={a}:end={b},setpts=PTS-STARTPTS,fps=30[v{n}]")
+              filt.append(f"[{idx}:a]atrim=start={a}:end={b},asetpts=PTS-STARTPTS[a{n}]")
+              concat_parts.append(f"[v{n}][a{n}]")
+          filt.append(f"{''.join(concat_parts)}concat=n={len(cuts)}:v=1:a=1[outv][outa]")
+
+          cmd += ["-filter_complex", ";".join(filt),
+                  "-map", "[outv]", "-map", "[outa]",
+                  "-c:v", "libx264", "-crf", "18", "-c:a", "aac",
+                  "week2/olga.mov"]
           print(" ".join(cmd))
           result = subprocess.run(cmd)
           if result.returncode != 0:
               raise RuntimeError(f"ffmpeg failed with code {result.returncode}")
           subprocess.run(["ffmpeg", "-y", "-i", "week2/olga.mov", "-vn", "-acodec", "libmp3lame", "week2/olga.mp3"])
-          try:
-              probe = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration",
-                                      "-of", "default=noprint_wrappers=1:nokey=1", "week2/olga.mov"],
-                                     capture_output=True, text=True)
-              print(f"Duration: {probe.stdout.strip() or probe.stderr.strip()}")
-          except FileNotFoundError:
-              print("ffprobe недоступен на раннере — длительность проверить отдельно (ffprobe локально разрешён)")
+          for stream in ("v:0", "a:0"):
+              try:
+                  probe = subprocess.run(["ffprobe", "-v", "error", "-select_streams", stream,
+                                          "-show_entries", "stream=duration",
+                                          "-of", "default=noprint_wrappers=1:nokey=1", "week2/olga.mov"],
+                                         capture_output=True, text=True)
+                  print(f"{stream} duration: {probe.stdout.strip() or probe.stderr.strip()}")
+              except FileNotFoundError:
+                  print("ffprobe недоступен на раннере — длительность проверить отдельно (ffprobe локально разрешён)")
           EOFPYTHON
       - uses: actions/upload-artifact@v4
         with:

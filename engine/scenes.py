@@ -887,7 +887,7 @@ def sc_intro(t):
              (0.8, "ai_self_parking_car.mp4", 0.0, CROP_PARK, 0.55, "Китай · самопаркующийся авто"),
              (1.3, "cat_patrol.mp4", 0.0, None, 1.0, "Кот на «патрулировании»")]
     set_b = [(T_INTRO_SWAP + 0.3, "macaque_backpack.mp4", 0.0, None, 1.0, "Таиланд · макаки-карманники"),
-             (T_INTRO_SWAP + 0.8, "garbage_truck_ai_violations.mp4", 0.0, CROP_GT, 1.0, "Даллас · мусоровоз-инспектор"),
+             (T_INTRO_SWAP + 0.8, "bern_firehouse_relocation.mp4", 12.0, None, 1.0, "Берн · здание едет по рельсам"),
              (T_INTRO_SWAP + 1.3, "tortoise_ladder.mp4", 5.0, CROP_TR, 1.0, "Черепаха и стремянка")]
     teasers = set_a if t < T_INTRO_SWAP else set_b
     for i, (tw, nm, src, cr, sp, lab) in enumerate(teasers):

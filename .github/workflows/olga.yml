@@ -241,3 +241,63 @@ jobs:
           [ -n "$(ls clips 2>/dev/null)" ] || exit 0
           tag="olga-${{ github.run_id }}"
           gh release create "$tag" $(find clips -type f -name '*.mp4') -R "${{ github.repository }}" -t "$tag" -n "Клипы и файлы прогона."
+
+  composite_master:
+    if: github.event.inputs.sources == 'sources-week2'
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install --quiet imageio-ffmpeg
+      - name: ffmpeg
+        run: |
+          python3 - <<'EOF'
+          import imageio_ffmpeg, os
+          p = imageio_ffmpeg.get_ffmpeg_exe()
+          os.makedirs(os.path.expanduser("~/.local/bin"), exist_ok=True)
+          os.symlink(p, os.path.expanduser("~/.local/bin/ffmpeg"))
+          print(p)
+          EOF
+      - name: Исходники из релиза sources-week2
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          mkdir -p engine/archiv
+          gh release download sources-week2 \
+            -R "${{ github.repository }}" -D engine/archiv --clobber \
+            -p "olga_*.mov" -p "intro.mp4" || true
+          ls -lh engine/archiv/
+      - name: Сборка композитного мастера
+        run: |
+          cd engine
+          python3 - <<'EOFPYTHON'
+          import json, subprocess, os
+          with open("week2/cut_list.json") as f:
+              cuts = json.load(f)
+          with open("/tmp/composite_concat.txt", "w") as f:
+              for cut in cuts:
+                  if cut["day"] == "intro":
+                      path = "archiv/intro.mp4"
+                  else:
+                      path = f"olga_{cut['day']}.mov"
+                  f.write(f"file '{path}'\n")
+                  f.write(f"inpoint {cut['from']}\n")
+                  f.write(f"outpoint {cut['to']}\n")
+          cmd = ["ffmpeg", "-y", "-f", "concat", "-safe", "0",
+                 "-i", "/tmp/composite_concat.txt",
+                 "-c:v", "libx264", "-crf", "18", "-r", "30", "-c:a", "aac",
+                 "week2/olga.mov"]
+          print(" ".join(cmd))
+          result = subprocess.run(cmd)
+          if result.returncode != 0:
+              raise RuntimeError(f"ffmpeg failed with code {result.returncode}")
+          subprocess.run(["ffmpeg", "-y", "-i", "week2/olga.mov", "-vn", "-acodec", "aac", "week2/olga.mp3"])
+          dur = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration",
+                                      "-of", "default=noprint_wrappers=1:nokey=1", "week2/olga.mov"],
+                                     capture_output=True, text=True).stdout or 0)
+          print(f"Duration: {dur:.2f}s")
+          EOFPYTHON
+      - uses: actions/upload-artifact@v4
+        with:
+          name: composite-master
+          path: engine/week2/olga.*
+          retention-days: 7

@@ -74,9 +74,15 @@ def q(name, phrase, after=0.0):
 
 # ────────────────────────────────────────────────────────────── якоря по сюжетам
 # JOIN[n] — накопленное начало сюжета n в сводном ролике (сумма длительностей предыдущих кусков,
-# включая вступление 0-кусок; посчитано по engine/week2/cut_list.json).
-JOIN = {1: 25.47, 2: 91.57, 3: 143.44, 4: 198.84, 5: 250.14, 6: 304.17, 7: 350.22,
-        8: 402.11, 9: 478.51, 10: 528.11, 11: 589.85, 12: 656.90}
+# включая вступление 0-кусок) — читается из week2/cut_list.final.json, который пишет облачный
+# week2/sborka_mastera.py (границы по звуку); руками не дублировать.
+import json as _json
+import os as _os
+_CUT = {c["n"]: c for c in _json.load(open(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)),
+                                                         "week2", "cut_list.final.json"), encoding="utf-8"))}
+JOIN = {n: _CUT[n]["offset"] for n in ORDER}
+INTRO_END = _CUT[0]["dur"]
+S.CAP_BREAKS = [(JOIN[n], JOIN[n]) for n in ORDER]   # строка субтитров не пересекает склейку кусков
 
 # ── сюжет 1: бык против фургона ПСОЕ (Севилья, Испания)
 S_BULL = q("s1", "быки высказывали свою", JOIN[1])

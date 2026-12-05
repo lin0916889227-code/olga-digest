@@ -9,7 +9,7 @@
 Куски с "keep": true (04-12 — границы уже по звуку) не трогаются.
 Выход: week2/olga.mov, week2/olga.mp3, week2/cut_list.final.json (с offset), week2/olga.json, week2/olga_text.txt.
 """
-import json, os, subprocess, sys
+import json, os, re, subprocess, sys
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -31,7 +31,7 @@ def audio(path, a, d):
     return x
 
 
-def quiet_runs(x, t_start):
+def quiet_runs(x, t_start, thr=THR_DB):
     n = int(SR * FRAME)
     m = len(x) // n
     if m == 0:
@@ -39,7 +39,7 @@ def quiet_runs(x, t_start):
     fr = x[: m * n].reshape(m, n)
     rms = np.sqrt((fr ** 2).mean(axis=1)) + 1e-9
     db = 20 * np.log10(rms)
-    q = db < THR_DB
+    q = db < thr
     runs, i = [], 0
     while i < m:
         if q[i]:
@@ -71,7 +71,7 @@ def main():
             continue
         path = f"archiv/olga_{c['day']}.mov"
         segs, _ = words_of(c["day"])
-        ws = [w for s in segs for w in s["words"]]
+        ws = [w for s in segs for w in s["words"] if re.search(r"[А-Яа-яЁёA-Za-z]", w["w"])]   # «3.», «4.» на стыках — мусор whisper
         a, b = c["from"], c["to"]
         if c.get("keep"):
             out_cuts.append(dict(c))
@@ -87,8 +87,13 @@ def main():
         runs = quiet_runs(x, a - 1.5)
         new_a, new_b = a, b
         cand = [r for r in runs if r[1] <= w0 + 0.35 and r[1] >= a - 1.0]
+        if not cand:   # переход приложения не тише −50 дБ — вторая попытка мягче
+            cand = [r for r in quiet_runs(x, a - 1.5, -42.0) if r[1] <= w0 + 0.35 and r[1] >= a - 1.0]
+            print(f"   {c['n']}: пауза в голове не найдена при −50, при −42: {[(round(p,2), round(q,2)) for p, q in cand][-3:]}")
         if cand:
             new_a = cand[-1][1] - LEAD
+        else:
+            new_a = w0 - 0.30   # LEAD-правило по whisper
         cand = [r for r in runs if r[0] >= w1 - 0.35 and r[0] <= b + 1.0]
         if cand:
             new_b = min(cand[0][0] + TAILPAD, next_t0 - 0.05)

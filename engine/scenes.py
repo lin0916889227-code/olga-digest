@@ -93,6 +93,15 @@ WIPE_IN = {"04-12": 0.9, "03-12": 0.75, "01-12": 0.6, "02-12": 0.6, "intro": 0.6
 _PIECE_DAY = {c["offset"]: c["day"] for c in _CUT.values()}
 
 
+# Переходы приложения в ГОЛОВЕ куска (конец окна стыка в мастер-времени дня — SPL 04-12, OLGA_HOLD 03-12, скан 01-12):
+# под отбивкой в этом окне — студийный фон без ведущей (его слово 04.12: «на стыках ведущая не должна замирать… вообще»).
+_HEAD_WIN_END = {1: 13.10, 2: 172.13, 3: 51.63, 4: 79.20, 6: 334.10, 7: 279.30, 8: 130.60, 9: 290.00,
+                 10: 204.73, 11: 267.20, 12: 380.20, 13: 408.90}
+S.OLGA_HOLD = [(_CUT[n]["offset"], _CUT[n]["offset"] + (e - _CUT[n]["from"]))
+               for n, e in _HEAD_WIN_END.items() if e > _CUT[n]["from"] + 0.05]
+FAREWELL_HOLD_END = _CUT[13]["offset"] + (408.90 - _CUT[13]["from"])
+
+
 def wipe_k(t):
     for a, b in PIECES[:-1]:
         if a <= t < b:
@@ -234,10 +243,10 @@ _ST = {
     6: (S_FLY, "Муха помешала речи президента", "Уганда"),
     7: (S_TINYCAR, "На детских машинках в Бостон", "США"),
     8: (S_MACAQUE, "Макаки воруют у туристов вещи", "Таиланд"),
-    9: (S_CAT, "Кот «патрулирует» дом", "—"),
+    9: (S_CAT, "Кот «патрулирует» дом", ""),
     10: (S_BERN, "Пожарную часть переставили на рельсах", "Швейцария"),
     11: (S_GARBAGE, "Мусоровозы с ИИ-камерами в Далласе", "США"),
-    12: (S_TURTLE, "Черепаха утащила стремянку", "—"),
+    12: (S_TURTLE, "Черепаха утащила стремянку", ""),
 }
 STORIES = []
 for _old in ORDER:
@@ -312,6 +321,8 @@ def lt_after(t, n):
 
 def stinger(img, t, n):
     t0, title, place, dur = STORIES[NUM[n] - 1]
+    if S.olga_hold(t) is not None:   # хвост перехода приложения — студийный фон без ведущей (04.12)
+        img = chrome(C.studio_bg(t, 1.0), t)
     return S.over(img, S.story_open(t - t0 + SHUT, NUM[n], title, place or "", dur=dur + SHUT))
 
 
@@ -868,12 +879,18 @@ def sc_intro(t):
 
 def sc_bye(t):
     """прощание из 04-12: шторка уходит, ведущая в полном кадре, кикер-призыв к комментариям (как sc18 04-12)"""
-    img = olga_frame(t)
-    k = seg(t, FAREWELL_AT + 1.0, FAREWELL_AT + 2.0)
-    if k > 0:
-        img = S.over(img, S.kicker_line(k, "Делитесь в комментариях своим мнением", x=84, y=860))
-    img = red_wipe(img, 1.0 - seg(t, FAREWELL_AT, FAREWELL_AT + 0.4))
-    return img
+    if S.olga_hold(t) is not None:   # хвост перехода приложения в голове прощания — студийный фон + «Ваша очередь» (как sc18 04-12)
+        k = seg(t, FAREWELL_AT, FAREWELL_AT + 0.5)
+        img = S.over(C.studio_bg(t, 1.0), S.kicker_line(k, "Ваша очередь", x=84, y=150),
+                     line(k, "Что удивило, рассмешило, возмутило — в комментарии", 84, 230, 54, C.WHITE, "head"))
+        img = chrome(img, t)
+    else:
+        img = olga_frame(t)
+        k = seg(t, FAREWELL_HOLD_END + 1.0, FAREWELL_HOLD_END + 2.0)
+        if k > 0:
+            img = S.over(img, S.kicker_line(k, "Делитесь в комментариях своим мнением", x=84, y=860))
+        img = flash_in(img, t, FAREWELL_HOLD_END)
+    return red_wipe(img, 1.0 - seg(t, FAREWELL_AT, FAREWELL_AT + 0.4))
 
 
 

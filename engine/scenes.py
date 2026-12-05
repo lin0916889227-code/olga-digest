@@ -82,7 +82,33 @@ _CUT = {c["n"]: c for c in _json.load(open(_os.path.join(_os.path.dirname(_os.pa
                                                          "week2", "cut_list.final.json"), encoding="utf-8"))}
 JOIN = {n: _CUT[n]["offset"] for n in ORDER}
 INTRO_END = _CUT[0]["dur"]
-S.CAP_BREAKS = [(JOIN[n], JOIN[n]) for n in ORDER]   # строка субтитров не пересекает склейку кусков
+FAREWELL_AT = _CUT[13]["offset"]                      # прощание (04-12): «а теперь, друзья мои, ваша очередь…»
+PIECES = [(c["offset"], c["offset"] + c["dur"]) for _, c in sorted(_CUT.items())]   # склейки композитного мастера
+S.CAP_BREAKS = [(a, a) for a, _ in PIECES[1:]]       # строка субтитров не пересекает склейку кусков
+
+# Хвост каждого куска перед склейкой закрывает красная шторка (правило 04.12: переход приложения на стыке не виден,
+# красное непрерывно через склейку), отбивка следующего сюжета стартует с уже вошедшей шторкой (SHUT).
+SHUT = 0.45
+WIPE_IN = {"04-12": 0.9, "03-12": 0.75, "01-12": 0.6, "02-12": 0.6, "intro": 0.6}
+_PIECE_DAY = {c["offset"]: c["day"] for c in _CUT.values()}
+
+
+def wipe_k(t):
+    for a, b in PIECES[:-1]:
+        if a <= t < b:
+            return seg(t, b - WIPE_IN.get(_PIECE_DAY[a], 0.6), b - 0.12)
+    return 0.0
+
+
+def red_wipe(img, k):
+    if k <= 0:
+        return img
+    im = C.layer()
+    d = ImageDraw.Draw(im)
+    x_in = C.lerp(-W * 0.6, W * 1.3, C.out_cubic(min(1.0, k))) * C.SS
+    x_out = -W * 0.6 * C.SS
+    d.polygon([(x_out - 380 * C.SS, 0), (x_in, 0), (x_in - 380 * C.SS, H * C.SS), (x_out - 760 * C.SS, H * C.SS)], fill=C.RED + (255,))
+    return S.over(img, C.done(im))
 
 # ── сюжет 1: бык против фургона ПСОЕ (Севилья, Испания)
 S_BULL = q("s1", "быки высказывали свою", JOIN[1])
@@ -281,12 +307,12 @@ def olga_frame(t, *layers, lt=None, lt_k=1.0):
 
 def lt_after(t, n):
     t0, _, _, dur = STORIES[NUM[n] - 1]
-    return seg(t, t0 + dur, t0 + dur + 0.6)
+    return seg(t, t0 + dur + SHUT, t0 + dur + SHUT + 0.6)
 
 
 def stinger(img, t, n):
     t0, title, place, dur = STORIES[NUM[n] - 1]
-    return S.over(img, S.story_open(t - t0, NUM[n], title, place, dur=dur))
+    return S.over(img, S.story_open(t - t0 + SHUT, NUM[n], title, place or "", dur=dur + SHUT))
 
 
 def entry(t, t0, d=0.35):
@@ -834,21 +860,19 @@ def sc_intro(t):
     """ведущая приветствует зрителей и анонсирует сводку недели — отдельная запись (archiv/intro.mp4),
     своей расшифровки якорями не используем, просто живой кадр + студийный фон"""
     img = S.olga_full(t)
-    k = seg(t, 0.3, 1.3)
+    k = seg(t, 0.4, 1.2) * (1.0 - seg(t, 4.6, 5.4))   # плита коротко и НИЖЕ лица (его замечание 30.11: не закрывать лицо)
     if k > 0:
-        img = S.over(img, S.title_card(k, small="ОЛЬГА ДАЙДЖЕСТ · ИТОГИ НЕДЕЛИ"))
+        img = S.over(img, S.title_card(k, small="ИТОГИ НЕДЕЛИ", cy=830))
     return chrome(img, t, ticker=False)
 
 
-BYE_AT = END - 3.0
-
-
 def sc_bye(t):
+    """прощание из 04-12: шторка уходит, ведущая в полном кадре, кикер-призыв к комментариям (как sc18 04-12)"""
     img = olga_frame(t)
-    k_end = seg(t, BYE_AT + 0.4, END - 0.1)
-    if k_end > 0:
-        fin = S.over(C.studio_bg(t, 0.8), S.title_card(1.0, small="До следующей недели"))
-        img = Image.blend(img.convert("RGB"), fin.convert("RGB"), smoother(k_end)).convert("RGBA")
+    k = seg(t, FAREWELL_AT + 1.0, FAREWELL_AT + 2.0)
+    if k > 0:
+        img = S.over(img, S.kicker_line(k, "Делитесь в комментариях своим мнением", x=84, y=860))
+    img = red_wipe(img, 1.0 - seg(t, FAREWELL_AT, FAREWELL_AT + 0.4))
     return img
 
 
@@ -870,12 +894,14 @@ _B0 = [
     (JOIN[10], sc_bern), (CONTENT_AT[10], sc_bern_b), (T_BN_VIDEO_END, sc_bern_c),
     (JOIN[11], sc_garbage), (CONTENT_AT[11], sc_garbage_b), (T_GT_VIDEO_END, sc_garbage_c),
     (JOIN[12], sc_turtle), (CONTENT_AT[12], sc_turtle_b),
-    (BYE_AT, sc_bye),
+    (FAREWELL_AT, sc_bye),
 ]
 
 
 def _wrap_master(fn):
-    w = lambda o, fn=fn: fn(MASTER(o))
+    def w(o, fn=fn):
+        m = MASTER(o)
+        return red_wipe(fn(m), wipe_k(m))
     w.__name__ = fn.__name__
     return w
 

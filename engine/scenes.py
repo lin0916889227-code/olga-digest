@@ -392,17 +392,18 @@ def sc01(t):
         img = flash_in(img, t, t0)
     # его отсмотр v1 («9-я секунда — накладываются слова, буквы, с трёх фрагментов»): заставка входит на «подписывайтесь» и УХОДИТ до прихода
     # красной шторки (стык 8,63), субтитр на время заставки гаснет — в кадре не больше одного текста, шторка приходит на чистый кадр
-    k_title = seg(t, TITLE, TITLE + 0.4) * (1 - seg(t, HOLD[0][0] - 0.45, HOLD[0][0] - 0.1))
+    k_title = seg(t, TITLE, TITLE + 0.4)
+    k_gone = smoother(seg(t, HOLD[0][0] - 0.45, HOLD[0][0] - 0.1))   # заставка растворяется (не сжимается) до прихода шторки
     # без текстового перечня сюжетов поверх вспышек: анонс — её слова и сами кадры (ALPHA 0.1, не «перечислять»)
     # окно ведущей гаснет к началу стыка 8,63 (переход дублей в маленьком окне — тоже замирание)
     layers = [S.olga_window(t, seg(t, 0.0, 0.5) * (1 - seg(t, HOLD[0][0] - 0.3, HOLD[0][0])), box=(1516, 720, 320, 180))]
     img = S.over(img, *[l for l in layers if l is not None])
-    if k_title > 0:
-        img = S.over(img, S.title_card(k_title, cy=790))
+    if k_title > 0 and k_gone < 1:
+        img = S.over(img, S.alpha(S.title_card(k_title, cy=790), 1 - k_gone))
         img = S.flash(img, seg(t, TITLE, TITLE + 0.16), 0.6)
     img = S.over(img, S.bug(t, seg(t, 0.0, 0.6)))
-    if t < HOLD[0][0] - 0.1:
-        img = S.over(img, S.captions(t, y=S.CAP_Y + 40, a=1 - smoother(k_title)))
+    if t < TITLE:   # субтитр гаснет с приходом заставки и до шторки не возвращается — в кадре один текст
+        img = S.over(img, S.captions(t, y=S.CAP_Y + 40, a=1 - smoother(seg(t, TITLE - 0.25, TITLE))))
     return img
 
 
@@ -576,7 +577,7 @@ def sc18(t):
     t0 = CONTENT_AT[8]
     fr = V("clip-02.mp4", 0.0, (400, 713), None, speed=SP[8], src_end=LEN[8]).at(t - t0)   # 464×848 без полос; монтаж чужих новостных экранов — на его отсмотр
     right = [S.panel(RP, entry(t, t0, 0.5), title="Рекорд Гиннесса"),
-             S.map_panel(MAPBOX_T, t - t0, "Australia", 134.0, -26.0, 50.0, point=(144.96, -37.81), label="Мельбурн")]
+             S.map_panel(MAPBOX_T, t - t0, "Australia", 134.0, -32.0, 48.0, point=(144.96, -37.81), label="Мельбурн")]   # центр южнее — подпись не режется краем
     chips = S.chips_by_cues(CH, [("Размер", "меньше 2,5 сантиметра"), ("На создание ушло", "почти год"), ("Важно", "не игрушка — делает снимки")],
                              t, [T8_25SM, T8_YEAR, t0 + 0.6])
     return vbox(t, t0, fr, "Австралия · самый маленький фотоаппарат", (720, 130, 400, 713), right=right, chips=chips)

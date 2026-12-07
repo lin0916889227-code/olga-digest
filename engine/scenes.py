@@ -52,21 +52,40 @@ EVENTS = []          # (мастер-время, звук, дБ) — читае�
 
 END = 393.5   # хвост записи: последнее расшифрованное слово на 391,66; точный конец (чёрный кадр) — проверить на пробах
 
-# Стыков дублей в этой записи не выявлено (один дубль) — вся шкала мастер-времени = шкале ролика.
-SEGMENTS = [(0.0, END)]
-OUTRO_AT = None  # выставляется ниже, после якоря OUTRO
+# Стыки дублей в записи — numpy-скан proverka.py perehody В ОБЛАКЕ (07.12.2026, прогон 47842409748): по одному перед
+# каждым сюжетом и перед прощанием. Границы отрезков — ПО ЗВУКУ (правило его отсмотра v2 04.12: «обрубаешь слова»):
+# самая длинная пауза RMS 10 мс < −50 дБ внутри стыка (styki.json того же прогона); конец отрезка = начало паузы + 0,12,
+# старт следующего = конец паузы − 0,08, но не позже чем за 0,25 с до её первого слова по whisper. Стык 1 (интро → сюжет 1,
+# 8,63–10,23): паузы в звуке НЕТ (0,07 с), речь «я начинаю» идёт через видеопереход — не режем, замершие кадры закрывает
+# красная шторка + отбивка на студийном фоне (stinger_base). Неподвижные кадры остальных стыков ВЫБРОШЕНЫ из шкалы (CUTS).
+HOLD = [(8.63, 10.23), (60.13, 61.90), (91.23, 93.00), (133.03, 134.80), (169.83, 171.60), (205.53, 207.20),
+        (242.33, 243.03), (308.36, 309.13), (344.33, 346.10), (375.83, 377.60)]
+ENDP = {2: 60.19, 3: 90.95, 4: 133.93, 5: 169.55, 6: 205.36, 7: 242.05, 8: 308.52, 9: 344.05, 10: 376.29}   # конец отрезка ПЕРЕД стыком n
+START = {2: 60.47, 3: 91.77, 4: 133.96, 5: 170.61, 6: 205.77, 7: 242.41, 8: 308.61, 9: 344.13, 10: 376.59}  # старт отрезка ПОСЛЕ стыка n (10 — прощание)
+SEGMENTS = []   # заполняется после якорей (граница интро/сюжет 1 — по её первому слову S1)
+WIPE_IN = 0.55  # красная шторка входит за столько до конца отрезка (и не позже начала визуального стыка)
 
 
 def IN(m):
-    return 0.0 <= m < END
+    return any(a <= m < b for a, b in SEGMENTS)
 
 
 def OUT(m):
-    return m
+    off = 0.0
+    for a, b in SEGMENTS:
+        if a <= m < b:
+            return off + (m - a)
+        off += b - a
+    return off
 
 
 def MASTER(o):
-    return o
+    off = 0.0
+    for a, b in SEGMENTS:
+        if o < off + (b - a) - 1e-9:
+            return a + (o - off)
+        off += b - a
+    return END
 
 
 def ev(t, snd, db=-16.0):
@@ -145,20 +164,54 @@ T9_8KM = q("t9_8km", "преодолел почти 8 километров", S9)
 OUTRO = q("outro", "ну что друзья мои на сегодня моя копилочка", T9_8KM)
 BYE = q("bye", "подписывайтесь на канал ставьте лайк", OUTRO)
 
-JOIN = {1: S1, 2: S2, 3: S3, 4: S4, 5: S5, 6: S6, 7: S7, 8: S8, 9: S9}
-SEG_T0 = {n: JOIN[n] for n in ORDER}
-OUTRO_AT = OUTRO
+FIRST = {1: S1, 2: S2, 3: S3, 4: S4, 5: S5, 6: S6, 7: S7, 8: S8, 9: S9}   # её первое слово сюжета
+SEG = {0: (0.0, S1), 1: (S1, ENDP[2])}
+for _n in range(2, 10):
+    SEG[_n] = (START[_n], ENDP[_n + 1])
+SEG[10] = (START[10], END)
+SEGMENTS[:] = [SEG[i] for i in range(11)]
+CUTS = [(ENDP[n], START[n]) for n in ENDP]   # выброшенные паузы стыков (тишина, речи нет)
+JOIN = {1: S1}
+JOIN.update({n: START[n] for n in range(2, 10)})   # отрезок сюжета стартует сразу после вырезанной паузы
+OUTRO_AT = START[10]
+for _n in ORDER:
+    assert JOIN[_n] <= FIRST[_n] < (ENDP[_n + 1] if _n < 9 else ENDP[10]), ("якорь вне отрезка", _n, JOIN[_n], FIRST[_n])
 
-S.OLGA_HOLD = []      # дублей-стыков не найдено — на этом выпуске не нужны
-S.CAP_BREAKS = []
+S.OLGA_HOLD = list(HOLD)
+S.CAP_BREAKS = list(CUTS)
 
 OLGA_R = (1276, 100, 560, 315)
 RP = (1150, 505, 666, 270)
 MAPBOX_T = (1150, 495, 666, 285)
 CH = (84, 700, 1000, 60)
-WIDE_BOX = (84, 140, 1000, 580)       # ландшафтные/квадратные источники
-PORT_BOX = (690, 130, 535, 713)       # портретные источники (большинство клипов дня) — аспект приблизительный, уточнить на пробах
+WIDE_BOX = (84, 140, 1000, 580)       # ландшафтные источники (какапо 848×464, футбол 720×1280 — середина кадра)
 CH_W = (84, 760, 1000, 60)
+
+# ── кропы (доли кадра 384×848), полосы промерены ЧИСЛОМ в облаке (макс яркость строк, порог 14; прогон 47842409748) +
+# листы-сетки по секунде: внутри полос вырезаны чужие титры/логотипы (правило 29.11: чужие подписи на экране — брак)
+CROP_NASA = (0.0, 0.335, 1.0, 0.600)   # clip-03: полоса 0.222–0.779; сверху титр «US Attorney's Office…» до 0.335, снизу белая плашка «Ex NASA…» с 0.60
+CROP_GUARD = (0.0, 0.515, 1.0, 0.717)  # clip-04: шапка The Guardian 0.284–0.49, подпись Facebook/… до 0.515, видео CCTV до 0.717
+CROP_SING = (0.0, 0.220, 1.0, 0.680)   # clip-05: 10 NEWS 0.18–0.21 сверху, английские субтитры 0.69–0.73 снизу
+CROP_IND = (0.0, 0.173, 1.0, 0.829)    # clip-06: чистые чёрные полосы, титров нет
+CROP_BALI = (0.0, 0.395, 1.0, 0.555)   # clip-07: полоса 0.377–0.624; красный логотип 0.38–0.39, индонезийские титры 0.56–0.62
+CROP_ROBOT = (0.0, 0.405, 1.0, 0.633)  # clip-08: полоса 0.369–0.633; «New York City, USA» и логотип 0.37–0.40
+SRC_W, SRC_H = 384, 848
+
+
+def strip_box(crop, x=84, top=160, scale=2.6, srcw=SRC_W, srch=SRC_H, maxw=1000):
+    """окно под полосу внутри контейнера: ширина ≤2,6× исходной полосы, пропорции полосы"""
+    pw, ph = (crop[2] - crop[0]) * srcw, (crop[3] - crop[1]) * srch
+    w = int(min(maxw, round(pw * scale)))
+    h = int(round(w * ph / pw))
+    return (x, top, w, h)
+
+
+NASA_BOX = strip_box(CROP_NASA, top=140)    # 998×~585
+GUARD_BOX = strip_box(CROP_GUARD, top=200)  # 998×~445
+BALI_BOX = strip_box(CROP_BALI, top=240)    # 998×~354 (полоса всего 136 px — крупнее нельзя)
+ROBOT_BOX = strip_box(CROP_ROBOT, top=180)  # 998×~501
+SING_BOX = (640, 160, 630, 640)             # почти квадрат 384×390 → ×1,64
+IND_BOX = (690, 130, 492, 713)              # портрет 384×556 → ×1,28
 
 _ST = {
     1: (S1, "Украденное колесо лунохода продавали в Facebook", "NASA, США"),
@@ -175,7 +228,7 @@ STORIES = []
 for _n in ORDER:
     _s, _title, _place = _ST[_n]
     _t0 = JOIN[_n]
-    STORIES.append((_t0, _title, _place, 2.4))   # дублей нет — отбивка фиксированной длины
+    STORIES.append((_t0, _title, _place, 2.4 + max(0.0, _s - _t0)))   # отбивка тянется до 2,4 с после её первого слова
     ev(_t0, "whoosh", -14)
 
 NUM = {n: i for i, n in enumerate(ORDER, 1)}
@@ -203,7 +256,7 @@ SP = {n: fit(n, LEN[n]) for n in (1, 3, 4, 5, 6, 8, 9)}   # 2 и 7 — коро�
 
 def chrome(img, t, ticker=True, caps=True, cap_y=S.CAP_Y, t_ticker=None):
     return S.chrome(img, t, k_ticker=1.0 if ticker else 0.0, ticker_items=TICKER, caps=caps, cap_y=cap_y,
-                    t_ticker=t if t_ticker is None else t_ticker)
+                    t_ticker=OUT(t) if t_ticker is None else t_ticker)
 
 
 def olga_frame(t, *layers, lt=None, lt_k=1.0):
@@ -222,8 +275,38 @@ def stinger(img, t, n):
     return S.over(img, S.story_open(t - t0 + SHUT, NUM[n], title, place or "", dur=dur + SHUT))
 
 
+def lt_after(t, n):
+    t0, _, _, dur = STORIES[NUM[n] - 1]
+    return seg(t, t0 + dur + SHUT, t0 + dur + SHUT + 0.6)   # плита уходит до dur+SHUT (шторка вошла заранее, red_wipe)
+
+
 def stinger_base(t, n, lt):
-    return olga_frame(t, lt=lt, lt_k=seg(t, CONTENT_AT[n] - LT_HOLD, CONTENT_AT[n] - LT_HOLD + 0.6))
+    """кадр под отбивкой: пока тянется хвост перехода дублей (OLGA_HOLD) — студийный фон без ведущей (его слово 04.12:
+    «на стыках ведущая не должна замирать… вообще»); дальше — ведущая живьём с нижней третью после ухода шторки"""
+    if S.olga_hold(t) is not None:
+        return chrome(C.studio_bg(t, 1.0), t)
+    return olga_frame(t, lt=lt, lt_k=lt_after(t, n))
+
+
+def red_wipe(img, k):
+    """красная шторка story_open (та же геометрия, k 0..1 — вход слева направо) поверх кадра: закрывает хвост отрезка перед склейкой"""
+    if k <= 0:
+        return img
+    im = C.layer()
+    d = ImageDraw.Draw(im)
+    x_in = C.lerp(-W * 0.6, W * 1.3, C.out_cubic(min(1.0, k))) * C.SS
+    x_out = -W * 0.6 * C.SS
+    d.polygon([(x_out - 380 * C.SS, 0), (x_in, 0), (x_in - 380 * C.SS, H * C.SS), (x_out - 760 * C.SS, H * C.SS)], fill=C.RED + (255,))
+    return S.over(img, C.done(im))
+
+
+def wipe_k(m):
+    """доля входа шторки для мастер-времени m: в конце каждого отрезка, кроме последнего"""
+    for a, b in SEGMENTS[:-1]:
+        if a <= m < b:
+            w0 = min(b - WIPE_IN, next((s0 for (s0, _) in HOLD if s0 <= b <= s0 + 3.0), b))
+            return seg(m, w0, b - 0.12)
+    return 0.0
 
 
 def entry(t, t0, d=0.35):
@@ -287,27 +370,28 @@ def line(k, text, x, y, px=34, color=C.GREY, kind="head_l"):
 # Три вспышки по 2 кадра каждая, во весь экран, без рамок/подписей — зритель замечает, но не разбирается.
 # Привязаны к словам анонса: бизнес-космического (NASA) · футбол в небесах (Китай) · бабушка (Британия).
 BYTES = [
-    (0.4, "clip-03.mp4", 4.0),                 # первая вспышка — сразу, не ждать слова «бизнес»
-    (T_BIZNES + 0.75, "clip-03.mp4", 14.0),
-    (T_FUTBOL, "clip-09.mp4", 1.0),
-    (T_FUTBOL + 0.8, "clip-09.mp4", 6.0),
-    (T_BABUSHKA, "clip-04.mp4", 3.0),
+    (0.4, "clip-03.mp4", 4.0, CROP_NASA),              # первая вспышка — сразу, не ждать слова «бизнес»
+    (T_BIZNES + 0.75, "clip-03.mp4", 14.0, CROP_NASA),
+    (T_FUTBOL, "clip-09.mp4", 1.0, None),
+    (T_FUTBOL + 0.8, "clip-09.mp4", 6.0, None),
+    (T_BABUSHKA, "clip-04.mp4", 13.0, CROP_GUARD),     # с 11-й с — другой ракурс CCTV, человек во дворе
 ]
 
 
 def sc01(t):
     img = C.studio_bg(t, 1.0)
     cur = None
-    for t0, nm, src in BYTES:
-        if t >= t0:
-            cur = (t0, nm, src)
+    for b in BYTES:
+        if t >= b[0]:
+            cur = b
     if cur is not None:
-        t0, nm, src = cur
-        img = V(nm, src, (W, H), None, speed=1.0).at(t - t0)   # сам кадр клипа во весь экран, без рамки
+        t0, nm, src, cr = cur
+        img = V(nm, src, (W, H), cr, speed=1.0).at(t - t0)   # сам кадр клипа во весь экран, без рамки
         img = flash_in(img, t, t0)
     k_title = seg(t, TITLE, TITLE + 1.2)
     # без текстового перечня сюжетов поверх вспышек: анонс — её слова и сами кадры (ALPHA 0.1, не «перечислять»)
-    layers = [S.olga_window(t, seg(t, 0.0, 0.5), box=(1516, 720, 320, 180))]
+    # окно ведущей гаснет к началу стыка 8,63 (переход дублей в маленьком окне — тоже замирание)
+    layers = [S.olga_window(t, seg(t, 0.0, 0.5) * (1 - seg(t, HOLD[0][0] - 0.3, HOLD[0][0])), box=(1516, 720, 320, 180))]
     img = S.over(img, *[l for l in layers if l is not None])
     if k_title > 0:
         img = S.over(img, S.title_card(k_title, cy=790))
@@ -327,12 +411,12 @@ ev(S1, "swoosh", -16); ev(T1_FB, "click", -20)
 
 def sc03(t):
     t0 = CONTENT_AT[1]
-    fr = V("clip-03.mp4", 0.0, PORT_BOX[2:], None, speed=SP[1], src_end=LEN[1]).at(t - t0)
+    fr = V("clip-03.mp4", 0.0, NASA_BOX[2:], CROP_NASA, speed=SP[1], src_end=LEN[1]).at(t - t0)
     right = [S.panel(RP, entry(t, t0, 0.5), title="Дело о колесе"),
              rows_by_cues((1180, 575, 620, 180), [("Стоимость колеса", "более 40 тысяч долларов"), ("Продавал за", "2 тысячи долларов в Facebook")],
                           t, [t0 + 0.3, T1_FB], px=22, label_px=15)]
-    chips = S.chips_by_cues(CH, [("Попалось на глаза", "сотруднику NASA"), ("Итог", "признал вину")], t, [T1_POPALOS, T1_VINU])
-    return vbox(t, t0, fr, "США · деталь лунохода NASA", PORT_BOX, right=right, chips=chips)
+    chips = S.chips_by_cues(CH_W, [("Попалось на глаза", "сотруднику NASA"), ("Итог", "признал вину")], t, [T1_POPALOS, T1_VINU])
+    return vbox(t, t0, fr, "США · деталь лунохода NASA", NASA_BOX, right=right, chips=chips)
 
 
 ev(T1_POPALOS, "tick", -20); ev(T1_VINU, "tick", -20)
@@ -366,13 +450,13 @@ ev(S3, "swoosh", -16); ev(T3_CROC, "click", -20)
 
 def sc07(t):
     t0 = CONTENT_AT[3]
-    fr = V("clip-05.mp4", 0.0, PORT_BOX[2:], None, speed=SP[3], src_end=LEN[3]).at(t - t0)
+    fr = V("clip-05.mp4", 0.0, SING_BOX[2:], CROP_SING, speed=SP[3], src_end=37.5).at(t - t0)   # хвост с 38 с — заставка 10 News
     right = [S.panel(RP, entry(t, t0, 0.5), title="Фейковый крокодил"),
              rows_by_cues((1180, 575, 620, 180), [("Где", "водохранилище в Сингапуре"), ("Сделал фото", "при помощи нейросети")],
                           t, [t0 + 0.3, T3_CROC], px=22, label_px=15)]
     chips = S.chips_by_cues(CH, [("Из-за фейка", "приостановили работу, искали рептилию"), ("Итог", "автору объявили обвинения")],
                              t, [T3_SUSPEND, T3_OBVIN])
-    return vbox(t, t0, fr, "Сингапур · поиски виртуального крокодила", PORT_BOX, right=right, chips=chips)
+    return vbox(t, t0, fr, "Сингапур · поиски виртуального крокодила", SING_BOX, right=right, chips=chips)
 
 
 ev(T3_SUSPEND, "tick", -20); ev(T3_OBVIN, "tick", -20)
@@ -387,13 +471,13 @@ ev(S4, "swoosh", -16); ev(T4_AVENUE, "click", -20)
 
 def sc09(t):
     t0 = CONTENT_AT[4]
-    fr = V("clip-08.mp4", 0.0, PORT_BOX[2:], None, speed=SP[4], src_end=LEN[4]).at(t - t0)
+    fr = V("clip-08.mp4", 0.0, ROBOT_BOX[2:], CROP_ROBOT, speed=SP[4], src_end=LEN[4]).at(t - t0)
     right = [S.panel(RP, entry(t, t0, 0.5), title="Прогулка по Манхэттену"),
              rows_by_cues((1180, 575, 620, 180), [("Где", "Пятая авеню, Нью-Йорк"), ("Цена", "89 тысяч долларов")],
                           t, [t0 + 0.3, T4_89K], px=22, label_px=15)]
-    chips = S.chips_by_cues(CH, [("По пути", "заглянул к киоску с хот-догами"), ("Реакция прохожих", "жестикулирует, привлекает внимание")],
+    chips = S.chips_by_cues(CH_W, [("По пути", "заглянул к киоску с хот-догами"), ("Реакция прохожих", "жестикулирует, привлекает внимание")],
                              t, [T4_HOTDOG, t0 + 0.6])
-    return vbox(t, t0, fr, "Нью-Йорк · робот на Пятой авеню", PORT_BOX, right=right, chips=chips)
+    return vbox(t, t0, fr, "Нью-Йорк · робот на Пятой авеню", ROBOT_BOX, right=right, chips=chips)
 
 
 ev(T4_HOTDOG, "tick", -20); ev(T4_89K, "tick", -20)
@@ -408,12 +492,12 @@ ev(S5, "swoosh", -16); ev(T5_COMPANY, "click", -20)
 
 def sc11(t):
     t0 = CONTENT_AT[5]
-    fr = V("clip-07.mp4", 0.0, PORT_BOX[2:], None, speed=SP[5], src_end=LEN[5]).at(t - t0)
+    fr = V("clip-07.mp4", 0.0, BALI_BOX[2:], CROP_BALI, speed=SP[5], src_end=LEN[5]).at(t - t0)
     right = [S.panel(RP, entry(t, t0, 0.5), title="Полёт над Бали"),
              rows_by_cues((1180, 575, 620, 160), [("Показала", "китайская компания")], t, [T5_COMPANY], px=22, label_px=15)]
-    chips = S.chips_by_cues(CH, [("Плюс", "ни ям тебе, ни лежачих полицейских"), ("Вопрос без ответа", "что делать, если кончится топливо")],
+    chips = S.chips_by_cues(CH_W, [("Плюс", "ни ям тебе, ни лежачих полицейских"), ("Вопрос без ответа", "что делать, если кончится топливо")],
                              t, [t0 + 0.6, T5_QUESTION])
-    return vbox(t, t0, fr, "Бали · лётные испытания", PORT_BOX, right=right, chips=chips)
+    return vbox(t, t0, fr, "Бали · лётные испытания", BALI_BOX, right=right, chips=chips)
 
 
 ev(T5_QUESTION, "tick", -20)
@@ -428,12 +512,12 @@ ev(S6, "swoosh", -16); ev(T6_SCOOTER, "click", -20)
 
 def sc13(t):
     t0 = CONTENT_AT[6]
-    fr = V("clip-04.mp4", 0.0, PORT_BOX[2:], None, speed=SP[6], src_end=LEN[6]).at(t - t0)
+    fr = V("clip-04.mp4", 0.0, GUARD_BOX[2:], CROP_GUARD, speed=SP[6], src_end=LEN[6]).at(t - t0)
     right = [S.panel(RP, entry(t, t0, 0.5), title="Операция «Гринч»"),
              rows_by_cues((1180, 575, 620, 160), [("Транспорт", "электросамокат")], t, [T6_SCOOTER], px=22, label_px=15)]
-    chips = S.chips_by_cues(CH, [("Сделала", "отключила чужую рождественскую иллюминацию"), ("В сети", "уже прозвали бабушкой гринчем")],
+    chips = S.chips_by_cues(CH_W, [("Сделала", "отключила чужую рождественскую иллюминацию"), ("В сети", "уже прозвали бабушкой гринчем")],
                              t, [T6_OTKL, T6_GRINCH])
-    return vbox(t, t0, fr, "Великобритания · бабушка-гринч", PORT_BOX, right=right, chips=chips)
+    return vbox(t, t0, fr, "Великобритания · камера у дома", GUARD_BOX, right=right, chips=chips)
 
 
 ev(T6_OTKL, "tick", -20); ev(T6_GRINCH, "tick", -20)
@@ -483,12 +567,12 @@ ev(S8, "swoosh", -16); ev(T8_25SM, "click", -20)
 
 def sc18(t):
     t0 = CONTENT_AT[8]
-    fr = V("clip-02.mp4", 0.0, PORT_BOX[2:], None, speed=SP[8], src_end=LEN[8]).at(t - t0)
+    fr = V("clip-02.mp4", 0.0, (400, 713), None, speed=SP[8], src_end=LEN[8]).at(t - t0)   # 464×848 без полос; монтаж чужих новостных экранов — на его отсмотр
     right = [S.panel(RP, entry(t, t0, 0.5), title="Рекорд Гиннесса"),
              rows_by_cues((1180, 575, 620, 160), [("Размер", "меньше 2,5 сантиметра")], t, [T8_25SM], px=22, label_px=15)]
     chips = S.chips_by_cues(CH, [("На создание ушло", "почти год"), ("Важно", "это не игрушка — рабочий фотоаппарат")],
                              t, [T8_YEAR, t0 + 0.6])
-    return vbox(t, t0, fr, "Австралия · самый маленький фотоаппарат", PORT_BOX, right=right, chips=chips)
+    return vbox(t, t0, fr, "Австралия · самый маленький фотоаппарат", (720, 130, 400, 713), right=right, chips=chips)
 
 
 ev(T8_YEAR, "tick", -20)
@@ -503,20 +587,25 @@ ev(S9, "swoosh", -16); ev(T9_8KM, "click", -20)
 
 def sc20(t):
     t0 = CONTENT_AT[9]
-    fr = V("clip-06.mp4", 0.0, PORT_BOX[2:], None, speed=SP[9], src_end=LEN[9]).at(t - t0)
+    fr = V("clip-06.mp4", 0.0, IND_BOX[2:], CROP_IND, speed=SP[9], src_end=LEN[9]).at(t - t0)
     right = [S.panel(RP, entry(t, t0, 0.5), title="Необычный маршрут"),
              rows_by_cues((1180, 575, 620, 160), [("Прошёл", "почти 8 километров")], t, [T9_8KM], px=22, label_px=15)]
     chips = S.chips_by_cues(CH, [("Задача", "не уронить мячик между клюшками для гольфа")], t, [t0 + 0.6])
-    return vbox(t, t0, fr, "Индия · мячик между клюшками", PORT_BOX, right=right, chips=chips)
+    return vbox(t, t0, fr, "Индия · мячик между клюшками", IND_BOX, right=right, chips=chips)
 
 
 # ────────────────────────────────────────────────────────────── финал
 def sc21(t):
-    k = seg(t, OUTRO_AT, OUTRO_AT + 0.5)
+    if S.olga_hold(t) is not None:   # хвост перехода дублей перед прощанием — студийный фон без ведущей
+        k = seg(t, OUTRO_AT, OUTRO_AT + 0.5)
+        img = S.over(C.studio_bg(t, 1.0), S.kicker_line(k, "Ваша очередь", x=84, y=150),
+                     line(k, "Что удивило, рассмешило, возмутило — в комментарии", 84, 230, 54, C.WHITE, "head"))
+        return flash_in(chrome(img, t), t, OUTRO_AT)
+    k = seg(t, OUTRO + 1.0, OUTRO + 2.0)
     img = olga_frame(t)
     if k > 0:
         img = S.over(img, S.kicker_line(k, "Делитесь в комментариях своим мнением", x=84, y=860))
-    return flash_in(img, t, OUTRO_AT)
+    return flash_in(img, t, HOLD[-1][1])
 
 
 _B0 = [
@@ -536,7 +625,8 @@ _B0 = [
 
 def _wrap_master(fn):
     def w(o, fn=fn):
-        return fn(MASTER(o))
+        m = MASTER(o)
+        return red_wipe(fn(m), wipe_k(m))
     w.__name__ = fn.__name__
     return w
 
@@ -554,7 +644,7 @@ for i, (sid, t0, fn) in enumerate(_B):
 BY_ID = {s["id"]: s for s in SCENES}
 
 
-# ── для sborka.py: всё в ВРЕМЕНИ РОЛИКА (= мастер-времени, стыков нет)
+# ── для sborka.py: всё в ВРЕМЕНИ РОЛИКА (паузы стыков вырезаны — см. CUTS)
 EVENTS_OUT = [(OUT(t), snd, db) for (t, snd, db) in EVENTS if IN(t)]
 VOICE_PIECES = [(OUT(a), a, b - a) for a, b in SEGMENTS]
 VOICE_DUCKS_OUT = []

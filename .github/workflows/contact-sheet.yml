@@ -5,8 +5,46 @@ on:
       sources:
         description: "релиз с исходниками"
         default: "sources-05-12"
+      sheets:
+        description: "контактные листы по клипам релиза (yes/пусто)"
+        default: "yes"
+      golos:
+        description: "извлечь golos/olga.mp3 из golos/olga.mov + скан стыков дублей proverka.py perehody (yes/пусто)"
+        default: ""
 jobs:
+  golos:
+    if: github.event.inputs.golos == 'yes'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install --quiet numpy imageio-ffmpeg
+      - name: ffmpeg
+        run: |
+          python3 - <<'EOF'
+          import imageio_ffmpeg, os
+          p = imageio_ffmpeg.get_ffmpeg_exe()
+          os.makedirs(os.path.expanduser("~/.local/bin"), exist_ok=True)
+          os.symlink(p, os.path.expanduser("~/.local/bin/ffmpeg"))
+          EOF
+      - name: golos/olga.mp3 из мастер-видео
+        run: |
+          cd engine
+          ffmpeg -nostdin -loglevel error -y -i golos/olga.mov -vn -acodec libmp3lame -q:a 2 golos/olga.mp3
+          ffmpeg -i golos/olga.mov 2>&1 | grep Duration
+          ffmpeg -i golos/olga.mp3 2>&1 | grep Duration
+          mkdir -p "$GITHUB_WORKSPACE/golos_out" && cp golos/olga.mp3 "$GITHUB_WORKSPACE/golos_out/"
+      - name: Стыки дублей (proverka.py perehody golos/olga.mov)
+        run: |
+          cd engine
+          python3 proverka.py perehody golos/olga.mov | tee "$GITHUB_WORKSPACE/golos_out/perehody.txt"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: olga-golos
+          path: golos_out/*
+          retention-days: 3
   sheet:
+    if: github.event.inputs.sheets == 'yes'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

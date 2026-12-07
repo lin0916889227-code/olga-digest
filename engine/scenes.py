@@ -191,6 +191,16 @@ NEXT_T0 = {n: (JOIN[ORDER[NUM[n]]] if NUM[n] < len(ORDER) else OUTRO_AT) for n i
 WINDOW = {n: NEXT_T0[n] - CONTENT_AT[n] for n in ORDER}
 
 
+def fit(n, length):
+    """скорость клипа, чтобы он покрыл окно сцены без замирания на последнем кадре (не быстрее 1×)"""
+    return min(1.0, round(length / WINDOW[n] - 0.01, 2))
+
+
+# длины клипов (ffprobe при промере папки) и подобранная скорость — клип короче окна замедляется
+LEN = {1: 36.0, 2: 10.1, 3: 39.0, 4: 52.4, 5: 51.1, 6: 23.3, 7: 12.1, 8: 25.9, 9: 25.3}
+SP = {n: fit(n, LEN[n]) for n in (1, 3, 4, 5, 6, 8, 9)}   # 2 и 7 — короткие ролики, идут ×0,6/×0,5 по кругу (loop)
+
+
 def chrome(img, t, ticker=True, caps=True, cap_y=S.CAP_Y, t_ticker=None):
     return S.chrome(img, t, k_ticker=1.0 if ticker else 0.0, ticker_items=TICKER, caps=caps, cap_y=cap_y,
                     t_ticker=t if t_ticker is None else t_ticker)
@@ -293,9 +303,7 @@ def sc01(t):
             cur = (t0, nm, src)
     if cur is not None:
         t0, nm, src = cur
-        fr = V(nm, src, (W, H), None, speed=1.0).at(t - t0)
-        k = seg(t, t0, t0 + 0.08)
-        img = S.over(fr, S.alpha(C.studio_bg(t, 1.0), 0))  # основа — сам кадр клипа во весь экран
+        img = V(nm, src, (W, H), None, speed=1.0).at(t - t0)   # сам кадр клипа во весь экран, без рамки
         img = flash_in(img, t, t0)
     k_title = seg(t, TITLE, TITLE + 1.2)
     k_out = smoother(seg(t, TITLE - 0.3, TITLE + 0.3))
@@ -324,7 +332,7 @@ ev(S1, "swoosh", -16); ev(T1_FB, "click", -20)
 
 def sc03(t):
     t0 = CONTENT_AT[1]
-    fr = V("clip-03.mp4", 0.0, PORT_BOX[2:], None, src_end=min(36.0, WINDOW[1])).at(t - t0)
+    fr = V("clip-03.mp4", 0.0, PORT_BOX[2:], None, speed=SP[1], src_end=LEN[1]).at(t - t0)
     right = [S.panel(RP, entry(t, t0, 0.5), title="Дело о колесе"),
              rows_by_cues((1180, 575, 620, 180), [("Стоимость колеса", "более 40 тысяч долларов"), ("Продавал за", "2 тысячи долларов в Facebook")],
                           t, [t0 + 0.3, T1_FB], px=22, label_px=15)]
@@ -363,7 +371,7 @@ ev(S3, "swoosh", -16); ev(T3_CROC, "click", -20)
 
 def sc07(t):
     t0 = CONTENT_AT[3]
-    fr = V("clip-05.mp4", 0.0, PORT_BOX[2:], None, src_end=min(39.0, WINDOW[3])).at(t - t0)
+    fr = V("clip-05.mp4", 0.0, PORT_BOX[2:], None, speed=SP[3], src_end=LEN[3]).at(t - t0)
     right = [S.panel(RP, entry(t, t0, 0.5), title="Фейковый крокодил"),
              rows_by_cues((1180, 575, 620, 180), [("Где", "водохранилище в Сингапуре"), ("Сделал фото", "при помощи нейросети")],
                           t, [t0 + 0.3, T3_CROC], px=22, label_px=15)]
@@ -384,7 +392,7 @@ ev(S4, "swoosh", -16); ev(T4_AVENUE, "click", -20)
 
 def sc09(t):
     t0 = CONTENT_AT[4]
-    fr = V("clip-08.mp4", 0.0, PORT_BOX[2:], None, src_end=min(52.4, WINDOW[4])).at(t - t0)
+    fr = V("clip-08.mp4", 0.0, PORT_BOX[2:], None, speed=SP[4], src_end=LEN[4]).at(t - t0)
     right = [S.panel(RP, entry(t, t0, 0.5), title="Прогулка по Манхэттену"),
              rows_by_cues((1180, 575, 620, 180), [("Где", "Пятая авеню, Нью-Йорк"), ("Цена", "89 тысяч долларов")],
                           t, [t0 + 0.3, T4_89K], px=22, label_px=15)]
@@ -405,7 +413,7 @@ ev(S5, "swoosh", -16); ev(T5_COMPANY, "click", -20)
 
 def sc11(t):
     t0 = CONTENT_AT[5]
-    fr = V("clip-07.mp4", 0.0, PORT_BOX[2:], None, src_end=min(51.1, WINDOW[5])).at(t - t0)
+    fr = V("clip-07.mp4", 0.0, PORT_BOX[2:], None, speed=SP[5], src_end=LEN[5]).at(t - t0)
     right = [S.panel(RP, entry(t, t0, 0.5), title="Полёт над Бали"),
              rows_by_cues((1180, 575, 620, 160), [("Показала", "китайская компания")], t, [T5_COMPANY], px=22, label_px=15)]
     chips = S.chips_by_cues(CH, [("Плюс", "ни ям тебе, ни лежачих полицейских"), ("Вопрос без ответа", "что делать, если кончится топливо")],
@@ -425,7 +433,7 @@ ev(S6, "swoosh", -16); ev(T6_SCOOTER, "click", -20)
 
 def sc13(t):
     t0 = CONTENT_AT[6]
-    fr = V("clip-04.mp4", 0.0, PORT_BOX[2:], None, src_end=min(23.3, WINDOW[6])).at(t - t0)
+    fr = V("clip-04.mp4", 0.0, PORT_BOX[2:], None, speed=SP[6], src_end=LEN[6]).at(t - t0)
     right = [S.panel(RP, entry(t, t0, 0.5), title="Операция «Гринч»"),
              rows_by_cues((1180, 575, 620, 160), [("Транспорт", "электросамокат")], t, [T6_SCOOTER], px=22, label_px=15)]
     chips = S.chips_by_cues(CH, [("Сделала", "отключила чужую рождественскую иллюминацию"), ("В сети", "уже прозвали бабушкой гринчем")],
@@ -463,7 +471,7 @@ def sc16(t):
     photos = ["photo-01.jpg", "photo-02.jpg", "photo-03.jpg"]
     dur = max(8.0, (NEXT_T0[7] - t0) / len(photos))
     i = min(len(photos) - 1, int((t - t0) // dur))
-    fr = C.kb(photos[i], (t - t0 - i * dur), size=WIDE_BOX[2:])
+    fr = C.kb(C.foto(photos[i]), (t - t0 - i * dur), size=WIDE_BOX[2:], dur=dur)
     right = [S.panel((1276, 110, 560, 220), entry(t, t0, 0.5), title="Спасённые от вымирания"),
              rows_by_cues((1306, 180, 500, 140), [("1995 год", "осталось 51 особь"), ("Сегодня", "уже 325 особей")],
                           t, [T7_1995, T7_325], px=22, label_px=15)]
@@ -480,7 +488,7 @@ ev(S8, "swoosh", -16); ev(T8_25SM, "click", -20)
 
 def sc18(t):
     t0 = CONTENT_AT[8]
-    fr = V("clip-02.mp4", 0.0, PORT_BOX[2:], None, src_end=min(25.9, WINDOW[8])).at(t - t0)
+    fr = V("clip-02.mp4", 0.0, PORT_BOX[2:], None, speed=SP[8], src_end=LEN[8]).at(t - t0)
     right = [S.panel(RP, entry(t, t0, 0.5), title="Рекорд Гиннесса"),
              rows_by_cues((1180, 575, 620, 160), [("Размер", "меньше 2,5 сантиметра")], t, [T8_25SM], px=22, label_px=15)]
     chips = S.chips_by_cues(CH, [("На создание ушло", "почти год"), ("Важно", "это не игрушка — рабочий фотоаппарат")],
@@ -500,7 +508,7 @@ ev(S9, "swoosh", -16); ev(T9_8KM, "click", -20)
 
 def sc20(t):
     t0 = CONTENT_AT[9]
-    fr = V("clip-06.mp4", 0.0, PORT_BOX[2:], None, src_end=min(25.3, WINDOW[9])).at(t - t0)
+    fr = V("clip-06.mp4", 0.0, PORT_BOX[2:], None, speed=SP[9], src_end=LEN[9]).at(t - t0)
     right = [S.panel(RP, entry(t, t0, 0.5), title="Необычный маршрут"),
              rows_by_cues((1180, 575, 620, 160), [("Прошёл", "почти 8 километров")], t, [T9_8KM], px=22, label_px=15)]
     chips = S.chips_by_cues(CH, [("Задача", "не уронить мячик между клюшками для гольфа")], t, [t0 + 0.6])

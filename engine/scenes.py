@@ -287,7 +287,7 @@ def line(k, text, x, y, px=34, color=C.GREY, kind="head_l"):
 # Три вспышки по 2 кадра каждая, во весь экран, без рамок/подписей — зритель замечает, но не разбирается.
 # Привязаны к словам анонса: бизнес-космического (NASA) · футбол в небесах (Китай) · бабушка (Британия).
 BYTES = [
-    (T_BIZNES, "clip-03.mp4", 4.0),
+    (0.4, "clip-03.mp4", 4.0),                 # первая вспышка — сразу, не ждать слова «бизнес»
     (T_BIZNES + 0.75, "clip-03.mp4", 14.0),
     (T_FUTBOL, "clip-09.mp4", 1.0),
     (T_FUTBOL + 0.8, "clip-09.mp4", 6.0),
@@ -306,13 +306,8 @@ def sc01(t):
         img = V(nm, src, (W, H), None, speed=1.0).at(t - t0)   # сам кадр клипа во весь экран, без рамки
         img = flash_in(img, t, t0)
     k_title = seg(t, TITLE, TITLE + 1.2)
-    k_out = smoother(seg(t, TITLE - 0.3, TITLE + 0.3))
-    layers = []
-    kk = seg(t, 0.2, 0.8)
-    if k_out < 1:
-        layers.append(S.alpha(S.kicker_line(kk, "Сегодня в выпуске", x=84, y=150), 1 - k_out))
-        layers.append(S.alpha(line(kk, "Бизнес космического масштаба, футбол в небесах, бабушка-гринч", 84, 230, 46, C.WHITE, "head"), 1 - k_out))
-    layers.append(S.olga_window(t, seg(t, 0.0, 0.5), box=(1516, 720, 320, 180)))
+    # без текстового перечня сюжетов поверх вспышек: анонс — её слова и сами кадры (ALPHA 0.1, не «перечислять»)
+    layers = [S.olga_window(t, seg(t, 0.0, 0.5), box=(1516, 720, 320, 180))]
     img = S.over(img, *[l for l in layers if l is not None])
     if k_title > 0:
         img = S.over(img, S.title_card(k_title, cy=790))
@@ -472,8 +467,8 @@ def sc16(t):
     dur = max(8.0, (NEXT_T0[7] - t0) / len(photos))
     i = min(len(photos) - 1, int((t - t0) // dur))
     fr = C.kb(C.foto(photos[i]), (t - t0 - i * dur), size=WIDE_BOX[2:], dur=dur)
-    right = [S.panel((1276, 110, 560, 220), entry(t, t0, 0.5), title="Спасённые от вымирания"),
-             rows_by_cues((1306, 180, 500, 140), [("1995 год", "осталось 51 особь"), ("Сегодня", "уже 325 особей")],
+    right = [S.panel(RP, entry(t, t0, 0.5), title="Спасённые от вымирания"),   # не под окном ведущей (было (1276,110) — накладка)
+             rows_by_cues((1180, 575, 620, 180), [("1995 год", "осталось 51 особь"), ("Сегодня", "уже 325 особей")],
                           t, [T7_1995, T7_325], px=22, label_px=15)]
     return vbox(t, t0, fr, "Новая Зеландия · какапо крупным планом", WIDE_BOX, right=right)
 

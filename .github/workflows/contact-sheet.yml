@@ -11,7 +11,73 @@ on:
       golos:
         description: "извлечь golos/olga.mp3 из golos/olga.mov + скан стыков дублей proverka.py perehody (yes/пусто)"
         default: ""
+      bands:
+        description: "полосы/плашки клипов числом + листы по секунде в родном разрешении с сеткой 10 % (yes/пусто)"
+        default: ""
 jobs:
+  bands:
+    if: github.event.inputs.bands == 'yes'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install --quiet pillow numpy imageio-ffmpeg
+      - name: Исходники
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: mkdir -p src && gh release download "${{ github.event.inputs.sources }}" -R "${{ github.repository }}" -D src -p 'clip-*.mp4' --clobber
+      - name: Полосы числом + листы по секунде
+        run: |
+          mkdir -p bands
+          python3 - <<'EOF'
+          import glob, os, subprocess
+          import numpy as np
+          import imageio_ffmpeg
+          from PIL import Image, ImageDraw
+          ff = imageio_ffmpeg.get_ffmpeg_exe()
+          for f in sorted(glob.glob("src/clip-*.mp4")):
+              name = os.path.basename(f)[:-4]
+              d = f"/tmp/{name}"; os.makedirs(d, exist_ok=True)
+              subprocess.run([ff, "-nostdin", "-loglevel", "error", "-i", f, "-vf", "fps=1", "-q:v", "3", f"{d}/%03d.jpg"], check=False)
+              frames = sorted(glob.glob(f"{d}/*.jpg"))
+              if not frames:
+                  print(name, "нет кадров"); continue
+              ims = [np.asarray(Image.open(p).convert("RGB")).max(axis=2) for p in frames]
+              H, W = ims[0].shape
+              stack = np.stack(ims)                      # (n, H, W)
+              rows = stack.max(axis=(0, 2))              # макс яркость по строкам за весь клип
+              cols = stack.max(axis=(0, 1))
+              def bands(v, thr=14):
+                  nz = np.where(v > thr)[0]
+                  return (nz[0] / len(v), (nz[-1] + 1) / len(v)) if len(nz) else (0, 1)
+              r0, r1 = bands(rows); c0, c1 = bands(cols)
+              # то же по каждому кадру — где картинка «живёт» в среднем (плашки/титры могут быть ярче полос)
+              per = [bands(im.max(axis=1)) for im in ims]
+              print(f"{name}: {W}x{H}, {len(frames)} с; строки {r0:.3f}–{r1:.3f}, столбцы {c0:.3f}–{c1:.3f}; "
+                    f"по кадрам строки: мин.верх {min(p[0] for p in per):.3f} макс.низ {max(p[1] for p in per):.3f}")
+              # лист: кадры по секунде, ширина плитки 240, сетка 10 % с подписями
+              tw = 240; th = int(H * tw / W)
+              cols_n = 8; rows_n = (len(frames) + cols_n - 1) // cols_n
+              sheet = Image.new("RGB", (cols_n * (tw + 6), rows_n * (th + 18)), (20, 20, 24))
+              dr = ImageDraw.Draw(sheet)
+              for i, p in enumerate(frames):
+                  im = Image.open(p).convert("RGB").resize((tw, th))
+                  x, y = (i % cols_n) * (tw + 6), (i // cols_n) * (th + 18)
+                  sheet.paste(im, (x, y + 14))
+                  dr.text((x + 2, y), f"{name} {i} с", fill=(255, 255, 255))
+                  for k in range(1, 10):
+                      yy = y + 14 + int(th * k / 10)
+                      dr.line([(x, yy), (x + tw, yy)], fill=(255, 60, 60) if k == 5 else (255, 220, 0), width=1)
+                      dr.text((x + 2, yy - 10), f"{k/10:.1f}", fill=(255, 220, 0))
+                  for k in range(1, 10):
+                      xx = x + int(tw * k / 10)
+                      dr.line([(xx, y + 14), (xx, y + 14 + th)], fill=(90, 90, 255), width=1)
+              sheet.save(f"bands/СЕТКА-{name}.jpg", quality=85)
+          EOF
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bands
+          path: bands/*
+          retention-days: 3
   golos:
     if: github.event.inputs.golos == 'yes'
     runs-on: ubuntu-latest
@@ -38,6 +104,47 @@ jobs:
         run: |
           cd engine
           python3 proverka.py perehody golos/olga.mov | tee "$GITHUB_WORKSPACE/golos_out/perehody.txt"
+      - name: Границы отрезков по звуку (самая длинная пауза RMS < −50 дБ внутри каждого стыка; правило 04.12)
+        run: |
+          cd engine
+          python3 - <<'EOF'
+          import json, os, re, subprocess
+          import numpy as np
+          txt = open(os.environ["GITHUB_WORKSPACE"] + "/golos_out/perehody.txt", encoding="utf-8").read()
+          holds = eval(re.search(r"S\.OLGA_HOLD = (\[.*\])", txt).group(1))
+          raw = subprocess.run(["ffmpeg", "-nostdin", "-loglevel", "error", "-i", "golos/olga.mov", "-vn", "-ac", "1",
+                                "-ar", "16000", "-f", "f32le", "-"], capture_output=True, check=True).stdout
+          a = np.frombuffer(raw, np.float32)
+          step = 160  # 10 мс
+          n = len(a) // step
+          rms = np.sqrt((a[:n * step].reshape(n, step) ** 2).mean(axis=1))
+          db = 20 * np.log10(np.maximum(rms, 1e-9))
+          words = []
+          for s in json.load(open("golos/olga.json", encoding="utf-8")):
+              words += s.get("words", [])
+          out = []
+          for (h0, h1) in holds:
+              i0, i1 = int((h0 - 0.4) * 100), int((h1 + 0.8) * 100)
+              quiet = db[i0:i1] < -50
+              best, cur, start = (0, 0, 0), 0, 0
+              for i, q in enumerate(quiet):
+                  if q:
+                      if cur == 0:
+                          start = i
+                      cur += 1
+                      if cur > best[0]:
+                          best = (cur, start, i + 1)
+                  else:
+                      cur = 0
+              p0, p1 = (i0 + best[1]) / 100, (i0 + best[2]) / 100
+              last = max([w["t1"] for w in words if w["t1"] <= h1 + 0.8 and w["t0"] < h0], default=None)
+              first = min([w["t0"] for w in words if w["t0"] >= h0 - 0.4], default=None)
+              out.append({"hold": [h0, h1], "pause": [round(p0, 2), round(p1, 2)], "pause_len": round(p1 - p0, 2),
+                          "ENDP": round(p0 + 0.12, 2), "START": round(p1 - 0.08, 2),
+                          "last_word_t1": last, "first_word_t0": first})
+              print(out[-1])
+          json.dump(out, open(os.environ["GITHUB_WORKSPACE"] + "/golos_out/styki.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+          EOF
       - uses: actions/upload-artifact@v4
         with:
           name: olga-golos

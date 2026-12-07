@@ -1,0 +1,50 @@
+name: contact-sheet
+on:
+  workflow_dispatch:
+    inputs:
+      sources:
+        description: "релиз с исходниками"
+        default: "sources-05-12"
+jobs:
+  sheet:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install --quiet pillow imageio-ffmpeg
+      - name: Исходники
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: mkdir -p src && gh release download "${{ github.event.inputs.sources }}" -R "${{ github.repository }}" -D src --clobber
+      - name: Контактные листы по клипам
+        run: |
+          python3 - <<'EOF'
+          import glob, subprocess
+          import imageio_ffmpeg
+          from PIL import Image
+
+          ff = imageio_ffmpeg.get_ffmpeg_exe()
+          files = sorted(glob.glob("src/clip-*.mp4"))
+          for f in files:
+              name = f.split("/")[-1].rsplit(".", 1)[0]
+              out_pattern = f"/tmp/{name}-%02d.jpg"
+              subprocess.run([ff, "-nostdin", "-loglevel", "error", "-i", f,
+                              "-vf", "fps=1/1.5,scale=320:-2", "-q:v", "4", out_pattern], check=False)
+              frames = sorted(glob.glob(f"/tmp/{name}-*.jpg"))
+              if not frames:
+                  print(name, "— нет кадров")
+                  continue
+              cols = 4
+              rows = (len(frames) + cols - 1) // cols
+              sheet = Image.new("RGB", (cols * 320, rows * 180), (30, 30, 30))
+              for i, fr in enumerate(frames):
+                  im = Image.open(fr).convert("RGB")
+                  sheet.paste(im.resize((320, 180)), ((i % cols) * 320, (i // cols) * 180))
+              sheet.save(f"sheet-{name}.jpg", quality=85)
+              print(name, len(frames), "кадров")
+          EOF
+          ls -la sheet-*.jpg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: contact-sheets
+          path: sheet-*.jpg
+          retention-days: 3

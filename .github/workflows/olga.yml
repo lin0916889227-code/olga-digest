@@ -139,10 +139,13 @@ jobs:
           IFS=',' read -ra ITEMS <<< "${{ github.event.inputs.transcribe }}"
           f="${ITEMS[0]%%:*}"
           python3 - "$f" "$exp" <<'EOF'
-          import subprocess, sys
+          import re, subprocess, sys
+          import imageio_ffmpeg
           f, exp = sys.argv[1], float(sys.argv[2])
-          d = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration",
-                                     "-of", "csv=p=0", f"golos/{f}"], capture_output=True, text=True).stdout or 0)
+          ff = imageio_ffmpeg.get_ffmpeg_exe()
+          out = subprocess.run([ff, "-i", f"golos/{f}"], capture_output=True, text=True).stderr
+          m = re.search(r"Duration: (\d+):(\d+):(\d+\.\d+)", out)
+          d = (int(m.group(1)) * 3600 + int(m.group(2)) * 60 + float(m.group(3))) if m else 0.0
           print(f"golos/{f}: {d:.1f} с, ожидали {exp:.1f} с")
           if abs(d - exp) > 1.5:
               print(f"::error::СТОП — golos/{f} не сегодняшний звук (разница {abs(d-exp):.1f} с). "

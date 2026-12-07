@@ -368,6 +368,40 @@ def line(k, text, x, y, px=34, color=C.GREY, kind="head_l"):
     return C.done(im)
 
 
+def moon_panel(box, tt):
+    """его отсмотр v2 (0:55): «туда луноход, луну какую-то… космическая хрень» — вместо карты США: звёзды, луна с кратерами
+    и катящееся по лунной поверхности спицевое колесо (то самое, из сюжета); всё кодом, плоский стиль студии"""
+    import math, random
+    x, y, w, h = box
+    im = C.layer()
+    d = ImageDraw.Draw(im)
+    ss = C.SS
+    rnd = random.Random(5)
+    for i in range(70):   # звёзды мерцают
+        sx, sy = x + rnd.random() * w, y + 10 + rnd.random() * (h - 40)
+        a = int(120 + 120 * (0.5 + 0.5 * math.sin(tt * 1.7 + i)))
+        r = (1.2 if i % 3 else 2.0) * ss
+        d.ellipse([sx * ss - r, sy * ss - r, sx * ss + r, sy * ss + r], fill=C.WHITE + (a,))
+    cx, cy, R = x + w * 0.72, y + h * 0.42, min(h * 0.36, 110)   # луна
+    d.ellipse([(cx - R * 1.35) * ss, (cy - R * 1.35) * ss, (cx + R * 1.35) * ss, (cy + R * 1.35) * ss], fill=(120, 170, 255, 28))
+    d.ellipse([(cx - R) * ss, (cy - R) * ss, (cx + R) * ss, (cy + R) * ss], fill=(214, 216, 224, 255))
+    for (ox, oy, cr) in [(-0.35, -0.25, 0.18), (0.25, -0.45, 0.12), (0.4, 0.2, 0.22), (-0.15, 0.45, 0.14), (-0.55, 0.3, 0.1), (0.05, 0.05, 0.08)]:
+        ex, ey, er = cx + ox * R, cy + oy * R, cr * R
+        d.ellipse([(ex - er) * ss, (ey - er) * ss, (ex + er) * ss, (ey + er) * ss], fill=(178, 182, 194, 255))
+        d.arc([(ex - er) * ss, (ey - er) * ss, (ex + er) * ss, (ey + er) * ss], 200, 340, fill=(150, 154, 168, 255), width=max(1, int(1.5 * ss)))
+    gy = y + h - 34   # лунная поверхность и колесо, катится по кругу за 9 с
+    d.line([(x + 12) * ss, gy * ss, (x + w - 12) * ss, gy * ss], fill=(120, 124, 140, 255), width=int(2 * ss))
+    r = 20
+    wx = x + 40 + ((tt * 48) % (w - 80))
+    ang = wx / r
+    d.ellipse([(wx - r) * ss, (gy - 2 * r) * ss, (wx + r) * ss, gy * ss], outline=C.WHITE + (255,), width=int(2.2 * ss))
+    for k in range(6):
+        a = ang + k * math.pi / 3
+        d.line([wx * ss, (gy - r) * ss, (wx + r * 0.85 * math.cos(a)) * ss, (gy - r + r * 0.85 * math.sin(a)) * ss], fill=C.WHITE + (210,), width=int(1.6 * ss))
+    d.ellipse([(wx - 3) * ss, (gy - r - 3) * ss, (wx + 3) * ss, (gy - r + 3) * ss], fill=C.RED + (255,))
+    return C.done(im)
+
+
 # ────────────────────────────────────────────────────────────── холодный старт: визуальные байты ALPHA 0.1
 # Три вспышки по 2 кадра каждая, во весь экран, без рамок/подписей — зритель замечает, но не разбирается.
 # Привязаны к словам анонса: бизнес-космического (NASA) · футбол в небесах (Китай) · бабушка (Британия).
@@ -419,8 +453,9 @@ def sc03(t):
     t0 = CONTENT_AT[1]
     fr = V("clip-03.mp4", 0.0, NASA_BOX[2:], CROP_NASA, speed=SP[1], src_end=LEN[1]).at(t - t0)
     # его отсмотр v1: панель не стоит пустой — карта места с первой секунды, факты — чипами по якорям (все сюжеты)
+    # его отсмотр v2 (0:55): «карта Америки, и ничего не происходит, огонька нет» — на КАЖДОЙ карте пульсирующая точка; город неизвестен → центр страны
     right = [S.panel(RP, entry(t, t0, 0.5), title="Дело о колесе"),
-             S.map_panel(MAPBOX_T, t - t0, "United States of America", -98.0, 40.0, 70.0, label="США")]
+             moon_panel(MAPBOX_T, t - t0)]
     chips = S.chips_by_cues(CH_W, [("Стоимость колеса", "более 40 тысяч долларов"), ("Продавал за", "2 тысячи в Facebook"), ("Итог", "признал вину")],
                              t, [T1_40K, T1_FB, T1_VINU])
     return vbox(t, t0, fr, "США · деталь лунохода NASA", NASA_BOX, right=right, chips=chips)
@@ -440,7 +475,7 @@ def sc05(t):
     t0 = CONTENT_AT[2]
     fr = V("clip-09.mp4", 0.0, WIDE_BOX[2:], None, speed=0.6, src_end=min(10.1, WINDOW[2] * 0.6), loop=True).at(t - t0)
     right = [S.panel(RP, entry(t, t0, 0.5), title="Поле на склоне"),
-             S.map_panel(MAPBOX_T, t - t0, "China", 104.0, 35.0, 45.0, label="Китай")]
+             S.map_panel(MAPBOX_T, t - t0, "China", 104.0, 35.0, 45.0, point=(104.0, 34.0), label="Китай")]
     chips = S.chips_by_cues(CH_W, [("Особенность", "поле устроено на наклонной площадке"), ("Минус", "за мячом бежать вниз по склону")],
                              t, [T2_HEIGHT, T2_SPUSK])
     return vbox(t, t0, fr, "Китай · футбол на склоне (замедленно)", WIDE_BOX, right=right, chips=chips)
@@ -520,7 +555,7 @@ def sc13(t):
     t0 = CONTENT_AT[6]
     fr = V("clip-04.mp4", 0.0, GUARD_BOX[2:], CROP_GUARD, speed=SP[6], src_end=LEN[6]).at(t - t0)
     right = [S.panel(RP, entry(t, t0, 0.5), title="Операция «Гринч»"),
-             S.map_panel(MAPBOX_T, t - t0, "United Kingdom", -2.5, 54.0, 14.0, label="Великобритания")]
+             S.map_panel(MAPBOX_T, t - t0, "United Kingdom", -2.5, 54.0, 14.0, point=(-1.5, 52.5), label="Великобритания")]
     chips = S.chips_by_cues(CH_W, [("Транспорт", "электросамокат"), ("Сделала", "отключила чужую иллюминацию"), ("В сети", "прозвали бабушкой-гринчем")],
                              t, [T6_SCOOTER, T6_OTKL, T6_GRINCH])
     return vbox(t, t0, fr, "Великобритания · камера у дома", GUARD_BOX, right=right, chips=chips)
@@ -597,7 +632,7 @@ def sc20(t):
     t0 = CONTENT_AT[9]
     fr = V("clip-06.mp4", 0.0, IND_BOX[2:], CROP_IND, speed=SP[9], src_end=LEN[9]).at(t - t0)
     right = [S.panel(RP, entry(t, t0, 0.5), title="Необычный маршрут"),
-             S.map_panel(MAPBOX_T, t - t0, "India", 78.9, 22.6, 22.0, label="Индия")]
+             S.map_panel(MAPBOX_T, t - t0, "India", 78.9, 22.6, 22.0, point=(78.9, 22.6), label="Индия")]
     chips = S.chips_by_cues(CH, [("Задача", "не уронить мячик между клюшками"), ("Прошёл", "почти 8 километров")], t, [t0 + 0.6, T9_8KM])
     return vbox(t, t0, fr, "Индия · мячик между клюшками", IND_BOX, right=right, chips=chips)
 
@@ -672,7 +707,7 @@ def ca(m0, m1, nm, ss, db=-30.0, avail=None):
 
 # музыка под вступление (его слово 07.12: «буквально чуть-чуть, динамичная»; трека у него нет — «подбери сам»): наша музыка кодом
 # (~/.claude/audio-gen, upbeat 104 bpm, без чужих прав), 12 с с затуханием, −20 дБ под голосом, до прихода шторки первого сюжета
-ca(0.0, 10.0, "zvuk/intro_upbeat.wav", 0.0, -20.0)
+ca(0.0, 10.0, "zvuk/intro_upbeat.wav", 0.0, -26.0)   # его отсмотр v2: «слишком громко, сделай 50 %» → −6 дБ
 
 
 if __name__ == "__main__":

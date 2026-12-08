@@ -24,7 +24,7 @@ jobs:
       - run: pip install --quiet pillow numpy imageio-ffmpeg
       - name: Исходники
         env: {GH_TOKEN: "${{ github.token }}"}
-        run: mkdir -p src && gh release download "${{ github.event.inputs.sources }}" -R "${{ github.repository }}" -D src -p 'clip-*.mp4' --clobber
+        run: mkdir -p src && gh release download "${{ github.event.inputs.sources }}" -R "${{ github.repository }}" -D src --clobber
       - name: Полосы числом + листы по секунде
         run: |
           mkdir -p bands
@@ -34,7 +34,9 @@ jobs:
           import imageio_ffmpeg
           from PIL import Image, ImageDraw
           ff = imageio_ffmpeg.get_ffmpeg_exe()
-          for f in sorted(glob.glob("src/clip-*.mp4")):
+          clips = sorted(glob.glob("src/*.mp4") + glob.glob("src/*.webm"))
+          clips = [f for f in clips if os.path.basename(f) != "olga.mov"]
+          for f in clips:
               name = os.path.basename(f)[:-4]
               d = f"/tmp/{name}"; os.makedirs(d, exist_ok=True)
               subprocess.run([ff, "-nostdin", "-loglevel", "error", "-i", f, "-vf", "fps=1", "-q:v", "3", f"{d}/%03d.jpg"], check=False)
@@ -163,12 +165,13 @@ jobs:
       - name: Контактные листы по клипам
         run: |
           python3 - <<'EOF'
-          import glob, subprocess
+          import glob, os, subprocess
           import imageio_ffmpeg
           from PIL import Image
 
           ff = imageio_ffmpeg.get_ffmpeg_exe()
-          files = sorted(glob.glob("src/clip-*.mp4"))
+          files = sorted(glob.glob("src/*.mp4") + glob.glob("src/*.webm"))
+          files = [f for f in files if os.path.basename(f) != "olga.mov"]
           for f in files:
               name = f.split("/")[-1].rsplit(".", 1)[0]
               out_pattern = f"/tmp/{name}-%02d.jpg"

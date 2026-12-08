@@ -138,7 +138,7 @@ BAN_BOX = box_for(CROP_BAN, top=160)                        # ~970×600
 STOCKHOLM_BOX = box_for(CROP_STOCKHOLM, top=240)            # 1000×397 — широкая узкая полоса
 AIFILM_BOX = box_for(CROP_AIFILM, top=140, max_h=760)       # 491×760, портрет у левого края
 TELESCOPE_SRC, TELESCOPE_END = 24.0, 150.0
-ROBOT_A_END, BAN_SRC, BAN_END, STOCKHOLM_END = 23.0, 12.0, 46.0, 46.0
+ROBOT_A_END, BAN_SRC, BAN_END, STOCKHOLM_END = 23.0, 20.0, 46.0, 46.0   # Бан: с 12-й с на ~14-й чужой говорящий (лист 4 с, 224) — берём лекцию с 20-й
 MONK_BOX = (84, 140, 428, 760)    # climber_monk.mp4 — портрет 720×1280 без полос; у ЛЕВОГО края (его правило 07.12: пустого левого поля не оставлять)
 CH_MONK = (540, 700, 590, 60)     # чипы справа от портретного окна, между ним и панелью
 PHOTO_BOX = (84, 150, 1000, 600)  # фото Бана — ландшафтные, широкое окно
@@ -374,8 +374,13 @@ ev(S1, "swoosh", -16); ev(T1_TELESCOPE, "click", -20)
 
 def sc03(t):
     t0 = CONTENT_AT[1]
-    fr = V("copy_B9FADC92-211B-461F-BB8D-61CF9C4348DD.mp4", TELESCOPE_SRC, TELESCOPE_BOX[2:], CROP_TELESCOPE, speed=1.0,
-           src_end=min(TELESCOPE_END, TELESCOPE_SRC + WINDOW[1])).at(t - t0)
+    # два захода с разных мест клипа — одна медленная панорама на 48 с монотонна (лист минуты 1); смена плана на «посмотрите» (51,46)
+    if t < T1_POSMOTRITE:
+        fr = V("copy_B9FADC92-211B-461F-BB8D-61CF9C4348DD.mp4", TELESCOPE_SRC, TELESCOPE_BOX[2:], CROP_TELESCOPE, speed=1.0,
+               src_end=TELESCOPE_SRC + (T1_POSMOTRITE - t0) + 0.5).at(t - t0)
+    else:
+        fr = V("copy_B9FADC92-211B-461F-BB8D-61CF9C4348DD.mp4", 110.0, TELESCOPE_BOX[2:], CROP_TELESCOPE, speed=1.0,
+               src_end=min(TELESCOPE_END, 110.0 + (NEXT_T0[1] - T1_POSMOTRITE) + 0.5)).at(t - T1_POSMOTRITE)
     right = [S.panel(RP, entry(t, t0, 0.5), title="Новый космический глаз"),
              stars_panel(MAPBOX_T, t - t0)]
     chips = S.chips_by_cues(CH_W, [("Телескоп", "имени Нэнси Грейс Роман"), ("Поле зрения", "в 100 раз шире Hubble"), ("Задача", "разгадать тайны вселенной")],
@@ -468,7 +473,7 @@ ev(T3_SKOVORODKA, "tick", -20)
 
 def sc10(t):
     t0 = CONTENT_AT[3] + 2 * ROBOT_SEG
-    fr = V("copy_AF06A74E-61A6-4BBB-9358-7BCEF9AF7C82.mp4", 0.0, ROBOT_C_BOX[2:], CROP_ROBOT_C, speed=1.0, src_end=ROBOT_SEG).at(t - t0)
+    fr = V("copy_AF06A74E-61A6-4BBB-9358-7BCEF9AF7C82.mp4", 1.0, ROBOT_C_BOX[2:], CROP_ROBOT_C, speed=1.0, src_end=1.0 + ROBOT_SEG).at(t - t0)   # 0–1 с клипа тёмные (лист 4 с)
     right = [S.panel(RP, entry(t, t0, 0.5), title="Выводы"),
              S.map_panel(MAPBOX_T, t - t0, "United States of America", -98.0, 40.0, 50.0, point=(-98.0, 40.0), label="США")]
     chips = S.chips_by_cues(CH_W, [("Без человека", "у плиты всё равно никак")], t, [T3_STOYAT])

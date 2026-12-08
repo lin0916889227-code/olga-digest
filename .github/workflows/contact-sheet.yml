@@ -14,7 +14,68 @@ on:
       bands:
         description: "полосы/плашки клипов числом + листы по секунде в родном разрешении с сеткой 10 % (yes/пусто)"
         default: ""
+      fetch:
+        description: "скачать исходники из сети раннером и положить в релиз sources: 'имя.mp4|url;имя2.mp4|url2' (curl или yt-dlp для youtube); пусто — нет"
+        default: ""
 jobs:
+  fetch:
+    if: github.event.inputs.fetch != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install --quiet pillow imageio-ffmpeg yt-dlp
+      - name: Скачать (раннер, не ПК) и положить в релиз
+        env:
+          GH_TOKEN: "${{ github.token }}"
+          FETCH: "${{ github.event.inputs.fetch }}"
+        run: |
+          mkdir -p dl
+          echo "$FETCH" | tr ';' '\n' | while IFS='|' read -r name url; do
+            name=$(echo "$name" | xargs); url=$(echo "$url" | xargs)
+            [ -z "$name" ] && continue
+            case "$url" in
+              *youtube.com*|*youtu.be*) yt-dlp -q -f "bv*[height<=1080]+ba/b[height<=1080]" --merge-output-format mp4 -o "dl/$name" "$url" ;;
+              *) curl -sSL --retry 3 -o "dl/$name" "$url" ;;
+            esac
+            ls -la "dl/$name"
+          done
+          gh release upload "${{ github.event.inputs.sources }}" -R "${{ github.repository }}" --clobber dl/*
+      - name: Промер и компактные листы
+        run: |
+          mkdir -p fetched
+          python3 - <<'EOF'
+          import glob, os, re, subprocess
+          import imageio_ffmpeg
+          from PIL import Image, ImageDraw
+          ff = imageio_ffmpeg.get_ffmpeg_exe()
+          for f in sorted(glob.glob("dl/*")):
+              name = os.path.basename(f)
+              info = subprocess.run([ff, "-i", f], capture_output=True, text=True).stderr
+              dur = re.search(r"Duration: (\d+):(\d+):([\d.]+)", info)
+              res = re.search(r", (\d{3,4})x(\d{3,4})", info)
+              secs = int(dur[1]) * 3600 + int(dur[2]) * 60 + float(dur[3]) if dur else -1
+              print(f"{name}: {res[1] if res else '?'}x{res[2] if res else '?'}, {secs:.1f} с")
+              d = f"/tmp/fr_{name}"; os.makedirs(d, exist_ok=True)
+              subprocess.run([ff, "-nostdin", "-loglevel", "error", "-i", f, "-vf", "fps=1/2,scale=192:-2", "-q:v", "4", f"{d}/%03d.jpg"], check=False)
+              frames = sorted(glob.glob(f"{d}/*.jpg"))
+              if not frames:
+                  continue
+              im0 = Image.open(frames[0]); tw, th = im0.size
+              cols_n = 10; rows_n = (len(frames) + cols_n - 1) // cols_n
+              sheet = Image.new("RGB", (cols_n * (tw + 4), rows_n * (th + 16)), (40, 40, 48))
+              dr = ImageDraw.Draw(sheet)
+              for i, p in enumerate(frames):
+                  x, y = (i % cols_n) * (tw + 4), (i // cols_n) * (th + 16)
+                  sheet.paste(Image.open(p).convert("RGB"), (x, y + 14))
+                  dr.text((x + 2, y), f"{i * 2} с", fill=(255, 255, 255))
+              sheet.save(f"fetched/ЛИСТ-{name}.jpg", quality=82)
+          EOF
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fetched
+          path: fetched/*
+          retention-days: 3
   bands:
     if: github.event.inputs.bands == 'yes'
     runs-on: ubuntu-latest
@@ -153,6 +214,23 @@ jobs:
                           "ENDP": round(p0 + 0.12, 2), "START": round(p1 - 0.08, 2),
                           "last_word_t1": last, "first_word_t0": first})
               print(out[-1])
+          # счёт дубля («два», «четыре» — его отсмотры 05-12 и 08-12): после паузы стыка речь идёт кусками; печатаем куски речи/тишины
+          # на 2,5 с после конца паузы (и для головы записи 0–2,5 с) — короткий всплеск 0,15–0,6 с + тишина ≥0,12 с перед первым словом = счёт
+          def runs(t_from, t_to):
+              i0, i1 = int(t_from * 100), int(t_to * 100)
+              q = db[i0:i1] < -50
+              res, cur, s = [], None, i0
+              for i, v in enumerate(q):
+                  if cur is None:
+                      cur = v
+                  elif v != cur:
+                      res.append(("тишина" if cur else "РЕЧЬ", round((i0 + 0) / 100 + 0, 2) if False else round(s / 100, 2), round((i0 + i) / 100, 2)))
+                      s, cur = i0 + i, v
+              res.append(("тишина" if cur else "РЕЧЬ", round(s / 100, 2), round(i1 / 100, 2)))
+              return [r for r in res if r[2] - r[1] >= 0.06]
+          print("ГОЛОВА 0–2.5:", runs(0.0, 2.5))
+          for o in out:
+              print("после стыка", o["hold"], "от", o["pause"][1], ":", runs(o["pause"][1], o["pause"][1] + 2.5))
           json.dump(out, open(os.environ["GITHUB_WORKSPACE"] + "/golos_out/styki.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
           EOF
       - uses: actions/upload-artifact@v4

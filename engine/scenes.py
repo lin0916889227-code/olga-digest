@@ -248,6 +248,46 @@ def stars_panel(box, tt, seed=5):
     return C.done(im)
 
 
+def telescope_panel(box, tt):
+    """его отсмотр v1 (телескоп): «вот это поле — что оно делает? рисунок телескопа, что-то движется» — звёздное небо плывёт,
+    силуэт телескопа кодом покачивается, из него — поле зрения: маленькая рамка ХАББЛ раскрывается в широкую РОМАН ×100 (цикл 7 с)"""
+    x, y, w, h = box
+    im = C.layer()
+    d = ImageDraw.Draw(im)
+    ss = C.SS
+    rnd = random.Random(3)
+    for i in range(110):   # звёзды плывут влево — движение всегда
+        sx = x + ((rnd.random() * w - tt * (6 + 10 * (i % 3))) % w)
+        sy = y + 8 + rnd.random() * (h - 16)
+        a = int(100 + 120 * (0.5 + 0.5 * math.sin(tt * 1.3 + i)))
+        r = (1.0 if i % 4 else 1.9) * ss
+        d.ellipse([sx * ss - r, sy * ss - r, sx * ss + r, sy * ss + r], fill=C.WHITE + (a,))
+    # телескоп: труба + бленда + две панели, слегка покачивается
+    cx, cy = x + 120, y + h * 0.52
+    ang = math.radians(-18 + 4 * math.sin(tt * 0.7))
+    def P(dx, dy):
+        return ((cx + dx * math.cos(ang) - dy * math.sin(ang)) * ss, (cy + dx * math.sin(ang) + dy * math.cos(ang)) * ss)
+    d.polygon([P(-60, -22), P(70, -22), P(70, 22), P(-60, 22)], fill=(205, 208, 220, 255))          # труба
+    d.polygon([P(70, -30), P(96, -30), P(96, 30), P(70, 30)], fill=(150, 154, 170, 255))            # бленда
+    d.polygon([P(-30, -70), P(10, -70), P(10, -24), P(-30, -24)], fill=(40, 90, 200, 255))           # панель верх
+    d.polygon([P(-30, 24), P(10, 24), P(10, 70), P(-30, 70)], fill=(40, 90, 200, 255))               # панель низ
+    d.line([P(-60, 0), P(-78, 0)], fill=C.WHITE + (200,), width=int(2 * ss))
+    # поле зрения: луч от бленды к рамке; рамка ХАББЛ → РОМАН ×100 по циклу
+    ph = (tt % 7.0) / 7.0
+    grow = smoother(seg(ph, 0.25, 0.75))
+    fx = x + w * 0.62
+    fw, fh = 26 + (w * 0.33 - 26) * grow, 26 + (h * 0.62 - 26) * grow
+    fy = cy
+    tip = P(96, 0)
+    d.polygon([tip, ((fx - fw / 2) * ss, (fy - fh / 2) * ss), ((fx - fw / 2) * ss, (fy + fh / 2) * ss)], fill=(120, 170, 255, 34))
+    d.rectangle([(fx - fw / 2) * ss, (fy - fh / 2) * ss, (fx + fw / 2) * ss, (fy + fh / 2) * ss], outline=C.BLUE + (235,), width=int(2.2 * ss))
+    if grow < 0.5:
+        d.rectangle([(fx - 13) * ss, (fy - 13) * ss, (fx + 13) * ss, (fy + 13) * ss], outline=C.WHITE + (200,), width=int(1.4 * ss))
+    lab = "ХАББЛ" if grow < 0.5 else "РОМАН  ×100"
+    C.tracked(d, (fx - fw / 2) * ss, (fy - fh / 2 - 26) * ss, lab, C.font("head", 20 * ss), (C.WHITE if grow < 0.5 else C.BLUE) + (240,), 0.08)
+    return C.done(im)
+
+
 # ────────────────────────────────────────────────────────────── якоря (мастер-время, из выверенного olga.json)
 T_GLUBINY = 0.18
 T_VOZMOZHNOSTYAM = 3.82
@@ -341,19 +381,59 @@ BYTES = [
 ]
 
 
+# ЕГО ОТСМОТР v1 08.12 («начало не нравится вообще, сратое качество»): полноэкранные вспышки экранных записей 384 px — брак.
+# Возврат к ТРЁМ КОНТЕЙНЕРАМ (как в 28-11…05-12), но внутри них сюжеты меняются хаотично: один в первом, второй во втором,
+# третий снова в первом… ни один не доигрывает до конца. Его слово: «записывай».
+TEASER_BOXES = [(84, 170, 540, 304), (660, 170, 540, 304), (1236, 170, 540, 304)]
+TEASER_CLIPS = [   # (файл, старт, кроп, cy) — по одному на сюжет; качество: 384 px → 540 px (×1,4), не во весь экран
+    ("galaxies_fly.mp4", 4.0, None, 0.5),                                                # NASA SVS, 1080p
+    ("climber_monk.mp4", 5.5, None, 0.5),
+    ("copy_23ED63C5-A213-4E57-9F78-151A250141DC.mp4", 5.0, CROP_ROBOT_A, 0.5),
+    ("copy_09E5F169-A5E8-40CA-AD8E-3F70FE87C47C.mp4", 2.0, CROP_SEAGULL, 0.35),
+    ("copy_C7CA1965-0A2A-4753-B1A5-368825465BE8.mp4", 25.0, CROP_BAN, 0.5),
+    ("copy_30539D78-6853-4432-8264-DE64E14ECE1F.mp4", 12.0, CROP_STOCKHOLM, 0.5),
+    ("copy_7AA9011E-78C1-41E0-A1CA-7C3C6374A1A4.mp4", 10.0, CROP_AIFILM, 0.4),
+]
+TEASER = []   # (время смены, контейнер, сюжет, номер захода этого сюжета)
+_rnd = random.Random(8)
+_t, _ci, _seen = 0.3, 0, {}
+_boxes_order = [0, 1, 2]
+while _t < HOLD[0][0] - 0.6:
+    _b = _boxes_order[len(TEASER) % 3] if len(TEASER) < 3 else _rnd.choice([b for b in range(3) if b != TEASER[-1][1]])
+    _n = _seen.get(_ci % 7, 0)
+    TEASER.append((round(_t, 2), _b, _ci % 7, _n))
+    _seen[_ci % 7] = _n + 1
+    _ci += 1
+    _t += 0.5 if len(TEASER) < 3 else _rnd.choice([0.8, 0.9, 1.0, 1.1, 1.3])
+
+
+def teaser_windows(t, dim):
+    """три окна-тизера: в каждом — последний назначенный ему сюжет, с кадра смены; при смене — короткий засвет окна"""
+    layers = []
+    for b, box in enumerate(TEASER_BOXES):
+        ev_ = [e for e in TEASER if e[1] == b and e[0] <= t]
+        if not ev_:
+            continue
+        t_sw, _, ci, n = ev_[-1]
+        nm, src, cr, cy = TEASER_CLIPS[ci]
+        fr = V(nm, src + 2.0 * n, box[2:], cr, speed=1.0, cy=cy).at(t - t_sw)
+        k = seg(t, t_sw, t_sw + 0.25)
+        lay = S.framed(fr, box, k, r=10, live=True, slide=(0, 30))
+        if lay is not None:
+            layers.append(S.alpha(lay, dim) if dim < 1 else lay)
+    return layers
+
+
 def sc01(t):
     img = C.studio_bg(t, 1.0)
-    cur = None
-    for b in BYTES:
-        if t >= b[0]:
-            cur = b
-    if cur is not None:
-        t0, nm, src, cr = cur
-        img = V(nm, src, (W, H), cr, speed=1.0).at(t - t0)
-        img = flash_in(img, t, t0)
     k_title = seg(t, TITLE, TITLE + 0.4)
     k_gone = smoother(seg(t, HOLD[0][0] - 0.45, HOLD[0][0] - 0.1))
-    layers = [S.olga_window(t, seg(t, 0.0, 0.5) * (1 - seg(t, HOLD[0][0] - 0.3, HOLD[0][0])), box=(1516, 720, 320, 180))]
+    dim = 1 - 0.55 * k_title   # под титульной плитой тизеры и окно ведущей не исчезают (30.11), приглушены
+    img = S.over(img, *teaser_windows(t, dim))
+    for e in TEASER:   # засвет на каждой смене
+        if e[0] <= t < e[0] + 0.14:
+            img = S.flash(img, seg(t, e[0], e[0] + 0.14), 0.35)
+    layers = [S.olga_window(t, seg(t, 0.0, 0.5) * (1 - seg(t, HOLD[0][0] - 0.3, HOLD[0][0])) * dim, box=(1516, 720, 320, 180))]
     img = S.over(img, *[l for l in layers if l is not None])
     if k_title > 0 and k_gone < 1:
         img = S.over(img, S.alpha(S.title_card(k_title, cy=790), 1 - k_gone))
@@ -382,7 +462,7 @@ def sc03(t):
         fr = V("copy_B9FADC92-211B-461F-BB8D-61CF9C4348DD.mp4", 110.0, TELESCOPE_BOX[2:], CROP_TELESCOPE, speed=1.0,
                src_end=min(TELESCOPE_END, 110.0 + (NEXT_T0[1] - T1_POSMOTRITE) + 0.5)).at(t - T1_POSMOTRITE)
     right = [S.panel(RP, entry(t, t0, 0.5), title="Новый космический глаз"),
-             stars_panel(MAPBOX_T, t - t0)]
+             telescope_panel(MAPBOX_T, t - t0)]
     chips = S.chips_by_cues(CH_W, [("Телескоп", "имени Нэнси Грейс Роман"), ("Поле зрения", "в 100 раз шире Hubble"), ("Задача", "разгадать тайны вселенной")],
                              t, [t0 + 0.6, T1_HUBBLE, t0 + WINDOW[1] * 0.6])
     return vbox(t, t0, fr, "NASA · снимки глубокого космоса", TELESCOPE_BOX, right=right, chips=chips)
@@ -427,14 +507,9 @@ ev(T2_POSMOTRITE, "tick", -20)
 
 def sc06b(t):
     # клип исчерпан — реакция ведущей с панелью на оставшуюся часть монолога (без растяжки видео)
+    # его отсмотр v1 (2:00): «карта, плашки, вывод — зачем это держать на экране, где ведущая?» — только ведущая, без панелей и чипов
     t0 = CONTENT_AT[2] + SC05_DUR + SC06_DUR
-    right = [S.panel(RP, entry(t, t0, 0.5), title="Загадка скалолаза"),
-             S.map_panel(MAPBOX_T, t - t0, "India", 78.9, 22.6, 22.0, point=(78.9, 22.6), label="Индия")]
-    chips = S.chips_by_cues(CH, [("У неё самой", "голова кружится от этого ролика"), ("Вывод", "тело скрывает больше, чем мы думаем")],
-                             t, [T2_GOLOVA, t0 + 2.0])
-    img = olga_frame(t, right[0], right[1])
-    img = S.over(img, chips)
-    return flash_in(img, t, t0)
+    return flash_in(olga_frame(t), t, t0)
 
 
 ev(T2_GOLOVA, "tick", -20)

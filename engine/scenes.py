@@ -120,10 +120,10 @@ def box_for(crop, top, x=84, max_w=1000, max_h=600):
 # ── кропы (доли кадра 384×848): полоса КАРТИНКИ по секундам (contact-sheet bands, прогон 48145278663), не весь контейнер;
 # внутри картинки у экранных записей срезаны чужие надписи: «paused»/«N× speed» сверху слева и английский субтитр снизу
 # (робот A/C), плашка места + лого NO COMMENT в верхних 12 % (Стокгольм); хвосты с заставкой CapCut — src_end ниже
-CROP_TELESCOPE = (0.0, 0.370, 1.0, 0.630)   # copy_B9FADC92: картинка 0.37–0.63 на 0–152 с; 153+ заставка; 0–6 с титр «GALACTIC CENTER»
-CROP_ROBOT_A = (0.0, 0.375, 1.0, 0.615)     # copy_23ED63C5: картинка 0.34–0.66 на 0–23 с (24+ заставка), срез подписей
+CROP_TELESCOPE = (0.0, 0.370, 0.86, 0.630)  # copy_B9FADC92: картинка 0.37–0.63 на 0–152 с; 153+ заставка; 0–6 с титр «GALACTIC CENTER»; лого USA TODAY в правом верхнем углу — срез правых 14 %
+CROP_ROBOT_A = (0.0, 0.390, 1.0, 0.610)     # copy_23ED63C5: картинка 0.34–0.66 на 0–23 с (24+ заставка); «paused» сверху и субтитр снизу — срез (проба 134,5: при 0.375 «paused» ещё торчал)
 CROP_ROBOT_B = (0.0, 0.385, 1.0, 0.650)     # copy_3CDB75C7: картинка 0.35–0.65, срез «1.5–2.5× speed» сверху
-CROP_ROBOT_C = (0.0, 0.375, 1.0, 0.615)     # copy_AF06A74E: картинка 0.34–0.66, срез подписей
+CROP_ROBOT_C = (0.0, 0.390, 1.0, 0.600)     # copy_AF06A74E: картинка 0.34–0.66; срез «paused» и субтитра «…in Leo's reach» (проба 159,5)
 CROP_SEAGULL = (0.0, 0.193, 1.0, 0.808)     # copy_09E5F169: картинка 0.19–0.81 целиком
 CROP_BAN = (0.0, 0.350, 1.0, 0.630)         # copy_C7CA1965: картинка 0.34–0.64 на 0–47 с (48+ заставка); 0–3 с — кнопки плеера
 CROP_STOCKHOLM = (0.0, 0.410, 1.0, 0.590)   # copy_30539D78: картинка 0.37–0.63 на 0–46 с (47+ заставка); верх 0.37–0.41 — плашка места и NO COMMENT
@@ -331,8 +331,8 @@ WINDOW = {n: NEXT_T0[n] - CONTENT_AT[n] for n in ORDER}
 BYTES = [
     (T_GLUBINY, "copy_B9FADC92-211B-461F-BB8D-61CF9C4348DD.mp4", 30.0, CROP_TELESCOPE),      # не с 0: там титр «GALACTIC CENTER»
     (T_GLUBINY + 0.75, "copy_B9FADC92-211B-461F-BB8D-61CF9C4348DD.mp4", 80.0, CROP_TELESCOPE),
-    (T_VOZMOZHNOSTYAM, "climber_monk.mp4", 1.0, None),
-    (T_VOZMOZHNOSTYAM + 0.75, "climber_monk.mp4", 5.0, None),
+    (T_VOZMOZHNOSTYAM, "climber_monk.mp4", 5.5, None),         # с 5-й с скалолаз в середине кадра (проба 105,5); с 1-й — у нижнего края, «cover» его режет
+    (T_VOZMOZHNOSTYAM + 0.75, "climber_monk.mp4", 7.0, None),
     (T_ISKINT, "copy_23ED63C5-A213-4E57-9F78-151A250141DC.mp4", 5.0, CROP_ROBOT_A),
     (T_INTERESNO, "copy_C7CA1965-0A2A-4753-B1A5-368825465BE8.mp4", 25.0, CROP_BAN),            # Бан у трибуны
     (T_ZABAVNO, "copy_09E5F169-A5E8-40CA-AD8E-3F70FE87C47C.mp4", 2.0, CROP_SEAGULL),
@@ -396,7 +396,7 @@ ev(S2, "swoosh", -16); ev(T2_INDIA, "click", -20)
 def sc05(t):
     # клип короче сцены (10,4 с) — первый заход, покрывает окно замедлением (не растяжка на весь сюжет, а честное ×0,55)
     t0 = CONTENT_AT[2]
-    fr = V("climber_monk.mp4", 0.0, MONK_BOX[2:], None, speed=0.55, src_end=10.4).at(t - t0)
+    fr = V("climber_monk.mp4", 0.0, MONK_BOX[2:], None, speed=0.54, src_end=10.4).at(t - t0)   # 10,4/0,54 = 19,3 с ≥ SC05_DUR — без замирания
     right = [S.panel(RP, entry(t, t0, 0.5), title="Скалолаз без страховки"),
              S.map_panel(MAPBOX_T, t - t0, "India", 78.9, 22.6, 22.0, point=(78.9, 22.6), label="Индия")]
     chips = S.chips_by_cues(CH_MONK, [("Снаряжение", "никакого — только руки и ноги"), ("В сети", "набирает популярность")], t, [T2_NIKAKIH, t0 + 0.6])
@@ -569,7 +569,7 @@ ev(S7, "swoosh", -16); ev(T7_DAVE, "click", -20)
 def sc19(t):
     t0 = CONTENT_AT[7]
     fr = V("copy_7AA9011E-78C1-41E0-A1CA-7C3C6374A1A4.mp4", 0.0, AIFILM_BOX[2:], CROP_AIFILM, speed=1.0, src_end=min(74.0, WINDOW[7])).at(t - t0)
-    right = [S.panel(RP, entry(t, t0, 0.5), title="«The Everholes»"),
+    right = [S.panel(RP, entry(t, t0, 0.5), title="Фильм из снов"),   # надписи только по-русски; название фильма — в её речи и субтитре
              stars_panel(MAPBOX_T, t - t0, seed=11)]
     chips = S.chips_by_cues(CH_MONK, [("Режиссёр", "Дэйв Уокер"), ("Без актёров и декораций", "фильм целиком сделан ИИ"), ("Просмотров", "уже более 20 миллионов")],
                              t, [T7_DAVE, T7_EVERHOLES, T7_20MLN])

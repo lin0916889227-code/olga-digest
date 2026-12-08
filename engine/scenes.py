@@ -142,6 +142,7 @@ STOCKHOLM_BOX = box_for(CROP_STOCKHOLM, top=240)            # 1000×397 — ши
 AIFILM_BOX = box_for(CROP_AIFILM, top=140, max_h=760)       # 491×760, портрет у левого края
 TELESCOPE_SRC, TELESCOPE_END = 24.0, 150.0
 ROBOT_A_END, BAN_SRC, BAN_END, STOCKHOLM_END = 23.0, 24.0, 46.0, 46.0   # Бан: на 14-й и 20–23-й с клипа чужая ведущая (листы 4 с) — берём с 24-й: зал, экран со схемами, трибуна
+SPACE_BOX = (84, 150, 1000, 562)  # NASA 16:9 (1080p/4K) — широкое окно
 MONK_BOX = (84, 140, 428, 760)    # climber_monk.mp4 — портрет 720×1280 без полос; у ЛЕВОГО края (его правило 07.12: пустого левого поля не оставлять)
 CH_MONK = (540, 700, 590, 60)     # чипы справа от портретного окна, между ним и панелью
 PHOTO_BOX = (84, 150, 1000, 600)  # фото Бана — ландшафтные, широкое окно
@@ -433,7 +434,7 @@ BYTES = [
 # третий снова в первом… ни один не доигрывает до конца. Его слово: «записывай».
 TEASER_BOXES = [(84, 170, 540, 304), (660, 170, 540, 304), (1236, 170, 540, 304)]
 TEASER_CLIPS = [   # (файл, старт, кроп, cy) — по одному на сюжет; качество: 384 px → 540 px (×1,4), не во весь экран
-    ("galaxies_fly.mp4", 4.0, None, 0.5),                                                # NASA SVS, 1080p
+    ("roman_udf.mp4", 126.0, None, 0.5),                                                 # NASA SVS 1080p — крупные галактики (лист fetch)
     ("climber_monk.mp4", 5.5, None, 0.5),
     ("copy_23ED63C5-A213-4E57-9F78-151A250141DC.mp4", 5.0, CROP_ROBOT_A, 0.5),
     ("copy_09E5F169-A5E8-40CA-AD8E-3F70FE87C47C.mp4", 2.0, CROP_SEAGULL, 0.35),
@@ -501,18 +502,21 @@ ev(S1, "swoosh", -16); ev(T1_TELESCOPE, "click", -20)
 
 def sc03(t):
     t0 = CONTENT_AT[1]
-    # два захода с разных мест клипа — одна медленная панорама на 48 с монотонна (лист минуты 1); смена плана на «посмотрите» (51,46)
-    if t < T1_POSMOTRITE:
-        fr = V("copy_B9FADC92-211B-461F-BB8D-61CF9C4348DD.mp4", TELESCOPE_SRC, TELESCOPE_BOX[2:], CROP_TELESCOPE, speed=1.0,
-               src_end=TELESCOPE_SRC + (T1_POSMOTRITE - t0) + 0.5).at(t - t0)
+    # его отсмотр v1: экранная запись 384 px — «всратое качество, найди красивое» → NASA SVS 1080p/4K (релиз, fetch 48154914308):
+    # roman_udf.mp4 — симуляция сверхглубокого поля (4–30, 44–62, 110–176 с — галактики; 72–88 — схема с надписью Hubble, 182+ — лого NASA: не брать),
+    # roman_bp.mp4 — пролёт у телескопа без текста. Три плана по смыслу речи: снимок → сам телескоп → «посмотрите на красоты»
+    if t < T1_TELESCOPE + 6.0:
+        fr = V("roman_udf.mp4", 124.0, SPACE_BOX[2:], None, speed=1.0, src_end=124.0 + (T1_TELESCOPE + 6.0 - t0) + 0.5).at(t - t0)
+    elif t < T1_POSMOTRITE:
+        fr = V("roman_bp.mp4", 8.0, SPACE_BOX[2:], None, speed=1.0, src_end=8.0 + (T1_POSMOTRITE - T1_TELESCOPE - 6.0) + 0.5).at(t - T1_TELESCOPE - 6.0)
     else:
-        fr = V("copy_B9FADC92-211B-461F-BB8D-61CF9C4348DD.mp4", 110.0, TELESCOPE_BOX[2:], CROP_TELESCOPE, speed=1.0,
-               src_end=min(TELESCOPE_END, 110.0 + (NEXT_T0[1] - T1_POSMOTRITE) + 0.5)).at(t - T1_POSMOTRITE)
+        fr = V("roman_udf.mp4", 140.0, SPACE_BOX[2:], None, speed=1.0, src_end=140.0 + (NEXT_T0[1] - T1_POSMOTRITE) + 0.5).at(t - T1_POSMOTRITE)
     right = [S.panel(RP, entry(t, t0, 0.5), title="Новый космический глаз"),
              telescope_panel(MAPBOX_T, t - t0)]
     chips = S.chips_by_cues(CH_W, [("Телескоп", "имени Нэнси Грейс Роман"), ("Поле зрения", "в 100 раз шире Hubble"), ("Задача", "разгадать тайны вселенной")],
                              t, [t0 + 0.6, T1_HUBBLE, t0 + WINDOW[1] * 0.6])
-    return vbox(t, t0, fr, "NASA · снимки глубокого космоса", TELESCOPE_BOX, right=right, chips=chips)
+    label = "NASA · симуляция снимка телескопа" if (t < T1_TELESCOPE + 6.0 or t >= T1_POSMOTRITE) else "NASA · телескоп имени Нэнси Грейс Роман"
+    return vbox(t, t0, fr, label, SPACE_BOX, right=right, chips=chips)
 
 
 ev(T1_HUBBLE, "tick", -20); ev(T1_POSMOTRITE, "tick", -20)

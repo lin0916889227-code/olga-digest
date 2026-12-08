@@ -109,7 +109,7 @@ CH_W = (84, 760, 1000, 60)
 SRC_W, SRC_H = 384, 848
 
 
-def box_for(crop, top, x=84, max_w=1000, max_h=760):
+def box_for(crop, top, x=84, max_w=1000, max_h=600):
     """окно под полосу: вписывается и по ширине, и по высоте, не растягивает больше 2,9×"""
     pw = (crop[2] - crop[0]) * SRC_W
     ph = (crop[3] - crop[1]) * SRC_H
@@ -117,24 +117,28 @@ def box_for(crop, top, x=84, max_w=1000, max_h=760):
     return (x, top, int(round(pw * scale)), int(round(ph * scale)))
 
 
-# ── кропы (доли кадра 384×848), числом из bands (прогон 48139181058/48141125253)
-CROP_TELESCOPE = (0.0, 0.370, 1.0, 0.909)   # copy_B9FADC92
-CROP_ROBOT_A = (0.0, 0.338, 1.0, 0.909)     # copy_23ED63C5
-CROP_ROBOT_B = (0.0, 0.350, 1.0, 0.651)     # copy_3CDB75C7
-CROP_ROBOT_C = (0.0, 0.340, 1.0, 0.660)     # copy_AF06A74E
-CROP_SEAGULL = (0.0, 0.193, 1.0, 0.808)     # copy_09E5F169
-CROP_BAN = (0.0, 0.343, 1.0, 0.909)         # copy_C7CA1965
-CROP_STOCKHOLM = (0.0, 0.367, 1.0, 0.909)   # copy_30539D78
-CROP_AIFILM = (0.0, 0.146, 1.0, 0.855)      # copy_7AA9011E
+# ── кропы (доли кадра 384×848): полоса КАРТИНКИ по секундам (contact-sheet bands, прогон 48145278663), не весь контейнер;
+# внутри картинки у экранных записей срезаны чужие надписи: «paused»/«N× speed» сверху слева и английский субтитр снизу
+# (робот A/C), плашка места + лого NO COMMENT в верхних 12 % (Стокгольм); хвосты с заставкой CapCut — src_end ниже
+CROP_TELESCOPE = (0.0, 0.370, 1.0, 0.630)   # copy_B9FADC92: картинка 0.37–0.63 на 0–152 с; 153+ заставка; 0–6 с титр «GALACTIC CENTER»
+CROP_ROBOT_A = (0.0, 0.375, 1.0, 0.615)     # copy_23ED63C5: картинка 0.34–0.66 на 0–23 с (24+ заставка), срез подписей
+CROP_ROBOT_B = (0.0, 0.385, 1.0, 0.650)     # copy_3CDB75C7: картинка 0.35–0.65, срез «1.5–2.5× speed» сверху
+CROP_ROBOT_C = (0.0, 0.375, 1.0, 0.615)     # copy_AF06A74E: картинка 0.34–0.66, срез подписей
+CROP_SEAGULL = (0.0, 0.193, 1.0, 0.808)     # copy_09E5F169: картинка 0.19–0.81 целиком
+CROP_BAN = (0.0, 0.350, 1.0, 0.630)         # copy_C7CA1965: картинка 0.34–0.64 на 0–47 с (48+ заставка); 0–3 с — кнопки плеера
+CROP_STOCKHOLM = (0.0, 0.410, 1.0, 0.590)   # copy_30539D78: картинка 0.37–0.63 на 0–46 с (47+ заставка); верх 0.37–0.41 — плашка места и NO COMMENT
+CROP_AIFILM = (0.0, 0.150, 1.0, 0.850)      # copy_7AA9011E: картинка 0.15–0.85 на всём клипе
 
-TELESCOPE_BOX = box_for(CROP_TELESCOPE, top=160)
-ROBOT_A_BOX = box_for(CROP_ROBOT_A, top=160)
-ROBOT_B_BOX = box_for(CROP_ROBOT_B, top=160)
-ROBOT_C_BOX = box_for(CROP_ROBOT_C, top=160)
-SEAGULL_BOX = box_for(CROP_SEAGULL, top=160)
-BAN_BOX = box_for(CROP_BAN, top=160)
-STOCKHOLM_BOX = box_for(CROP_STOCKHOLM, top=160)
-AIFILM_BOX = box_for(CROP_AIFILM, top=160)
+TELESCOPE_BOX = box_for(CROP_TELESCOPE, top=170)            # 1000×574
+ROBOT_A_BOX = box_for(CROP_ROBOT_A, top=190)                # 1000×530
+ROBOT_B_BOX = box_for(CROP_ROBOT_B, top=170)                # 1000×585
+ROBOT_C_BOX = box_for(CROP_ROBOT_C, top=190)                # 1000×530
+SEAGULL_BOX = box_for(CROP_SEAGULL, top=140, max_h=760)     # 559×760, портрет у левого края
+BAN_BOX = box_for(CROP_BAN, top=160)                        # ~970×600
+STOCKHOLM_BOX = box_for(CROP_STOCKHOLM, top=240)            # 1000×397 — широкая узкая полоса
+AIFILM_BOX = box_for(CROP_AIFILM, top=140, max_h=760)       # 491×760, портрет у левого края
+TELESCOPE_SRC, TELESCOPE_END = 24.0, 150.0
+ROBOT_A_END, BAN_SRC, BAN_END, STOCKHOLM_END = 23.0, 12.0, 46.0, 46.0
 MONK_BOX = (84, 140, 428, 760)    # climber_monk.mp4 — портрет 720×1280 без полос; у ЛЕВОГО края (его правило 07.12: пустого левого поля не оставлять)
 CH_MONK = (540, 700, 590, 60)     # чипы справа от портретного окна, между ним и панелью
 PHOTO_BOX = (84, 150, 1000, 600)  # фото Бана — ландшафтные, широкое окно
@@ -325,15 +329,15 @@ WINDOW = {n: NEXT_T0[n] - CONTENT_AT[n] for n in ORDER}
 
 # ────────────────────────────────────────────────────────────── холодный старт: визуальные байты ALPHA 0.1, плотнее прежнего
 BYTES = [
-    (T_GLUBINY, "copy_B9FADC92-211B-461F-BB8D-61CF9C4348DD.mp4", 5.0, CROP_TELESCOPE),
-    (T_GLUBINY + 0.75, "copy_B9FADC92-211B-461F-BB8D-61CF9C4348DD.mp4", 20.0, CROP_TELESCOPE),
+    (T_GLUBINY, "copy_B9FADC92-211B-461F-BB8D-61CF9C4348DD.mp4", 30.0, CROP_TELESCOPE),      # не с 0: там титр «GALACTIC CENTER»
+    (T_GLUBINY + 0.75, "copy_B9FADC92-211B-461F-BB8D-61CF9C4348DD.mp4", 80.0, CROP_TELESCOPE),
     (T_VOZMOZHNOSTYAM, "climber_monk.mp4", 1.0, None),
     (T_VOZMOZHNOSTYAM + 0.75, "climber_monk.mp4", 5.0, None),
-    (T_ISKINT, "copy_23ED63C5-A213-4E57-9F78-151A250141DC.mp4", 3.0, CROP_ROBOT_A),
-    (T_INTERESNO, "copy_C7CA1965-0A2A-4753-B1A5-368825465BE8.mp4", 2.0, CROP_BAN),
+    (T_ISKINT, "copy_23ED63C5-A213-4E57-9F78-151A250141DC.mp4", 5.0, CROP_ROBOT_A),
+    (T_INTERESNO, "copy_C7CA1965-0A2A-4753-B1A5-368825465BE8.mp4", 25.0, CROP_BAN),            # Бан у трибуны
     (T_ZABAVNO, "copy_09E5F169-A5E8-40CA-AD8E-3F70FE87C47C.mp4", 2.0, CROP_SEAGULL),
-    (T_NEVEROYATNO, "copy_30539D78-6853-4432-8264-DE64E14ECE1F.mp4", 5.0, CROP_STOCKHOLM),
-    (T_NEVEROYATNO + 0.65, "copy_7AA9011E-78C1-41E0-A1CA-7C3C6374A1A4.mp4", 3.0, CROP_AIFILM),
+    (T_NEVEROYATNO, "copy_30539D78-6853-4432-8264-DE64E14ECE1F.mp4", 12.0, CROP_STOCKHOLM),
+    (T_NEVEROYATNO + 0.65, "copy_7AA9011E-78C1-41E0-A1CA-7C3C6374A1A4.mp4", 10.0, CROP_AIFILM),
 ]
 
 
@@ -370,7 +374,8 @@ ev(S1, "swoosh", -16); ev(T1_TELESCOPE, "click", -20)
 
 def sc03(t):
     t0 = CONTENT_AT[1]
-    fr = V("copy_B9FADC92-211B-461F-BB8D-61CF9C4348DD.mp4", 0.0, TELESCOPE_BOX[2:], CROP_TELESCOPE, speed=1.0, src_end=min(155.0, WINDOW[1])).at(t - t0)
+    fr = V("copy_B9FADC92-211B-461F-BB8D-61CF9C4348DD.mp4", TELESCOPE_SRC, TELESCOPE_BOX[2:], CROP_TELESCOPE, speed=1.0,
+           src_end=min(TELESCOPE_END, TELESCOPE_SRC + WINDOW[1])).at(t - t0)
     right = [S.panel(RP, entry(t, t0, 0.5), title="Новый космический глаз"),
              stars_panel(MAPBOX_T, t - t0)]
     chips = S.chips_by_cues(CH_W, [("Телескоп", "имени Нэнси Грейс Роман"), ("Поле зрения", "в 100 раз шире Hubble"), ("Задача", "разгадать тайны вселенной")],
@@ -486,7 +491,7 @@ def sc12(t):
            src_end=20.5, loop=True).at(t - t0)
     right = [S.panel(RP, entry(t, t0, 0.5), title="Дело о пропавшей букве"),
              S.map_panel(MAPBOX_T, t - t0, "Turkey", 35.0, 39.0, 20.0, point=(28.98, 41.01), label="Стамбул")]
-    chips = S.chips_by_cues(CH_W, [("Размер", "11,5 метра"), ("Шутка", "будто стащила букву с вывески"), ("Итог", "власти велели убрать")],
+    chips = S.chips_by_cues(CH_MONK, [("Размер", "11,5 метра"), ("Шутка", "будто стащила букву с вывески"), ("Итог", "власти велели убрать")],
                              t, [t0 + 0.6, T4_NADUVNAYA, T4_UBRAT])
     return vbox(t, t0, fr, "Стамбул · кофейня Espressolab", SEAGULL_BOX, right=right, chips=chips)
 
@@ -504,7 +509,7 @@ BAN_VIDEO_LEN = 22.0
 
 def sc14(t):
     t0 = CONTENT_AT[5]
-    fr = V("copy_C7CA1965-0A2A-4753-B1A5-368825465BE8.mp4", 0.0, BAN_BOX[2:], CROP_BAN, speed=1.0, src_end=BAN_VIDEO_LEN).at(t - t0)
+    fr = V("copy_C7CA1965-0A2A-4753-B1A5-368825465BE8.mp4", BAN_SRC, BAN_BOX[2:], CROP_BAN, speed=1.0, src_end=min(BAN_END, BAN_SRC + BAN_VIDEO_LEN)).at(t - t0)
     right = [S.panel(RP, entry(t, t0, 0.5), title="Архитектор Сигэру Бан"),
              S.map_panel(MAPBOX_T, t - t0, "Japan", 138.0, 37.0, 22.0, point=(139.7, 35.7), label="Япония")]
     chips = S.chips_by_cues(CH_W, [("Материал", "прочные картонные трубы"), ("Назначение", "жильё после стихийных бедствий")],
@@ -543,7 +548,7 @@ ev(S6, "swoosh", -16); ev(T6_NOBEL, "click", -20)
 def sc17(t):
     t0 = CONTENT_AT[6]
     fr = V("copy_30539D78-6853-4432-8264-DE64E14ECE1F.mp4", 0.0, STOCKHOLM_BOX[2:], CROP_STOCKHOLM,
-           speed=min(1.0, round(49.0 / max(1.0, WINDOW[6]) - 0.01, 2)) or 1.0, src_end=49.0).at(t - t0)
+           speed=min(1.0, round(STOCKHOLM_END / max(1.0, WINDOW[6]) - 0.01, 2)) or 1.0, src_end=STOCKHOLM_END).at(t - t0)
     right = [S.panel(RP, entry(t, t0, 0.5), title="125 лет Нобелевской премии"),
              S.map_panel(MAPBOX_T, t - t0, "Sweden", 18.0, 59.6, 14.0, point=(18.07, 59.33), label="Стокгольм")]   # центр на городе: при центре 62° точка выпадала за низ окна (проба 276)
     chips = S.chips_by_cues(CH_W, [("Инсталляций", "19 световых объектов"), ("Ратуша", "история борьбы с онкологией"), ("Бесплатно", "до 13 декабря")],
@@ -566,7 +571,7 @@ def sc19(t):
     fr = V("copy_7AA9011E-78C1-41E0-A1CA-7C3C6374A1A4.mp4", 0.0, AIFILM_BOX[2:], CROP_AIFILM, speed=1.0, src_end=min(74.0, WINDOW[7])).at(t - t0)
     right = [S.panel(RP, entry(t, t0, 0.5), title="«The Everholes»"),
              stars_panel(MAPBOX_T, t - t0, seed=11)]
-    chips = S.chips_by_cues(CH_W, [("Режиссёр", "Дэйв Уокер"), ("Без актёров и декораций", "фильм целиком сделан ИИ"), ("Просмотров", "уже более 20 миллионов")],
+    chips = S.chips_by_cues(CH_MONK, [("Режиссёр", "Дэйв Уокер"), ("Без актёров и декораций", "фильм целиком сделан ИИ"), ("Просмотров", "уже более 20 миллионов")],
                              t, [T7_DAVE, T7_EVERHOLES, T7_20MLN])
     return vbox(t, t0, fr, "США · кадр из фильма снов", AIFILM_BOX, right=right, chips=chips)
 

@@ -138,7 +138,7 @@ MONK_BOX = (676, 140, 428, 760)   # climber_monk.mp4 — портретное в
 
 PHOTO_CATHEDRAL_IN = "photo_2026-12-08_10-39-48.jpg"
 PHOTO_PAVILION = "photo_2026-12-08_10-39-49.jpg"
-PHOTO_CATHEDRAL_OUT = "photo_2026-12-08_10-39-49 (2).jpg"
+PHOTO_CATHEDRAL_OUT = "photo_2026-12-08_10-39-49.2.jpg"   # имя ассета в релизе (GitHub убрал пробел и скобки)
 PHOTO_LOGHOUSE = "photo_2026-12-08_10-39-50.jpg"
 
 

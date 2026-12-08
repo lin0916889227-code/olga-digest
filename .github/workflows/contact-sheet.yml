@@ -95,6 +95,11 @@ jobs:
           os.makedirs(os.path.expanduser("~/.local/bin"), exist_ok=True)
           os.symlink(p, os.path.expanduser("~/.local/bin/ffmpeg"))
           EOF
+      - name: Мастер-видео из релиза
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          mkdir -p engine/golos
+          gh release download "${{ github.event.inputs.sources }}" -R "${{ github.repository }}" -p 'olga.mov' -D engine/golos --clobber
       - name: golos/olga.mp3 из мастер-видео
         run: |
           cd engine

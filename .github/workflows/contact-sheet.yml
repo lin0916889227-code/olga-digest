@@ -17,6 +17,8 @@ on:
       fetch:
         description: "скачать исходники из сети раннером и положить в релиз sources: 'имя.mp4|url;имя2.mp4|url2' (curl или yt-dlp для youtube); пусто — нет"
         default: ""
+permissions:
+  contents: write
 jobs:
   fetch:
     if: github.event.inputs.fetch != ''

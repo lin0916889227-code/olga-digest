@@ -60,7 +60,10 @@ END = 398.5  # хвост: последнее слово «до скорого!�
 # ── стыки дублей — границы ПО ЗВУКУ (styki.json, прогон 48139579131), не по словам whisper
 HOLD = [(14.83, 16.5), (68.13, 69.9), (127.53, 129.3), (169.93, 171.7), (213.43, 215.2), (267.93, 269.6), (329.63, 331.4), (385.06, 386.9)]
 ENDP = {1: 15.07, 2: 68.29, 3: 127.88, 4: 170.08, 5: 213.64, 6: 267.96, 7: 330.23, 8: 385.1}   # конец отрезка ПЕРЕД стыком
-START = {1: 16.08, 2: 69.27, 3: 128.05, 4: 170.88, 5: 214.85, 6: 269.33, 7: 330.44, 8: 385.46}  # старт отрезка ПОСЛЕ стыка (8 — прощание)
+START = {1: 16.08, 2: 69.27, 3: 128.90, 4: 170.88, 5: 214.85, 6: 269.33, 7: 330.44, 8: 385.46}  # старт отрезка ПОСЛЕ стыка (8 — прощание)
+# счёт дубля (его отсмотр v1: «произносит слово „два“ — вырезать»; скан речи/тишины по 10 мс, прогон 48154227849): в голове записи всплеск 0,30–0,37
+# и тишина 0,45–0,58 перед «Ну что» → старт мастера 0,50; перед сюжетом 3 всплеск 128,31–128,69 («три»), тишина до 129,02 → START[3] = 128,90
+START0 = 0.50
 SEGMENTS = []
 WIPE_IN = 0.55
 
@@ -87,7 +90,7 @@ def MASTER(o):
     return END
 
 
-SEG = {0: (0.0, ENDP[1])}
+SEG = {0: (START0, ENDP[1])}
 for _n in range(1, 8):                       # сюжеты 1..7: от старта после стыка до конца перед следующим стыком
     SEG[_n] = (START[_n], ENDP[_n + 1])
 SEG[8] = (START[8], END)                     # прощание
@@ -288,6 +291,50 @@ def telescope_panel(box, tt):
     return C.done(im)
 
 
+def film_panel(box, tt, views=20_000_000):
+    """его отсмотр v1 (6:12): «плашка „фильм из снов“ и этот круг — что он демонстрирует?» — по теме: кинолента бежит влево,
+    в кадрах ленты — ночь, луна и звёзды (сон), справа счётчик просмотров набирает 20 миллионов и дальше мерцает"""
+    x, y, w, h = box
+    im = C.layer()
+    d = ImageDraw.Draw(im)
+    ss = C.SS
+    fy, fh = y + 26, h * 0.48           # полоса ленты
+    d.rectangle([x * ss, fy * ss, (x + w) * ss, (fy + fh) * ss], fill=(18, 20, 30, 255))
+    fw, gap = 96, 10
+    off = (tt * 70) % (fw + gap)
+    rnd = random.Random(21)
+    k = 0
+    xx = x - off - (fw + gap)
+    while xx < x + w:
+        k += 1
+        x0, x1 = max(x, xx), min(x + w, xx + fw)
+        if x1 > x0:
+            d.rectangle([x0 * ss, (fy + 14) * ss, x1 * ss, (fy + fh - 14) * ss], fill=(28, 36, 72, 255))
+            r = random.Random(k + int((tt * 70) // (fw + gap)))   # содержимое кадра привязано к кадру ленты, а не к экрану
+            for i in range(9):   # звёзды в кадре
+                sx, sy = xx + 10 + r.random() * (fw - 20), fy + 20 + r.random() * (fh - 40)
+                if x0 <= sx <= x1:
+                    rr = 1.3 * ss
+                    d.ellipse([sx * ss - rr, sy * ss - rr, sx * ss + rr, sy * ss + rr], fill=C.WHITE + (200,))
+            mx, my, mr = xx + fw * 0.62, fy + fh * 0.5, 13   # луна
+            if x0 <= mx - mr and mx + mr <= x1:
+                d.ellipse([(mx - mr) * ss, (my - mr) * ss, (mx + mr) * ss, (my + mr) * ss], fill=(236, 230, 200, 255))
+                d.ellipse([(mx - mr + 7) * ss, (my - mr - 4) * ss, (mx + mr + 7) * ss, (my + mr - 4) * ss], fill=(28, 36, 72, 255))
+        xx += fw + gap
+    for hx in range(int(x) - int(off) - 20, int(x + w) + 20, 20):   # перфорация
+        if x <= hx <= x + w - 8:
+            for hy in (fy + 4, fy + fh - 10):
+                d.rectangle([hx * ss, hy * ss, (hx + 8) * ss, (hy + 6) * ss], fill=(70, 74, 90, 255))
+    # счётчик просмотров: набирает за 3,5 с, дальше чуть мерцает
+    kk = smoother(seg(tt, 0.4, 3.9))
+    n = int(views * kk)
+    txt = "{:,}".format(n).replace(",", " ")
+    a = 255 if kk >= 1 else 230
+    C.tracked(d, x * ss, (fy + fh + 22) * ss, "ПРОСМОТРОВ В СЕТИ", C.font("head_r", 16 * ss), C.GREY + (220,), 0.2)
+    C.tracked(d, x * ss, (fy + fh + 42) * ss, txt, C.font("head", 44 * ss), (C.BLUE if kk < 1 else C.WHITE) + (a,), 0.01)
+    return C.done(im)
+
+
 # ────────────────────────────────────────────────────────────── якоря (мастер-время, из выверенного olga.json)
 T_GLUBINY = 0.18
 T_VOZMOZHNOSTYAM = 3.82
@@ -396,7 +443,7 @@ TEASER_CLIPS = [   # (файл, старт, кроп, cy) — по одному 
 ]
 TEASER = []   # (время смены, контейнер, сюжет, номер захода этого сюжета)
 _rnd = random.Random(8)
-_t, _ci, _seen = 0.3, 0, {}
+_t, _ci, _seen = START0 + 0.05, 0, {}   # первое окно — сразу с первого кадра ролика (мастер стартует с 0,50 после вырезанного «два»)
 _boxes_order = [0, 1, 2]
 while _t < HOLD[0][0] - 0.6:
     _b = _boxes_order[len(TEASER) % 3] if len(TEASER) < 3 else _rnd.choice([b for b in range(3) if b != TEASER[-1][1]])
@@ -650,7 +697,7 @@ def sc19(t):
     t0 = CONTENT_AT[7]
     fr = V("copy_7AA9011E-78C1-41E0-A1CA-7C3C6374A1A4.mp4", 0.0, AIFILM_BOX[2:], CROP_AIFILM, speed=1.0, src_end=min(74.0, WINDOW[7])).at(t - t0)
     right = [S.panel(RP, entry(t, t0, 0.5), title="Фильм из снов"),   # надписи только по-русски; название фильма — в её речи и субтитре
-             stars_panel(MAPBOX_T, t - t0, seed=11)]
+             film_panel(MAPBOX_T, t - t0)]
     chips = S.chips_by_cues(CH_MONK, [("Режиссёр", "Дэйв Уокер"), ("Без актёров и декораций", "фильм целиком сделан ИИ"), ("Просмотров", "уже более 20 миллионов")],
                              t, [T7_DAVE, T7_EVERHOLES, T7_20MLN])
     return vbox(t, t0, fr, "США · кадр из фильма снов", AIFILM_BOX, right=right, chips=chips)
@@ -674,7 +721,7 @@ def sc20(t):
 
 
 _B0 = [
-    (0.0, sc01),
+    (START0, sc01),   # первая сцена начинается с начала ПЕРВОГО отрезка (0,0 вне отрезков → OUT вернул бы конец ролика)
     (JOIN[1], sc02), (CONTENT_AT[1], sc03),
     (JOIN[2], sc04), (CONTENT_AT[2], sc05), (CONTENT_AT[2] + SC05_DUR, sc06), (CONTENT_AT[2] + SC05_DUR + SC06_DUR, sc06b),
     (JOIN[3], sc07), (CONTENT_AT[3], sc08), (CONTENT_AT[3] + ROBOT_SEG, sc09), (CONTENT_AT[3] + 2 * ROBOT_SEG, sc10),

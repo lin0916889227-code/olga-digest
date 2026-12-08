@@ -34,7 +34,7 @@ jobs:
           import imageio_ffmpeg
           from PIL import Image, ImageDraw
           ff = imageio_ffmpeg.get_ffmpeg_exe()
-          clips = sorted(glob.glob("src/*.mp4") + glob.glob("src/*.webm"))
+          clips = sorted(glob.glob("src/*.mp4"))
           clips = [f for f in clips if os.path.basename(f) != "olga.mov"]
           for f in clips:
               name = os.path.basename(f)[:-4]
@@ -45,35 +45,38 @@ jobs:
                   print(name, "нет кадров"); continue
               ims = [np.asarray(Image.open(p).convert("RGB")).max(axis=2) for p in frames]
               H, W = ims[0].shape
-              stack = np.stack(ims)                      # (n, H, W)
-              rows = stack.max(axis=(0, 2))              # макс яркость по строкам за весь клип
-              cols = stack.max(axis=(0, 1))
-              def bands(v, thr=14):
-                  nz = np.where(v > thr)[0]
-                  return (nz[0] / len(v), (nz[-1] + 1) / len(v)) if len(nz) else (0, 1)
-              r0, r1 = bands(rows); c0, c1 = bands(cols)
-              # то же по каждому кадру — где картинка «живёт» в среднем (плашки/титры могут быть ярче полос)
-              per = [bands(im.max(axis=1)) for im in ims]
-              print(f"{name}: {W}x{H}, {len(frames)} с; строки {r0:.3f}–{r1:.3f}, столбцы {c0:.3f}–{c1:.3f}; "
-                    f"по кадрам строки: мин.верх {min(p[0] for p in per):.3f} макс.низ {max(p[1] for p in per):.3f}")
-              # лист: кадры по секунде, ширина плитки 240, сетка 10 % с подписями
-              tw = 240; th = int(H * tw / W)
-              cols_n = 8; rows_n = (len(frames) + cols_n - 1) // cols_n
-              sheet = Image.new("RGB", (cols_n * (tw + 6), rows_n * (th + 18)), (20, 20, 24))
+              # полоса КАРТИНКИ по каждому кадру: строка «живая», если >20 % её пикселей ярче 14 (тонкие линии плеера/прогресс-бар не считаются);
+              # берётся самый длинный непрерывный кусок живых строк — это и есть картинка, а не весь контейнер
+              def band(im, thr=14, frac=0.2):
+                  live = (im > thr).mean(axis=1) > frac
+                  best, cur, s = (0, 0, 0), 0, 0
+                  for i, v in enumerate(live):
+                      if v:
+                          if cur == 0: s = i
+                          cur += 1
+                          if cur > best[0]: best = (cur, s, i + 1)
+                      else:
+                          cur = 0
+                  return (best[1] / H, best[2] / H) if best[0] else (0.0, 1.0)
+              per = [band(im) for im in ims]
+              r0s = sorted(p[0] for p in per); r1s = sorted(p[1] for p in per)
+              med = (r0s[len(r0s) // 2], r1s[len(r1s) // 2])
+              print(f"{name}: {W}x{H}, {len(frames)} с; МЕДИАНА картинки по кадрам {med[0]:.3f}–{med[1]:.3f}")
+              print("  по секундам: " + " ".join(f"{i}:{p[0]:.2f}-{p[1]:.2f}" for i, p in enumerate(per)))
+              # компактный лист: плитка 192 px, 10 в ряд, полоса картинки отмечена жёлтыми линиями
+              tw = 192; th = int(H * tw / W)
+              cols_n = 10; rows_n = (len(frames) + cols_n - 1) // cols_n
+              sheet = Image.new("RGB", (cols_n * (tw + 4), rows_n * (th + 16)), (40, 40, 48))
               dr = ImageDraw.Draw(sheet)
               for i, p in enumerate(frames):
                   im = Image.open(p).convert("RGB").resize((tw, th))
-                  x, y = (i % cols_n) * (tw + 6), (i // cols_n) * (th + 18)
+                  x, y = (i % cols_n) * (tw + 4), (i // cols_n) * (th + 16)
                   sheet.paste(im, (x, y + 14))
-                  dr.text((x + 2, y), f"{name} {i} с", fill=(255, 255, 255))
-                  for k in range(1, 10):
-                      yy = y + 14 + int(th * k / 10)
-                      dr.line([(x, yy), (x + tw, yy)], fill=(255, 60, 60) if k == 5 else (255, 220, 0), width=1)
-                      dr.text((x + 2, yy - 10), f"{k/10:.1f}", fill=(255, 220, 0))
-                  for k in range(1, 10):
-                      xx = x + int(tw * k / 10)
-                      dr.line([(xx, y + 14), (xx, y + 14 + th)], fill=(90, 90, 255), width=1)
-              sheet.save(f"bands/СЕТКА-{name}.jpg", quality=85)
+                  dr.text((x + 2, y), f"{i} с  {per[i][0]:.2f}-{per[i][1]:.2f}", fill=(255, 255, 255))
+                  for v in per[i]:
+                      yy = y + 14 + int(th * v)
+                      dr.line([(x, yy), (x + tw, yy)], fill=(255, 220, 0), width=1)
+              sheet.save(f"bands/ПОЛОСЫ-{name}.jpg", quality=82)
           EOF
       - uses: actions/upload-artifact@v4
         with:

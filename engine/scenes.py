@@ -88,10 +88,11 @@ def MASTER(o):
 
 
 SEG = {0: (0.0, ENDP[1])}
-for _n in range(1, 7):
+for _n in range(1, 8):                       # сюжеты 1..7: от старта после стыка до конца перед следующим стыком
     SEG[_n] = (START[_n], ENDP[_n + 1])
-SEG[7] = (START[8], END)
-SEGMENTS[:] = [SEG[i] for i in range(8)]
+SEG[8] = (START[8], END)                     # прощание
+SEGMENTS[:] = [SEG[i] for i in range(9)]
+assert all(a < b for a, b in SEGMENTS) and all(SEGMENTS[i][1] < SEGMENTS[i + 1][0] for i in range(len(SEGMENTS) - 1)), SEGMENTS
 CUTS = [(ENDP[n], START[n]) for n in ENDP]
 JOIN = {n: START[n] for n in range(1, 8)}
 OUTRO_AT = START[8]
@@ -134,7 +135,9 @@ SEAGULL_BOX = box_for(CROP_SEAGULL, top=160)
 BAN_BOX = box_for(CROP_BAN, top=160)
 STOCKHOLM_BOX = box_for(CROP_STOCKHOLM, top=160)
 AIFILM_BOX = box_for(CROP_AIFILM, top=160)
-MONK_BOX = (676, 140, 428, 760)   # climber_monk.mp4 — портретное видео 720×1280 без полос, полный кадр
+MONK_BOX = (84, 140, 428, 760)    # climber_monk.mp4 — портрет 720×1280 без полос; у ЛЕВОГО края (его правило 07.12: пустого левого поля не оставлять)
+CH_MONK = (540, 700, 590, 60)     # чипы справа от портретного окна, между ним и панелью
+PHOTO_BOX = (84, 150, 1000, 600)  # фото Бана — ландшафтные, широкое окно
 
 PHOTO_CATHEDRAL_IN = "photo_2026-12-08_10-39-48.jpg"
 PHOTO_PAVILION = "photo_2026-12-08_10-39-49.jpg"
@@ -391,7 +394,7 @@ def sc05(t):
     fr = V("climber_monk.mp4", 0.0, MONK_BOX[2:], None, speed=0.55, src_end=10.4).at(t - t0)
     right = [S.panel(RP, entry(t, t0, 0.5), title="Скалолаз без страховки"),
              S.map_panel(MAPBOX_T, t - t0, "India", 78.9, 22.6, 22.0, point=(78.9, 22.6), label="Индия")]
-    chips = S.chips_by_cues(CH, [("Снаряжение", "никакого — только руки и ноги"), ("В сети", "набирает популярность")], t, [T2_NIKAKIH, t0 + 0.6])
+    chips = S.chips_by_cues(CH_MONK, [("Снаряжение", "никакого — только руки и ноги"), ("В сети", "набирает популярность")], t, [T2_NIKAKIH, t0 + 0.6])
     return vbox(t, t0, fr, "Индия · подъём по отвесной скале", MONK_BOX, right=right, chips=chips)
 
 
@@ -404,7 +407,7 @@ def sc06(t):
     fr = V("climber_monk.mp4", 1.5, MONK_BOX[2:], None, speed=0.35, src_end=10.4).at(t - t0)
     right = [S.panel(RP, entry(t, t0, 0.5), title="Повтор, замедленно"),
              S.map_panel(MAPBOX_T, t - t0, "India", 78.9, 22.6, 22.0, point=(78.9, 22.6), label="Индия")]
-    chips = S.chips_by_cues(CH, [("Вопрос", "многолетняя практика или ракурс съёмки?")], t, [t0 + 0.6])
+    chips = S.chips_by_cues(CH_MONK, [("Вопрос", "многолетняя практика или ракурс съёмки?")], t, [t0 + 0.6])
     return vbox(t, t0, fr, "Индия · повтор, замедленно", MONK_BOX, right=right, chips=chips)
 
 
@@ -517,12 +520,13 @@ def sc15(t):
     t0 = CONTENT_AT[5] + BAN_VIDEO_LEN
     dur = max(7.5, (NEXT_T0[5] - t0) / len(BAN_PHOTOS))
     i = min(len(BAN_PHOTOS) - 1, int((t - t0) // dur))
-    fr = C.kb(C.foto(BAN_PHOTOS[i]), (t - t0 - i * dur), size=BAN_BOX[2:], dur=dur)
+    fr = C.kb(C.foto(BAN_PHOTOS[i]), (t - t0 - i * dur), size=PHOTO_BOX[2:], dur=dur)
+    # центр карты смещён к югу, иначе Крайстчёрч (−43,5) выпадает за нижний край окна (проба 243,5)
     right = [S.panel(RP, entry(t, t0, 0.5), title="От дома до собора"),
-             S.map_panel(MAPBOX_T, t - t0, "New Zealand", 172.5, -41.0, 16.0, point=(172.6, -43.5), label="Новая Зеландия")]
+             S.map_panel(MAPBOX_T, t - t0, "New Zealand", 171.5, -42.5, 20.0, point=(172.6, -43.5), label="Крайстчёрч")]
     chips = S.chips_by_cues(CH_W, [("Новая Зеландия", "построил собор из такого же картона"), ("5 декабря", "выставка работ открылась во Франции")],
                              t, [T5_NOVAYA_ZELANDIYA, T5_FRANCIYA])
-    img = S.over(S.blur_fill(fr), S.framed(fr, BAN_BOX, entry(t, t0), r=10, label=BAN_PHOTO_LABELS[i], live=False, slide=(0, 40)))
+    img = S.over(S.blur_fill(fr), S.framed(fr, PHOTO_BOX, entry(t, t0), r=10, label=BAN_PHOTO_LABELS[i], live=False, slide=(0, 40)))
     img = S.over(img, S.olga_window(t, entry(t, t0), box=OLGA_R), *right, chips)
     img = chrome(img, t)
     return flash_in(img, t, t0)
@@ -541,7 +545,7 @@ def sc17(t):
     fr = V("copy_30539D78-6853-4432-8264-DE64E14ECE1F.mp4", 0.0, STOCKHOLM_BOX[2:], CROP_STOCKHOLM,
            speed=min(1.0, round(49.0 / max(1.0, WINDOW[6]) - 0.01, 2)) or 1.0, src_end=49.0).at(t - t0)
     right = [S.panel(RP, entry(t, t0, 0.5), title="125 лет Нобелевской премии"),
-             S.map_panel(MAPBOX_T, t - t0, "Sweden", 16.0, 62.0, 16.0, point=(18.07, 59.33), label="Стокгольм")]
+             S.map_panel(MAPBOX_T, t - t0, "Sweden", 18.0, 59.6, 14.0, point=(18.07, 59.33), label="Стокгольм")]   # центр на городе: при центре 62° точка выпадала за низ окна (проба 276)
     chips = S.chips_by_cues(CH_W, [("Инсталляций", "19 световых объектов"), ("Ратуша", "история борьбы с онкологией"), ("Бесплатно", "до 13 декабря")],
                              t, [t0 + 0.6, T6_RATUSHA, T6_POLYUBUYTES])
     return vbox(t, t0, fr, "Стокгольм · световая галерея", STOCKHOLM_BOX, right=right, chips=chips)

@@ -231,6 +231,8 @@ jobs:
               res.append(("тишина" if cur else "РЕЧЬ", round(s / 100, 2), round(i1 / 100, 2)))
               return [r for r in res if r[2] - r[1] >= 0.06]
           print("ГОЛОВА 0–2.5:", runs(0.0, 2.5))
+          # огибающая головы по 20 мс (дБ) — счёт дубля без паузы перед первым словом (08.12: «два» слитно с «ну что»): резать по провалу
+          print("ОГИБАЮЩАЯ 0.4–2.0:", " ".join(f"{i/100:.2f}:{int(db[i])}" for i in range(40, 200, 2)))
           for o in out:
               print("после стыка", o["hold"], "от", o["pause"][1], ":", runs(o["pause"][1], o["pause"][1] + 2.5))
           json.dump(out, open(os.environ["GITHUB_WORKSPACE"] + "/golos_out/styki.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)

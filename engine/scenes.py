@@ -136,12 +136,12 @@ def box_for(crop, top, x=84, max_w=1000, max_h=600):
 # ── кропы (доли кадра 384×848): полоса КАРТИНКИ по секундам (contact-sheet bands, прогон 48823498828)
 # Чужие надписи ВНУТРИ картинки срезаны по пробам (прогон 48827558405), доли — от контейнера 384×848:
 CROP_ICEBERG = (0.0, 0.26, 0.97, 0.955)       # clip_F224EF86: картинка 0.04–0.96; испанская врезка «Fuimos de excursión…» на 0.17–0.26 → верх с 0.26; цифра у правого края → 0.97
-CROP_ROBOTGIRL = (0.0, 0.140, 1.0, 0.765)     # clip_1FDC4E85: картинка 0.14–0.86; английские слова-«диалоги» на 0.77–0.82 → низ до 0.765
-CROP_SANTACHASE = (0.0, 0.080, 1.0, 0.712)    # clip_364178B5: картинка 0.08–0.92; румынская подпись на 0.72–0.76 и значки под ней → низ до 0.712
+CROP_ROBOTGIRL = (0.0, 0.140, 1.0, 0.725)     # clip_1FDC4E85: картинка 0.14–0.86; английские слова-«диалоги» на 0.735–0.78 (пробы 80) → низ до 0.725
+CROP_SANTACHASE = (0.0, 0.080, 1.0, 0.622)    # clip_364178B5: картинка 0.08–0.92; румынская подпись на 0.63–0.665 (пробы 156/190), значки ниже → низ до 0.622
 CROP_BUBBLES = (0.0, 0.412, 1.0, 0.633)       # clip_1E27056F: картинка 0.373–0.633; «Speed up 10x» в верхних 14 % (пустая стена) → верх с 0.412
 CROP_CHIMNEY = (0.0, 0.222, 1.0, 0.856)       # clip_DD1B7E17: картинка 0.14–0.86; «via Storyful» + лого abc NEWS в верхних 11 % → верх с 0.222
 CROP_CHOCOLATE = (0.0, 0.409, 1.0, 0.556)     # clip_7AD6AFE8: картинка 0.374–0.626; LA VANGUARDIA в верхних 14 %, жёлтые титры в нижних 28 % → 0.409–0.556
-CROP_GINGERBREAD = (0.0, 0.27, 1.0, 0.715)    # clip_05D263C6: картинка 0.18–0.82; лого канала в верхних 13 %, белый субтитр в нижних 15 % → 0.27–0.715
+CROP_GINGERBREAD = (0.0, 0.27, 1.0, 0.675)    # clip_05D263C6: картинка 0.18–0.82; лого канала 0.23–0.26, белый субтитр 0.684–0.743 (пробы 412: торчал хвост) → 0.27–0.675
 # хвосты CapCut (полосы по секундам): период повтора — только чистая часть клипа
 USABLE = {"clip_F224EF86.mp4": 27.5, "clip_1FDC4E85.mp4": 30.5, "clip_364178B5.mp4": 7.8, "clip_1E27056F.mp4": 26.5,
           "clip_DD1B7E17.mp4": 12.8, "clip_7AD6AFE8.mp4": 36.5, "clip_05D263C6.mp4": 29.5}
@@ -252,7 +252,7 @@ def bubble_panel(box, tt):
     im = C.layer()
     d = ImageDraw.Draw(im)
     ss = C.SS
-    cx, cy, R = x + w * 0.42, y + h * 0.52, min(h * 0.34, 86)
+    cx, cy, R = x + w * 0.42, y + h * 0.60, min(h * 0.30, 78)
     pulse = 1.0 + 0.03 * math.sin(tt * 2.2)
     for rr, a in ((R * 1.22 * pulse, 40), (R * pulse, 150)):
         d.ellipse([(cx - rr) * ss, (cy - rr) * ss, (cx + rr) * ss, (cy + rr) * ss], outline=(140, 200, 255, a), width=int(2.2 * ss))
@@ -264,8 +264,8 @@ def bubble_panel(box, tt):
     depth = math.sin(ph * math.pi)  # 0→1→0
     tipx = cx + R * 0.15
     tipy = cy - R * (0.9 - 1.5 * depth)
-    d.line([(tipx - 10) * ss, (y + 6) * ss, tipx * ss, tipy * ss], fill=(210, 212, 220, 255), width=int(3 * ss))
-    d.line([(tipx + 10) * ss, (y + 6) * ss, tipx * ss, tipy * ss], fill=(210, 212, 220, 255), width=int(3 * ss))
+    d.line([(tipx - 10) * ss, (y + 46) * ss, tipx * ss, tipy * ss], fill=(210, 212, 220, 255), width=int(3 * ss))
+    d.line([(tipx + 10) * ss, (y + 46) * ss, tipx * ss, tipy * ss], fill=(210, 212, 220, 255), width=int(3 * ss))
     if depth > 0.4:
         rr = 5 * ss
         d.ellipse([tipx * ss - rr, tipy * ss - rr, tipx * ss + rr, tipy * ss + rr], fill=(230, 180, 90, 255))
@@ -417,7 +417,7 @@ def sc03(t):
     t0 = CONTENT_AT[1]
     fr = V("clip_F224EF86.mp4", 0.0, ICEBERG_BOX[2:], CROP_ICEBERG, speed=1.0).at(lp(t - t0, "clip_F224EF86.mp4"))
     right = [S.panel(RP, entry(t, t0, 0.5), title="Эль-Калафате"),
-             S.map_panel(MAPBOX_T, t - t0, "Argentina", -68.0, -46.0, 24.0, point=(-72.27, -50.34), label="Патагония")]
+             S.map_panel(MAPBOX_T, t - t0, "Argentina", -69.0, -49.0, 20.0, point=(-72.27, -50.34), label="Патагония")]
     chips = S.chips_by_cues(CH_ICE, [("Где", "лодочная экскурсия в Патагонии"), ("Что видно", "над водой — лишь ~10% айсберга"),
                                     ("Опасно", "перевернулся прямо на глазах")],
                              t, [t0 + 0.6, T1_NADVODOY, T1_PERVOROT])

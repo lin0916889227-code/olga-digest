@@ -225,9 +225,9 @@ def V(name, src, size, crop=None, speed=1.0, src_end=None, cx=0.5, cy=0.5, loop=
     return _VC[key]
 
 
-def vbox(t, t0, fr, label, box, left=(), right=(), chips=None, olga_box=OLGA_R):
+def vbox(t, t0, fr, label, box, left=(), right=(), chips=None, olga_box=OLGA_R, live=True):
     k = entry(t, t0)
-    img = S.over(S.blur_fill(fr), S.framed(fr, box, k, r=10, label=label, live=True, slide=(0, 40)))
+    img = S.over(S.blur_fill(fr), S.framed(fr, box, k, r=10, label=label, live=live, slide=(0, 40)))
     img = S.over(img, *[l for l in left if l is not None], S.olga_window(t, k, box=olga_box), *[r for r in right if r is not None])
     if chips is not None:
         img = S.over(img, chips)
@@ -465,7 +465,7 @@ def sc07(t):
     chips = S.chips_by_cues(CH_W, [("Где", "штат Огайо, США"), ("Ошибка", "лишние 50 долларов в автомате"),
                                     ("Выигрыш", "484 145 долларов")],
                              t, [t0 + 0.6, T3_SDACHI, T3_VYIGRYSH])
-    return vbox(t, t0, fr, "Огайо · " + lbl, PHOTO_BOX, right=right, chips=chips)
+    return vbox(t, t0, fr, "Огайо · " + lbl, PHOTO_BOX, right=right, chips=chips, live=False)
 
 
 ev(T3_SDACHI, "tick", -20); ev(T3_VYIGRYSH, "tick", -20)

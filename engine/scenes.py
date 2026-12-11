@@ -71,7 +71,7 @@ HOLD = [(54.46, 55.33), (107.83, 109.6), (147.93, 149.6), (206.93, 208.1),
 JOIN = {1: 14.70, 2: 55.06, 3: 108.67, 4: 148.93, 5: 207.64, 6: 275.83, 7: 350.78, 8: 404.90}
 ENDP = {2: 54.52, 3: 107.78, 4: 147.81, 5: 206.65, 6: 274.51, 7: 350.45, 8: 404.90, 9: 445.05}
 OUTRO_AT = 446.38
-START0 = 0.60
+START0 = 0.40   # речь с 0,61 (огибающая головы), LEAD ≈ 0,2; счёта дубля в голове нет
 
 SEGMENTS = [
     (START0, JOIN[1]),      # интро → сюжет 1 (без стыка, без выреза)
@@ -134,22 +134,32 @@ def box_for(crop, top, x=84, max_w=1000, max_h=600):
 
 
 # ── кропы (доли кадра 384×848): полоса КАРТИНКИ по секундам (contact-sheet bands, прогон 48823498828)
-CROP_ICEBERG = (0.0, 0.041, 1.0, 0.960)       # clip_F224EF86: почти во весь контейнер, испанская подпись-врезка сверху
-CROP_ROBOTGIRL = (0.0, 0.140, 1.0, 0.861)     # clip_1FDC4E85: английские подписи-«диалоги» внутри картинки (AI-ролик)
-CROP_SANTACHASE = (0.0, 0.080, 1.0, 0.922)    # clip_364178B5: почти во весь контейнер, румынская подпись снизу
-CROP_BUBBLES = (0.0, 0.373, 1.0, 0.633)       # clip_1E27056F: узкая полоса (летербокс оригинала), «Speed up 10x» сверху
-CROP_CHIMNEY = (0.0, 0.144, 1.0, 0.856)       # clip_DD1B7E17: лого NEWS в правом верхнем углу — срез правого края на пробах
-CROP_CHOCOLATE = (0.0, 0.374, 1.0, 0.626)     # clip_7AD6AFE8: узкая полоса, жёлтые испанские подписи внизу картинки
-CROP_GINGERBREAD = (0.0, 0.183, 1.0, 0.817)   # clip_05D263C6: английские подписи белым блоком — смотреть на пробах
+# Чужие надписи ВНУТРИ картинки срезаны по пробам (прогон 48827558405), доли — от контейнера 384×848:
+CROP_ICEBERG = (0.0, 0.26, 0.97, 0.955)       # clip_F224EF86: картинка 0.04–0.96; испанская врезка «Fuimos de excursión…» на 0.17–0.26 → верх с 0.26; цифра у правого края → 0.97
+CROP_ROBOTGIRL = (0.0, 0.140, 1.0, 0.765)     # clip_1FDC4E85: картинка 0.14–0.86; английские слова-«диалоги» на 0.77–0.82 → низ до 0.765
+CROP_SANTACHASE = (0.0, 0.080, 1.0, 0.712)    # clip_364178B5: картинка 0.08–0.92; румынская подпись на 0.72–0.76 и значки под ней → низ до 0.712
+CROP_BUBBLES = (0.0, 0.412, 1.0, 0.633)       # clip_1E27056F: картинка 0.373–0.633; «Speed up 10x» в верхних 14 % (пустая стена) → верх с 0.412
+CROP_CHIMNEY = (0.0, 0.222, 1.0, 0.856)       # clip_DD1B7E17: картинка 0.14–0.86; «via Storyful» + лого abc NEWS в верхних 11 % → верх с 0.222
+CROP_CHOCOLATE = (0.0, 0.409, 1.0, 0.556)     # clip_7AD6AFE8: картинка 0.374–0.626; LA VANGUARDIA в верхних 14 %, жёлтые титры в нижних 28 % → 0.409–0.556
+CROP_GINGERBREAD = (0.0, 0.27, 1.0, 0.715)    # clip_05D263C6: картинка 0.18–0.82; лого канала в верхних 13 %, белый субтитр в нижних 15 % → 0.27–0.715
+# хвосты CapCut (полосы по секундам): период повтора — только чистая часть клипа
+USABLE = {"clip_F224EF86.mp4": 27.5, "clip_1FDC4E85.mp4": 30.5, "clip_364178B5.mp4": 7.8, "clip_1E27056F.mp4": 26.5,
+          "clip_DD1B7E17.mp4": 12.8, "clip_7AD6AFE8.mp4": 36.5, "clip_05D263C6.mp4": 29.5}
 
-ICEBERG_BOX = box_for(CROP_ICEBERG, top=140, max_h=720)
-ROBOTGIRL_BOX = box_for(CROP_ROBOTGIRL, top=160)
-SANTACHASE_BOX = box_for(CROP_SANTACHASE, top=140, max_h=720)
-BUBBLES_BOX = box_for(CROP_BUBBLES, top=260)
-CHIMNEY_BOX = box_for(CROP_CHIMNEY, top=160)
-CHOCOLATE_BOX = box_for(CROP_CHOCOLATE, top=260)
-GINGERBREAD_BOX = box_for(CROP_GINGERBREAD, top=170)
+ICEBERG_BOX = box_for(CROP_ICEBERG, top=140, max_h=720)     # 455×720 — портрет, чипы справа от окна
+ROBOTGIRL_BOX = box_for(CROP_ROBOTGIRL, top=150)            # 434×600
+SANTACHASE_BOX = box_for(CROP_SANTACHASE, top=150)          # 431×600
+BUBBLES_BOX = box_for(CROP_BUBBLES, top=220)                # 1000×488
+CHIMNEY_BOX = box_for(CROP_CHIMNEY, top=150)                # 428×600
+CHOCOLATE_BOX = box_for(CROP_CHOCOLATE, top=280)            # 1000×323 — широкая узкая полоса
+GINGERBREAD_BOX = box_for(CROP_GINGERBREAD, top=150)        # 611×600
 PHOTO_BOX = (84, 150, 1000, 600)   # лотерея — фото, широкое окно
+CH_ICE = (84 + ICEBERG_BOX[2] + 24, 700, 1126 - 84 - ICEBERG_BOX[2] - 24, 60)   # чипы справа от высокого портретного окна
+
+
+def lp(tl, name, speed=1.0):
+    """локальное время по кругу внутри чистой части клипа (без хвоста CapCut); loop=True движка крутит весь файл"""
+    return tl % (USABLE[name] / speed)
 
 PHOTO_KIOSK = "photo_1.jpg"
 PHOTO_SCREEN = "photo_2.jpg"
@@ -405,10 +415,10 @@ ev(S1, "swoosh", -16); ev(T1_PERVOROT, "click", -20)
 
 def sc03(t):
     t0 = CONTENT_AT[1]
-    fr = V("clip_F224EF86.mp4", 0.0, ICEBERG_BOX[2:], CROP_ICEBERG, speed=1.0, loop=True).at(t - t0)
+    fr = V("clip_F224EF86.mp4", 0.0, ICEBERG_BOX[2:], CROP_ICEBERG, speed=1.0).at(lp(t - t0, "clip_F224EF86.mp4"))
     right = [S.panel(RP, entry(t, t0, 0.5), title="Эль-Калафате"),
-             S.map_panel(MAPBOX_T, t - t0, "Argentina", -64.0, -38.0, 28.0, point=(-72.27, -50.34), label="Патагония")]
-    chips = S.chips_by_cues(CH_W, [("Где", "лодочная экскурсия в Патагонии"), ("Что видно", "над водой — лишь ~10% айсберга"),
+             S.map_panel(MAPBOX_T, t - t0, "Argentina", -68.0, -46.0, 24.0, point=(-72.27, -50.34), label="Патагония")]
+    chips = S.chips_by_cues(CH_ICE, [("Где", "лодочная экскурсия в Патагонии"), ("Что видно", "над водой — лишь ~10% айсберга"),
                                     ("Опасно", "перевернулся прямо на глазах")],
                              t, [t0 + 0.6, T1_NADVODOY, T1_PERVOROT])
     return vbox(t, t0, fr, "Аргентина · турист снял переворот айсберга", ICEBERG_BOX, right=right, chips=chips)
@@ -426,9 +436,9 @@ ev(S2, "swoosh", -16); ev(T2_LODKA, "click", -20)
 
 def sc05(t):
     t0 = CONTENT_AT[2]
-    fr = V("clip_1FDC4E85.mp4", 0.0, ROBOTGIRL_BOX[2:], CROP_ROBOTGIRL, speed=1.0, loop=True).at(t - t0)
+    fr = V("clip_1FDC4E85.mp4", 0.0, ROBOTGIRL_BOX[2:], CROP_ROBOTGIRL, speed=1.0).at(lp(t - t0, "clip_1FDC4E85.mp4"))
     right = [S.panel(RP, entry(t, t0, 0.5), title="ИИ-аватар"),
-             S.map_panel(MAPBOX_T, t - t0, "China", 104.0, 35.0, 42.0, point=(113.0, 23.1), label="Китай")]
+             S.map_panel(MAPBOX_T, t - t0, "China", 110.0, 28.0, 30.0, point=(113.0, 23.1), label="Китай")]
     chips = S.chips_by_cues(CH_W, [("Где", "лодочная прогулка, Китай"), ("Кто", "ИИ-аватар с лицом и голосом"),
                                     ("Но", "на самом деле — робот")],
                              t, [t0 + 0.6, T2_PESNYA, T2_ROBOT])
@@ -480,7 +490,7 @@ ev(S4, "swoosh", -16); ev(T4_YARMARKA, "click", -20)
 
 def sc09(t):
     t0 = CONTENT_AT[4]
-    fr = V("clip_364178B5.mp4", 0.0, SANTACHASE_BOX[2:], CROP_SANTACHASE, speed=0.45, loop=True).at(t - t0)
+    fr = V("clip_364178B5.mp4", 0.0, SANTACHASE_BOX[2:], CROP_SANTACHASE, speed=0.45).at(lp(t - t0, "clip_364178B5.mp4", 0.45))
     right = [S.panel(RP, entry(t, t0, 0.5), title="Рождественская ярмарка"),
              S.map_panel(MAPBOX_T, t - t0, "Romania", 25.0, 46.0, 12.0, point=(27.6, 47.16), label="Яссы")]
     chips = S.chips_by_cues(CH_W, [("Где", "город Яссы, Румыния"), ("Повод", "не заплатила за фото с Сантой"),
@@ -501,7 +511,7 @@ ev(S5, "swoosh", -16); ev(T5_USTOYCHIVY, "click", -20)
 
 def sc11(t):
     t0 = CONTENT_AT[5]
-    fr = V("clip_1E27056F.mp4", 0.0, BUBBLES_BOX[2:], CROP_BUBBLES, speed=0.7, loop=True).at(t - t0)
+    fr = V("clip_1E27056F.mp4", 0.0, BUBBLES_BOX[2:], CROP_BUBBLES, speed=0.7).at(lp(t - t0, "clip_1E27056F.mp4", 0.7))
     right = [S.panel(RP, entry(t, t0, 0.5), title="Устойчивый пузырь"),
              bubble_panel(MAPBOX_T, t - t0)]
     chips = S.chips_by_cues(CH_W, [("Что", "пузырь воздуха в тонкой плёнке воды"), ("Секрет", "вибрация поверхности"),
@@ -522,7 +532,7 @@ ev(S6, "swoosh", -16); ev(T6_KRYSHA, "click", -20)
 
 def sc13(t):
     t0 = CONTENT_AT[6]
-    fr = V("clip_DD1B7E17.mp4", 0.0, CHIMNEY_BOX[2:], CROP_CHIMNEY, speed=0.3, loop=True).at(t - t0)
+    fr = V("clip_DD1B7E17.mp4", 0.0, CHIMNEY_BOX[2:], CROP_CHIMNEY, speed=0.3).at(lp(t - t0, "clip_DD1B7E17.mp4", 0.3))
     right = [S.panel(RP, entry(t, t0, 0.5), title="Крыша частного дома"),
              S.map_panel(MAPBOX_T, t - t0, "United States of America", -98.0, 40.0, 50.0, point=(-119.4, 36.8), label="Калифорния")]
     chips = S.chips_by_cues(CH_W, [("Где", "штат Калифорния, США"), ("Застрял", "между крышей и гостиной"),
@@ -543,9 +553,9 @@ ev(S7, "swoosh", -16); ev(T7_RUTI, "click", -20)
 
 def sc15(t):
     t0 = CONTENT_AT[7]
-    fr = V("clip_7AD6AFE8.mp4", 0.0, CHOCOLATE_BOX[2:], CROP_CHOCOLATE, speed=1.0, loop=True).at(t - t0)
+    fr = V("clip_7AD6AFE8.mp4", 0.0, CHOCOLATE_BOX[2:], CROP_CHOCOLATE, speed=1.0).at(lp(t - t0, "clip_7AD6AFE8.mp4"))
     right = [S.panel(RP, entry(t, t0, 0.5), title="Галлерос Артесанос"),
-             S.map_panel(MAPBOX_T, t - t0, "Spain", -4.0, 40.0, 14.0, point=(-4.37, 37.32), label="Рути")]
+             S.map_panel(MAPBOX_T, t - t0, "Spain", -4.0, 39.0, 12.0, point=(-4.37, 37.32), label="Рути")]
     chips = S.chips_by_cues(CH_W, [("Где", "город Рути, провинция Кордова"), ("Материал", "полторы тонны шоколада"),
                                     ("Тема года", "Парфенон, Санторини, Тоскана")],
                              t, [t0 + 0.6, T7_SHOKOLAD, T7_POLYUBUYTES])
@@ -564,9 +574,9 @@ ev(S8, "swoosh", -16); ev(T8_PINGELLI, "click", -20)
 
 def sc17(t):
     t0 = CONTENT_AT[8]
-    fr = V("clip_05D263C6.mp4", 0.0, GINGERBREAD_BOX[2:], CROP_GINGERBREAD, speed=1.0, loop=True).at(t - t0)
+    fr = V("clip_05D263C6.mp4", 0.0, GINGERBREAD_BOX[2:], CROP_GINGERBREAD, speed=1.0).at(lp(t - t0, "clip_05D263C6.mp4"))
     right = [S.panel(RP, entry(t, t0, 0.5), title="Пряничная деревня"),
-             S.map_panel(MAPBOX_T, t - t0, "Australia", 134.0, -25.0, 35.0, point=(117.07, -32.53), label="Пингелли")]
+             S.map_panel(MAPBOX_T, t - t0, "Australia", 120.0, -29.0, 26.0, point=(117.07, -32.53), label="Пингелли")]
     chips = S.chips_by_cues(CH_W, [("Где", "городок Пингелли, Австралия"), ("Масштаб", "1280 пряничных зданий"),
                                     ("Рекорд", "побит рекорд Нью-Йорка")],
                              t, [t0 + 0.6, T8_ZDANIY, T8_REKORD])

@@ -133,12 +133,15 @@ def box_for(crop, top, x=84, max_w=1000, max_h=600):
     return (x, top, int(round(pw * scale)), int(round(ph * scale)))
 
 
-# ── кропы (доли кадра 384×848): МЕДИАНА картинки по кадрам, contact-sheet bands, прогон 49015146334
-CROP_JAPAN = (0.0, 0.369, 1.0, 0.629)     # 52168653: узкая средняя полоса (ТВ-рамка), красный баннер сверху/низ-титры снаружи
-CROP_SPAIN = (0.0, 0.373, 1.0, 0.629)     # copy_1864D319: та же узкая полоса — запись экрана приложения
-CROP_AMAZON = (0.0, 0.008, 1.0, 0.729)    # copy_6A356621: почти вся высота, низ — англ. титры KTLA (срезаны)
-CROP_MARS = (0.0, 0.369, 1.0, 0.616)      # copy_77DC52A4: узкая средняя полоса (поясняющий ролик с рамкой)
-CROP_LAGARDE = (0.0, 0.093, 1.0, 0.909)   # copy_BD09D62D: почти вся высота — портретное видео её цитаты
+# ── кропы (доли кадра 384×848): МЕДИАНА картинки по кадрам (contact-sheet bands, прогон 49015146334) —
+# это полоса ВСЕЙ картинки включая ТВ-рамку; чужие надписи внутри полосы срезаны по пробам 49018296637:
+CROP_JAPAN = (0.0, 0.421, 1.0, 0.556)     # 52168653: полоса 0.369–0.629; красный японский заголовок сверху (20 %) и субтитры снизу (28 %) срезаны
+CROP_SPAIN = (0.34, 0.393, 0.69, 0.557)   # copy_1864D319: полоса 0.373–0.629 — это экран приложения; берём только плитку самого видео (девушка у разбитого окна), без шапки, лого и красного чайрона
+CROP_AMAZON = (0.0, 0.11, 1.0, 0.64)      # copy_6A356621: полоса 0.008–0.729; лого KTLA 5 сверху справа и серая подпись снизу срезаны
+CROP_MARS = (0.0, 0.401, 1.0, 0.574)      # copy_77DC52A4: полоса 0.369–0.616; плашка «THE LONGEST MISSION ENDS» сверху и англ. титры снизу срезаны
+CROP_LAGARDE = (0.0, 0.093, 1.0, 0.565)   # copy_BD09D62D: полоса 0.093–0.909; ниже 0.565 — значок ЕС и пословные англ. титры → голова и плечи
+CROP_TEMPO = (0.0, 0.17, 1.0, 1.0)        # tempo_*.mp4 (NASA SVS 5566, 3840×2160): легенда/дата в верхних 15 % срезаны
+SRC_TEMPO = (3840, 2160)
 
 USABLE = {
     "52168653-E148-4539-A240-8D98C4635328.mp4": 73.0,
@@ -146,14 +149,40 @@ USABLE = {
     "copy_6A356621-0968-4333-90C3-8A4CDB977030.mp4": 19.0,
     "copy_77DC52A4-7577-47CC-9692-D5271E7470A0.mp4": 113.0,
     "copy_BD09D62D-86C7-4532-B397-8A9386AA5773.mp4": 35.0,
+    "tempo_soil.mp4": 24.5,
+    "tempo_houston.mp4": 24.5,
 }
+TEMPO_SOIL = "tempo_soil.mp4"
+TEMPO_HOUSTON = "tempo_houston.mp4"
 
-JAPAN_BOX = box_for(CROP_JAPAN, top=200)
-SPAIN_BOX = box_for(CROP_SPAIN, top=200)
+JAPAN_BOX = box_for(CROP_JAPAN, top=230)
+SPAIN_BOX = box_for(CROP_SPAIN, top=150)
 AMAZON_BOX = box_for(CROP_AMAZON, top=150)
-MARS_BOX = box_for(CROP_MARS, top=200)
+MARS_BOX = box_for(CROP_MARS, top=220)
 LAGARDE_BOX = box_for(CROP_LAGARDE, top=150)
-SAT_BOX = (84, 150, 700, 500)
+TEMPO_BOX = (84, 170, 1000, int(round(1000 * SRC_TEMPO[1] * (CROP_TEMPO[3] - CROP_TEMPO[1]) / SRC_TEMPO[0])))   # 1000×467
+# панель справа при ведущей в ПОЛНОМ кадре — не заходит в зону лица (x ≥ 1276, САМОПРОВЕРКА п.2)
+FP = (1290, 300, 546, 440)
+FP_ROWS = (1306, 356, 516, 370)
+
+
+def rows_by_cues(box, rows, t, cues, px=26, label_px=16):
+    im = C.layer()
+    d = ImageDraw.Draw(im)
+    x, y, w, h = box
+    fl = C.font("head_r", label_px * C.SS)
+    yy = y * C.SS
+    for (lab, val), tc in zip(rows, cues):
+        kk = smoother(seg(t, tc, tc + 0.4))
+        a = int(255 * kk)
+        dx = (1 - kk) * 30 * C.SS
+        if a > 0:
+            d.rectangle([x * C.SS + dx, yy, x * C.SS + dx + 4 * C.SS, yy + (label_px + px + 8) * C.SS], fill=C.BLUE + (a,))
+            C.tracked(d, x * C.SS + 18 * C.SS + dx, yy + label_px * C.SS, lab.upper(), fl, C.GREY + (a,), 0.2)
+            vpx = C.fit_px(val, "head", px, w - 30)
+            C.tracked(d, x * C.SS + 18 * C.SS + dx, yy + (label_px + vpx + 4) * C.SS, val, C.font("head", vpx * C.SS), C.WHITE + (a,), 0.01)
+        yy += (label_px + px + 30) * C.SS
+    return C.done(im)
 
 
 def lp(tl, name, speed=1.0):
@@ -297,8 +326,22 @@ def orbit_panel(box, tt, years=25):
 TITLE = 10.0
 
 S1 = JOIN[1] + 0.4
-T1_SOGLASHENIE = 26.62
-T1_LAGARD = 55.50
+T1_SOGLASHENIE = 26.62     # «Европейский парламент и Совет Евросоюза достигли соглашения»
+T1_2020 = 33.58            # «с 2020 года, шесть лет»
+T1_NALICHNYE = 42.02       # «закрепить право расплачиваться наличными»
+T1_LAGARD = 55.50          # «А сейчас послушайте… Кристин Лагард» — клип с её голосом ОБЯЗАН идти с этой секунды
+T1_DOPOLNIT = 62.14        # «не заменит наличные, а лишь дополнит»
+T1_ZAKON = 74.42           # «как можно скорее принять законодательство»
+T1_SVOBODA = 85.98         # «нам обещают свободу выбора»
+T1_AVIA = 96.54            # «сбои в американской авиации»
+T1_NET_NALICHNYH = 107.62  # «наличных денег не станет»
+T1_NULI = 116.86           # «открываем телефон, а там нули»
+T1_OTVETIT = 125.74        # «кто за это ответит»
+T1_VOPROS = 136.26         # «насколько мы принимали участие»
+T1_ROBOT = 151.30          # «роботизация замещает рабочие места»
+T1_CIFRA = 154.92          # «цифровизация — наши деньги»
+T1_DEMOKRATIYA = 162.76    # «демократия предполагает право выбора»
+T1_KOMMENT = 175.76        # «напишите мне в комментариях»
 T1_DOVERIT = 178.44
 
 S2 = JOIN[2] + 0.4
@@ -324,6 +367,8 @@ T5_OTDYH = 376.82
 S6 = JOIN[6] + 0.4
 T6_TRIZHDY = 391.48
 T6_STIHI = 406.16
+T6_POSLUSHAYTE = 407.08    # «Вы только послушайте» — второй заход клипа с начала + его родной звук
+T6_PEREVOD = 412.28
 T6_BIS = 429.54
 
 _ST = {
@@ -359,6 +404,7 @@ TEASER_CLIPS = [
     ("copy_BD09D62D-86C7-4532-B397-8A9386AA5773.mp4", 3.0, CROP_LAGARDE, 0.5),
     ("52168653-E148-4539-A240-8D98C4635328.mp4", 5.0, CROP_JAPAN, 0.5),
     ("copy_6A356621-0968-4333-90C3-8A4CDB977030.mp4", 1.0, CROP_AMAZON, 0.45),
+    ("tempo_soil.mp4", 9.0, CROP_TEMPO, 0.5),
     ("copy_77DC52A4-7577-47CC-9692-D5271E7470A0.mp4", 8.0, CROP_MARS, 0.5),
     ("copy_1864D319-D817-4FEA-A57A-BD4528BEE508.mp4", 2.0, CROP_SPAIN, 0.5),
 ]
@@ -418,19 +464,61 @@ def sc02(t):
 ev(S1, "swoosh", -16); ev(T1_SOGLASHENIE, "click", -20)
 
 
-def sc03(t):
+def _full_with_rows(t, t0, title, rows, cues):
+    """ведущая в полном кадре + панель фактов справа от зоны лица (длинная речь без видео — не одна карточка, 29.11)"""
+    k = entry(t, t0, 0.5)
+    img = olga_frame(t, S.panel(FP, k, title=title), rows_by_cues(FP_ROWS, rows, t, cues))
+    return flash_in(img, t, t0)
+
+
+def sc03a(t):
+    # 21,4–55,5: факты соглашения — ведущая в кадре, панель справа
     t0 = CONTENT_AT[1]
+    return _full_with_rows(t, t0, "Цифровой евро",
+                           [("Что случилось", "соглашение по цифровому евро"), ("Кто договорился", "Европарламент и Совет ЕС"),
+                            ("Разработка", "с 2020 года — шесть лет"), ("Наличные", "право платить закрепят законом")],
+                           [t0 + 0.3, T1_SOGLASHENIE, T1_2020, T1_NALICHNYE])
+
+
+def sc03b(t):
+    # 55,5–90,5: «послушайте… Кристин Лагард» — её клип с родным звуком (один проход, 35 с)
+    t0 = T1_LAGARD
     nm = "copy_BD09D62D-86C7-4532-B397-8A9386AA5773.mp4"
     fr = V(nm, 0.0, LAGARDE_BOX[2:], CROP_LAGARDE, speed=1.0).at(lp(t - t0, nm))
     right = [S.panel(RP, entry(t, t0, 0.5), title="Кристин Лагард"),
              S.map_panel(MAPBOX_T, t - t0, "Belgium", 10.0, 50.0, 24.0, point=(4.35, 50.85), label="Брюссель")]
-    chips = S.chips_by_cues(CH_W, [("Кто", "глава ЕЦБ Кристин Лагард"), ("Что обещает", "наличные не отменят"),
-                                    ("Сроки", "пилотный проект — уже скоро")],
-                             t, [t0 + 0.6, T1_LAGARD, T1_DOVERIT])
-    return vbox(t, t0, fr, "Евросоюз · цифровой евро и судьба наличных", LAGARDE_BOX, right=right, chips=chips)
+    chips = S.chips_by_cues(CH_W, [("Кто", "глава Европейского центрального банка"), ("Обещает", "цифровой евро дополнит наличные"),
+                                    ("Призыв", "скорее принять законодательство")],
+                             t, [t0 + 0.6, T1_DOPOLNIT, T1_ZAKON])
+    return vbox(t, t0, fr, "Евросоюз · глава ЕЦБ о цифровом евро", LAGARDE_BOX, right=right, chips=chips)
 
 
-ev(T1_LAGARD, "tick", -20); ev(T1_DOVERIT, "tick", -20)
+def sc03c(t):
+    # 90,5–136,3: «а что если сбой» — ведущая в кадре, панель сценария
+    t0 = T1_LAGARD + USABLE["copy_BD09D62D-86C7-4532-B397-8A9386AA5773.mp4"]
+    return _full_with_rows(t, t0, "А если сбой?",
+                           [("Обещают", "свобода выбора: цифра или наличные"), ("Пример", "технические сбои в авиации США"),
+                            ("Сценарий", "наличных нет — только цифры в телефоне"), ("Однажды утром", "нули или нет доступа к деньгам"),
+                            ("Вопрос", "кто ответит за наши деньги")],
+                           [t0 + 0.3, T1_AVIA, T1_NET_NALICHNYH, T1_NULI, T1_OTVETIT])
+
+
+def sc03d(t):
+    # 136,3–180,6: «кто нас спросил» — ведущая в кадре, панель тезисов, на «напишите в комментариях» — строка-призыв
+    t0 = T1_VOPROS
+    img = _full_with_rows(t, t0, "Кто нас спросил?",
+                          [("Вопрос", "кто согласовал цифровой евро с нами"), ("Роботизация", "замещает рабочие места"),
+                           ("Цифровизация", "замещает наши деньги"), ("Демократия", "право выбора и влияния")],
+                          [t0 + 0.3, T1_ROBOT, T1_CIFRA, T1_DEMOKRATIYA])
+    kk = seg(t, T1_KOMMENT, T1_KOMMENT + 0.5)
+    if kk > 0:
+        img = S.over(img, S.kicker_line(kk, "Вы готовы доверить деньги цифровым технологиям?", x=84, y=150))
+    return img
+
+
+ev(T1_2020, "tick", -20); ev(T1_NALICHNYE, "tick", -20); ev(T1_LAGARD, "swoosh", -18); ev(T1_DOPOLNIT, "tick", -20); ev(T1_ZAKON, "tick", -20)
+ev(T1_AVIA, "click", -20); ev(T1_NET_NALICHNYH, "tick", -20); ev(T1_NULI, "tick", -20); ev(T1_OTVETIT, "tick", -20)
+ev(T1_VOPROS, "click", -20); ev(T1_ROBOT, "tick", -20); ev(T1_CIFRA, "tick", -20); ev(T1_DEMOKRATIYA, "tick", -20); ev(T1_KOMMENT, "pop", -20)
 
 # ────────────────────────────────────────────────── сюжет 2: Япония, роботизация (Токио)
 def sc04(t):
@@ -467,7 +555,7 @@ def sc07(t):
     nm = "copy_6A356621-0968-4333-90C3-8A4CDB977030.mp4"
     fr = V(nm, 0.0, AMAZON_BOX[2:], CROP_AMAZON, speed=1.0).at(lp(t - t0, nm))
     right = [S.panel(RP, entry(t, t0, 0.5), title="Робот-курьер"),
-             S.map_panel(MAPBOX_T, t - t0, "United States", -99.9, 31.9, 14.0, point=(-97.7, 30.3), label="Техас")]
+             S.map_panel(MAPBOX_T, t - t0, "United States", -97.0, 38.0, 45.0, point=(-97.7, 30.3), label="Техас")]
     chips = S.chips_by_cues(CH_W, [("Кто", "робот-курьер Amazon на четырёх лапах"), ("Умеет", "бордюры и ступеньки"),
                                     ("А если", "собаке привезут корм")],
                              t, [t0 + 0.6, T3_STUPENKI, T3_SOBAKA])
@@ -485,18 +573,23 @@ ev(S4, "swoosh", -16); ev(T4_SPUTNIK, "click", -20)
 
 
 def sc09(t):
+    # видео — визуализации NASA спутника TEMPO (svs.gsfc.nasa.gov/5566, качано раннером): наезд из космоса на США →
+    # карта выбросов NO₂; «давайте посмотрим, какой ценой» (270,2) — картинка уже на экране. Справа — предметная графика.
     t0 = CONTENT_AT[4]
-    right = [S.panel(RP, entry(t, t0, 0.5), title="Колоссус-2")]
+    tl = t - t0
+    u = USABLE[TEMPO_SOIL]
+    if tl < u:
+        fr = V(TEMPO_SOIL, 0.0, TEMPO_BOX[2:], CROP_TEMPO, speed=1.0).at(tl)
+    elif tl < 2 * u:
+        fr = V(TEMPO_HOUSTON, 0.0, TEMPO_BOX[2:], CROP_TEMPO, speed=1.0).at(tl - u)
+    else:
+        fr = V(TEMPO_SOIL, 6.0, TEMPO_BOX[2:], CROP_TEMPO, speed=0.7).at(tl - 2 * u)
+    right = [S.panel(RP, entry(t, t0, 0.5), title="Колоссус-2"),
+             satellite_panel(MAPBOX_T, tl)]
     chips = S.chips_by_cues(CH_W, [("Что нашли", "870 кг оксидов азота в час"), ("За сутки", "это около 21 тонны"),
                                     ("Чем грозит", "смог, кислотные дожди")],
                              t, [t0 + 0.6, T4_VYBROS, T4_SMOG])
-    k = entry(t, t0)
-    img = S.over(C.studio_bg(t, 1.0), S.framed(satellite_panel(SAT_BOX, t - t0), SAT_BOX, k, r=10,
-                                                label="США · спутник NASA и дата-центр Колоссус-2", live=False, slide=(0, 40)))
-    img = S.over(img, *[l for l in right if l is not None], S.olga_window(t, k, box=OLGA_R))
-    img = S.over(img, chips)
-    img = chrome(img, t)
-    return flash_in(img, t, t0)
+    return vbox(t, t0, fr, "США · спутник NASA TEMPO видит загрязнение воздуха из космоса", TEMPO_BOX, right=right, chips=chips)
 
 
 ev(T4_VYBROS, "tick", -20); ev(T4_SMOG, "tick", -20)
@@ -534,7 +627,9 @@ ev(S6, "swoosh", -16); ev(T6_TRIZHDY, "click", -20)
 def sc13(t):
     t0 = CONTENT_AT[6]
     nm = "copy_1864D319-D817-4FEA-A57A-BD4528BEE508.mp4"
-    fr = V(nm, 0.0, SPAIN_BOX[2:], CROP_SPAIN, speed=1.0).at(lp(t - t0, nm))
+    # «Вы только послушайте» (407,08) — второй заход клипа с начала, под него родной звук (ca ниже)
+    tl = t - t0 if t < T6_POSLUSHAYTE else t - T6_POSLUSHAYTE
+    fr = V(nm, 0.0, SPAIN_BOX[2:], CROP_SPAIN, speed=1.0).at(lp(tl, nm))
     right = [S.panel(RP, entry(t, t0, 0.5), title="Ответ грабителям"),
              S.map_panel(MAPBOX_T, t - t0, "Spain", -4.03, 43.2, 10.0, point=(-4.03, 43.2), label="Кантабрия")]
     chips = S.chips_by_cues(CH_W, [("Что случилось", "ограбили трижды за две недели"), ("Ответ", "шуточное видео со стихами"),
@@ -562,7 +657,8 @@ def sc14(t):
 
 _B0 = [
     (START0, sc01),
-    (JOIN[1], sc02), (CONTENT_AT[1], sc03),
+    (JOIN[1], sc02), (CONTENT_AT[1], sc03a), (T1_LAGARD, sc03b),
+    (T1_LAGARD + USABLE["copy_BD09D62D-86C7-4532-B397-8A9386AA5773.mp4"], sc03c), (T1_VOPROS, sc03d),
     (JOIN[2], sc04), (CONTENT_AT[2], sc05),
     (JOIN[3], sc06), (CONTENT_AT[3], sc07),
     (JOIN[4], sc08), (CONTENT_AT[4], sc09),
@@ -609,9 +705,11 @@ def ca(m0, m1, nm, ss, db=-30.0, avail=None):
 
 
 ca(0.0, 10.0, "zvuk/intro_upbeat.wav", 0.0, -26.0)
-# Лагард говорит своим голосом (англ.) — тихо под переводом/пересказом Ольги, как «послушайте» (ЕГО РАМКИ)
-ca(JOIN[1] + STORIES[0][3] + LT_HOLD, JOIN[1] + STORIES[0][3] + LT_HOLD + 20.0,
-   "copy_BD09D62D-86C7-4532-B397-8A9386AA5773.mp4", 0.0, -32.0, avail=USABLE["copy_BD09D62D-86C7-4532-B397-8A9386AA5773.mp4"])
+# «послушайте» = родной звук вставки тихо под голосом (ЕГО РАМКИ 29.11/01.12): Лагард с 55,5, испанские стихи с 407,1
+ca(T1_LAGARD, T1_LAGARD + USABLE["copy_BD09D62D-86C7-4532-B397-8A9386AA5773.mp4"],
+   "copy_BD09D62D-86C7-4532-B397-8A9386AA5773.mp4", 0.0, -30.0)
+ca(T6_POSLUSHAYTE, T6_POSLUSHAYTE + USABLE["copy_1864D319-D817-4FEA-A57A-BD4528BEE508.mp4"],
+   "copy_1864D319-D817-4FEA-A57A-BD4528BEE508.mp4", 0.0, -26.0)
 
 if __name__ == "__main__":
     for s in SCENES:

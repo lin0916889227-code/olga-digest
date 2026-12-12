@@ -134,6 +134,9 @@ if __name__ == "__main__":
     # мина 04.12.2026 (повтор той же мины на этом же выпуске): "perehody" молча игнорировал путь из
     # аргумента и всегда брал дефолт archiv/olga.mov — это гитигнорённый файл, который переживает смену
     # дня нетронутым (вчерашний олга.mov из 03-12 спокойно пролежал там и выдал вчерашние стыки как сегодняшние).
+    if len(sys.argv) > 1 and sys.argv[1] == "styki":
+        import scenes, styki_gate
+        styki_gate.check(scenes.CUTS, verbose=True); print("границы вырезов: ок"); sys.exit(0)
     if len(sys.argv) > 1 and sys.argv[1] == "posmotrite":
         posmotrite(); sys.exit(0)
     if len(sys.argv) > 1 and sys.argv[1] == "golos":

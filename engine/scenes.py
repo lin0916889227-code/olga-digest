@@ -95,6 +95,11 @@ WIPE_IN = 0.55
 S.OLGA_HOLD = list(HOLD)
 S.CAP_BREAKS = list(CUTS)
 
+# ГЕЙТ (его слово 12.12.2026, после обрезанных букв на стыках v1): каждый вырез обязан лежать внутри звуковой паузы
+# из golos/styki.json, иначе импорт падает — и пробы, и клипы, и сборка. Границы руками из perehody — никогда.
+import styki_gate
+styki_gate.check(CUTS, "golos/olga.json", "golos/styki.json")
+
 
 def IN(m):
     return any(a <= m < b for a, b in SEGMENTS)

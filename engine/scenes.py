@@ -137,10 +137,11 @@ def box_for(crop, top, x=84, max_w=1000, max_h=600):
 # это полоса ВСЕЙ картинки включая ТВ-рамку; чужие надписи внутри полосы срезаны по пробам 49018296637:
 CROP_JAPAN = (0.0, 0.421, 1.0, 0.556)     # 52168653: полоса 0.369–0.629; красный японский заголовок сверху (20 %) и субтитры снизу (28 %) срезаны
 CROP_SPAIN = (0.34, 0.393, 0.69, 0.557)   # copy_1864D319: полоса 0.373–0.629 — это экран приложения; берём только плитку самого видео (девушка у разбитого окна), без шапки, лого и красного чайрона
-CROP_AMAZON = (0.0, 0.11, 1.0, 0.64)      # copy_6A356621: полоса 0.008–0.729; лого KTLA 5 сверху справа и серая подпись снизу срезаны
+CROP_AMAZON = (0.0, 0.145, 1.0, 0.64)     # copy_6A356621: полоса 0.008–0.729; лого KTLA 5 сверху справа (хвост «5» торчал при 0.11 — пробы №2) и серая подпись снизу срезаны
 CROP_MARS = (0.0, 0.401, 1.0, 0.574)      # copy_77DC52A4: полоса 0.369–0.616; плашка «THE LONGEST MISSION ENDS» сверху и англ. титры снизу срезаны
 CROP_LAGARDE = (0.0, 0.093, 1.0, 0.565)   # copy_BD09D62D: полоса 0.093–0.909; ниже 0.565 — значок ЕС и пословные англ. титры → голова и плечи
-CROP_TEMPO = (0.0, 0.17, 1.0, 1.0)        # tempo_*.mp4 (NASA SVS 5566, 3840×2160): легенда/дата в верхних 15 % срезаны
+CROP_TEMPO = (0.0, 0.17, 1.0, 1.0)        # tempo_soil.mp4 (NASA SVS 5566, 3840×2160): легенда в верхних 15 % срезана
+CROP_TEMPO_H = (0.0, 0.17, 1.0, 0.86)     # tempo_houston.mp4: штампы даты «02 Aug 2024 … CDT» в нижних 14 % срезаны (пробы №2)
 SRC_TEMPO = (3840, 2160)
 
 USABLE = {
@@ -276,7 +277,7 @@ def satellite_panel(box, tt):
     im = C.layer()
     d = ImageDraw.Draw(im)
     ss = C.SS
-    cx, cy, R = x + w * 0.46, y + h * 0.62, min(h * 0.34, 150)
+    cx, cy, R = x + w * 0.64, y + h * 0.52, min(h * 0.30, 150)
     d.ellipse([(cx - R) * ss, (cy - R) * ss, (cx + R) * ss, (cy + R) * ss], fill=(30, 70, 120, 255), outline=(90, 150, 210, 255), width=int(2 * ss))
     for dx, dy, rr in ((-R * 0.35, -R * 0.25, R * 0.30), (R * 0.25, R * 0.10, R * 0.22), (-R * 0.05, R * 0.4, R * 0.18)):
         d.ellipse([(cx + dx - rr) * ss, (cy + dy - rr) * ss, (cx + dx + rr) * ss, (cy + dy + rr) * ss], fill=(60, 120, 70, 230))
@@ -412,9 +413,17 @@ TEASER = []
 _rnd = random.Random(12)
 _t, _ci = START0 + 0.05, 0
 _boxes_order = [0, 1, 2]
+_cur = {}   # окно → клип в нём сейчас: один клип не стоит в двух окнах одновременно (пробы №2: две Лагард рядом)
+_seen = {}
 while _t < JOIN[1] - 0.6:
     _b = _boxes_order[len(TEASER) % 3] if len(TEASER) < 3 else _rnd.choice([b for b in range(3) if b != TEASER[-1][1]])
-    TEASER.append((round(_t, 2), _b, _ci % len(TEASER_CLIPS), 0))
+    _busy = {c for bb, c in _cur.items() if bb != _b}
+    while _ci % len(TEASER_CLIPS) in _busy:
+        _ci += 1
+    _c = _ci % len(TEASER_CLIPS)
+    TEASER.append((round(_t, 2), _b, _c, _seen.get(_c, 0)))
+    _seen[_c] = _seen.get(_c, 0) + 1
+    _cur[_b] = _c
     _ci += 1
     _t += 0.5 if len(TEASER) < 3 else _rnd.choice([0.8, 0.9, 1.0, 1.1, 1.3])
 
@@ -555,7 +564,7 @@ def sc07(t):
     nm = "copy_6A356621-0968-4333-90C3-8A4CDB977030.mp4"
     fr = V(nm, 0.0, AMAZON_BOX[2:], CROP_AMAZON, speed=1.0).at(lp(t - t0, nm))
     right = [S.panel(RP, entry(t, t0, 0.5), title="Робот-курьер"),
-             S.map_panel(MAPBOX_T, t - t0, "United States", -97.0, 38.0, 45.0, point=(-97.7, 30.3), label="Техас")]
+             S.map_panel(MAPBOX_T, t - t0, "United States", -98.0, 33.0, 40.0, point=(-97.7, 30.3), label="Техас")]
     chips = S.chips_by_cues(CH_W, [("Кто", "робот-курьер Amazon на четырёх лапах"), ("Умеет", "бордюры и ступеньки"),
                                     ("А если", "собаке привезут корм")],
                              t, [t0 + 0.6, T3_STUPENKI, T3_SOBAKA])
@@ -576,14 +585,17 @@ def sc09(t):
     # видео — визуализации NASA спутника TEMPO (svs.gsfc.nasa.gov/5566, качано раннером): наезд из космоса на США →
     # карта выбросов NO₂; «давайте посмотрим, какой ценой» (270,2) — картинка уже на экране. Справа — предметная графика.
     t0 = CONTENT_AT[4]
+    # порядок отрезков (пробы №2): наезд из космоса на США (soil 0–5,5, до появления английских подписей штатов) →
+    # Хьюстон NO₂ с 6-й с (подписи только «Houston», даты срезаны) → он же замедленно → карта soil с данными
     tl = t - t0
-    u = USABLE[TEMPO_SOIL]
-    if tl < u:
+    if tl < 5.5:
         fr = V(TEMPO_SOIL, 0.0, TEMPO_BOX[2:], CROP_TEMPO, speed=1.0).at(tl)
-    elif tl < 2 * u:
-        fr = V(TEMPO_HOUSTON, 0.0, TEMPO_BOX[2:], CROP_TEMPO, speed=1.0).at(tl - u)
+    elif tl < 24.0:
+        fr = V(TEMPO_HOUSTON, 6.0, TEMPO_BOX[2:], CROP_TEMPO_H, speed=1.0).at(tl - 5.5)
+    elif tl < 50.4:
+        fr = V(TEMPO_HOUSTON, 6.0, TEMPO_BOX[2:], CROP_TEMPO_H, speed=0.7).at(tl - 24.0)
     else:
-        fr = V(TEMPO_SOIL, 6.0, TEMPO_BOX[2:], CROP_TEMPO, speed=0.7).at(tl - 2 * u)
+        fr = V(TEMPO_SOIL, 10.0, TEMPO_BOX[2:], CROP_TEMPO, speed=1.0).at(tl - 50.4)
     right = [S.panel(RP, entry(t, t0, 0.5), title="Колоссус-2"),
              satellite_panel(MAPBOX_T, tl)]
     chips = S.chips_by_cues(CH_W, [("Что нашли", "870 кг оксидов азота в час"), ("За сутки", "это около 21 тонны"),

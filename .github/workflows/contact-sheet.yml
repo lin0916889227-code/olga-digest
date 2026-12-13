@@ -37,7 +37,8 @@ jobs:
             name=$(echo "$name" | xargs); url=$(echo "$url" | xargs)
             [ -z "$name" ] && continue
             case "$url" in
-              *youtube.com*|*youtu.be*|*x.com*|*twitter.com*) yt-dlp -q -f "bv*[height<=1080]+ba/b[height<=1080]" --merge-output-format mp4 -o "dl/$name" "$url" ;;
+              *youtube.com*|*youtu.be*) yt-dlp -q -f "bv*[height<=1080]+ba/b[height<=1080]" --merge-output-format mp4 -o "dl/$name" "$url" ;;
+              *x.com*|*twitter.com*) yt-dlp -q -f "best[height<=1080][ext=mp4]/best[height<=1080]/best" -o "dl/$name" "$url" ;;
               *) curl -sSL --retry 3 -o "dl/$name" "$url" ;;
             esac
             ls -la "dl/$name"

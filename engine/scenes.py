@@ -69,7 +69,7 @@ def ev(t, snd, db=-16.0):
     EVENTS.append((t, snd, db))
 
 
-END = 454.0  # «До скорого!» кончается 452.61 — хвост записи смотреть на пробах Fable
+END = 453.0  # «До скорого!» кончается 452.61; на 453,8 уже заставка CapCut (пробы №2) — хвост отрезан
 
 # ── стыки дублей — границы ПО ЗВУКУ (olga-golos/styki.json, прогон 49161475795)
 HOLD = [(86.53, 88.20), (164.63, 166.40), (218.73, 220.50), (272.86, 273.80),
@@ -386,7 +386,7 @@ WINDOW = {n: NEXT_T0[n] - CONTENT_AT[n] for n in ORDER}
 # ────────────────────────────────────────────────────────────── холодный старт: три контейнера, хаотичная смена
 TEASER_BOXES = [(84, 150, 584, 329), (668, 150, 584, 329), (1252, 150, 584, 329)]
 TEASER_CLIPS = [
-    ("copy_0F5AD387-B819-4426-8B2F-B5084FF778C8.mp4", 2.0, CROP_VOYAGER, 0.5),
+    ("copy_0F5AD387-B819-4426-8B2F-B5084FF778C8.mp4", 22.0, CROP_VOYAGER, 0.5),
     ("-5224050784017419352.mp4", 4.0, CROP_QUANTUM, 0.5),
     ("6623524595503386362.mp4", 56.0, CROP_ROBOT, 0.5),
     ("cat_tesla_miami.mp4", 10.0, CROP_CAT, 0.5),
@@ -482,7 +482,13 @@ ev(S2, "swoosh", -16); ev(T2_ZAPUSK, "click", -20)
 def sc05(t):
     t0 = CONTENT_AT[2]
     nm = "copy_0F5AD387-B819-4426-8B2F-B5084FF778C8.mp4"
-    fr = V(nm, 0.0, VOYAGER_BOX[2:], CROP_VOYAGER, speed=1.0).at(lp(t - t0, nm))
+    # 0–17 (сборка аппарата, старт ракеты) → 22–49,5 (Юпитер, кольца, Ио, Сатурн) по кругу; 17–22 — схема с латинскими
+    # подписями планет, 50,5+ — кнопки плеера: пропущены
+    tl = t - t0
+    if tl < 17.0:
+        fr = V(nm, 0.0, VOYAGER_BOX[2:], CROP_VOYAGER, speed=1.0).at(tl)
+    else:
+        fr = V(nm, 22.0, VOYAGER_BOX[2:], CROP_VOYAGER, speed=1.0).at((tl - 17.0) % 27.5)
     right = [S.panel(RP, entry(t, t0, 0.5), title="«Вояджер-1»"),
              deep_space_panel(MAPBOX_T, t - t0)]
     chips = S.chips_by_cues(CH_W, [("Запуск", "1977 год — уже 49 лет в пути"), ("Поломка", "14 ноября пропала связь"),
@@ -557,7 +563,7 @@ ev(S5, "swoosh", -16); ev(T5_MAYAMI, "click", -20)
 def sc11(t):
     t0 = CONTENT_AT[5]
     nm = "cat_tesla_miami.mp4"
-    fr = V(nm, 2.5, CAT_BOX[2:], CROP_CAT, speed=1.0).at(t - t0)   # первые 2,5 с — тёмный кадр и плашка телефона
+    fr = V(nm, 5.0, CAT_BOX[2:], CROP_CAT, speed=1.0).at(t - t0)   # первые 5 с — тёмный кадр, плашка телефона, экран без кота (пробы №2)
     right = [S.panel(RP, entry(t, t0, 0.5), title="Беспилотное такси"),
              S.map_panel(MAPBOX_T, t - t0, "United States", -81.3, 26.8, 7.0, point=(-80.19, 25.76), label="Майами")]
     chips = S.chips_by_cues(CH_W, [("Где", "Майами, обычная улица"), ("Почему не объехал", "в машине нет руля и педалей"),
@@ -687,7 +693,7 @@ def ca(m0, m1, nm, ss, db=-30.0, avail=None):
 # (клип 119 с без пауз — ca() с собственным амбиентом зала добавлен тихо под голос)
 ca(CONTENT_AT[4], NEXT_T0[4], "6623524595503386362.mp4", 52.0, -30.0, avail=WINDOW[4])
 ca(CONTENT_AT[1], NEXT_T0[1], "japan_ev.mp4", 0.0, -32.0, avail=WINDOW[1])
-ca(CONTENT_AT[5], NEXT_T0[5], "cat_tesla_miami.mp4", 2.5, -30.0, avail=WINDOW[5])
+ca(CONTENT_AT[5], NEXT_T0[5], "cat_tesla_miami.mp4", 5.0, -30.0, avail=WINDOW[5])
 ca(CONTENT_AT[6], NEXT_T0[6], "copy_61DA4230-F118-477A-8961-2CCCFC0B8B11.mp4", PUDDING_SRC, -32.0, avail=min(WINDOW[6], 27.5))
 
 if __name__ == "__main__":

@@ -156,26 +156,27 @@ SRC_ROBOT = (640, 352)
 SRC_PUDDING = (384, 848)
 SRC_CAT = (480, 852)
 
-CROP_JAPAN = (0.0, 0.12, 1.0, 0.86)    # copy_81646162: красная/зелёная плашки ТВ-эфира сверху и снизу — срезать
-CROP_VOYAGER = (0.0, 0.0, 1.0, 1.0)    # copy_0F5AD387: архивные кадры, полей не видно — проверить на пробах
-CROP_QUANTUM = (0.0, 0.0, 1.0, 1.0)    # официальное видео института, без обрезки
-CROP_ROBOT = (0.0, 0.0, 1.0, 1.0)      # без обрезки
-CROP_PUDDING = (0.0, 0.17, 1.0, 0.83)  # copy_61DA4230: эфир BBC Breakfast — чёрные поля сверху/снизу срезать
+CROP_JAPAN = (0.0, 0.406, 1.0, 0.557)  # japan_ev: полоса картинки 0.37–0.63 (bands); красная шапка ТВ сверху (14 % полосы) и субтитры/зелёные плашки снизу (28 %) срезаны
+CROP_VOYAGER = (0.0, 0.325, 0.90, 0.73)  # copy_0F5AD387: полоса 0.27–0.73 (bands), белый бейдж канала в правом верхнем углу — срезаны верх полосы 12 % и правые 10 %
+CROP_QUANTUM = (0.0, 0.14, 1.0, 0.80)  # англ. заголовок сверху и подписи/вольты снизу срезаны; отрезки с числами «50,000» (12–19 с) и шкалой NEEDLE VOLTAGE (43–50 с) пропускаются в sc07
+CROP_ROBOT = (0.0, 0.10, 1.0, 0.88)    # мелкий бейдж сверху слева и двухстрочные англ. подписи снизу срезаны
+CROP_PUDDING = (0.0, 0.35, 1.0, 0.566)  # copy_61DA4230: полоса 0.35–0.65 (bands); субтитры BBC, красная бегущая строка и плашка BBC BREAKFAST в нижних 28 % полосы срезаны
 CROP_CAT = (0.0, 0.0, 1.0, 1.0)        # без обрезки — экран такси и кот оба в кадре
 
-JAPAN_BOX = box_for(SRC_JAPAN, CROP_JAPAN, top=180)
+JAPAN_BOX = box_for(SRC_JAPAN, CROP_JAPAN, top=260)
 VOYAGER_BOX = box_for(SRC_VOYAGER, CROP_VOYAGER, top=150)
-QUANTUM_BOX = box_for(SRC_QUANTUM, CROP_QUANTUM, top=230, max_h=560)
+QUANTUM_BOX = box_for(SRC_QUANTUM, CROP_QUANTUM, top=250, max_h=560)
 ROBOT_BOX = box_for(SRC_ROBOT, CROP_ROBOT, top=230, max_h=560)
-PUDDING_BOX = box_for(SRC_PUDDING, CROP_PUDDING, top=150)
+PUDDING_BOX = box_for(SRC_PUDDING, CROP_PUDDING, top=240)
 CAT_BOX = box_for(SRC_CAT, CROP_CAT, top=150)
 SANTA_BOX = (84, 170, 900, 506)  # фото 800×450 — окно 16:9, cover-заполнение
 
 USABLE = {
-    "copy_81646162-009A-428A-AA8D-576F96758FBA.mp4": 29.0,   # 31,2 с — хвост на пробах
-    "copy_0F5AD387-B819-4426-8B2F-B5084FF778C8.mp4": 50.0,    # 52,0 с
-    "copy_61DA4230-F118-477A-8961-2CCCFC0B8B11.mp4": 47.0,    # 48,4 с
+    "japan_ev.mp4": 30.5,                                    # 31,2 с; = copy_81646162 (в релизе под этим именем)
+    "copy_0F5AD387-B819-4426-8B2F-B5084FF778C8.mp4": 49.5,    # 52,0 с; с 50,5 — кнопки плеера поверх Сатурна
+    "copy_61DA4230-F118-477A-8961-2CCCFC0B8B11.mp4": 27.5,    # берём отрезок 20–47,5 (фото Дафны → пудинг); 3–19 — студия BBC с чужими ведущими, не показываем
 }
+PUDDING_SRC = 20.0
 
 
 def lp(tl, name, speed=1.0):
@@ -387,9 +388,10 @@ TEASER_BOXES = [(84, 150, 584, 329), (668, 150, 584, 329), (1252, 150, 584, 329)
 TEASER_CLIPS = [
     ("copy_0F5AD387-B819-4426-8B2F-B5084FF778C8.mp4", 2.0, CROP_VOYAGER, 0.5),
     ("-5224050784017419352.mp4", 4.0, CROP_QUANTUM, 0.5),
-    ("6623524595503386362.mp4", 20.0, CROP_ROBOT, 0.5),
+    ("6623524595503386362.mp4", 56.0, CROP_ROBOT, 0.5),
     ("cat_tesla_miami.mp4", 10.0, CROP_CAT, 0.5),
-    ("copy_61DA4230-F118-477A-8961-2CCCFC0B8B11.mp4", 3.0, CROP_PUDDING, 0.5),
+    ("copy_61DA4230-F118-477A-8961-2CCCFC0B8B11.mp4", 34.0, CROP_PUDDING, 0.5),
+    ("japan_ev.mp4", 12.0, CROP_JAPAN, 0.5),
 ]
 TEASER = []
 _rnd = random.Random(13)
@@ -457,7 +459,7 @@ ev(S1, "swoosh", -16); ev(T1_NALOG, "click", -20)
 
 def sc03(t):
     t0 = CONTENT_AT[1]
-    nm = "copy_81646162-009A-428A-AA8D-576F96758FBA.mp4"
+    nm = "japan_ev.mp4"
     fr = V(nm, 0.0, JAPAN_BOX[2:], CROP_JAPAN, speed=1.0).at(lp(t - t0, nm))
     right = [S.panel(RP, entry(t, t0, 0.5), title="Налог на электромобили"),
              S.map_panel(MAPBOX_T, t - t0, "Japan", 139.69, 35.68, 20.0, point=(139.69, 35.68), label="Токио")]
@@ -502,7 +504,15 @@ ev(S3, "swoosh", -16); ev(T3_ATOMY, "click", -20)
 def sc07(t):
     t0 = CONTENT_AT[3]
     nm = "-5224050784017419352.mp4"
-    fr = V(nm, 0.0, QUANTUM_BOX[2:], CROP_QUANTUM, speed=1.0).at(t - t0)
+    # отрезки исходника без английских чисел в середине кадра: 0–12 (ёлка, атомы) → 19–43 (микроскоп, STM,
+    # электроны) → 50–66 (цвета квантовых состояний); 12–19 («50,000 TREES IN A ROW») и 43–50 (шкала напряжения) пропущены
+    tl = t - t0
+    if tl < 12.0:
+        fr = V(nm, 0.0, QUANTUM_BOX[2:], CROP_QUANTUM, speed=1.0).at(tl)
+    elif tl < 36.0:
+        fr = V(nm, 19.0, QUANTUM_BOX[2:], CROP_QUANTUM, speed=1.0).at(tl - 12.0)
+    else:
+        fr = V(nm, 50.0, QUANTUM_BOX[2:], CROP_QUANTUM, speed=1.0).at(min(tl - 36.0, 15.8))
     right = [S.panel(RP, entry(t, t0, 0.5), title="Квантовая ёлка"),
              molecule_panel(MAPBOX_T, t - t0)]
     chips = S.chips_by_cues(CH_W, [("Из чего", "39 атомов углерода и 17 водорода"), ("Высота", "всего 1,3 нанометра"),
@@ -524,7 +534,8 @@ ev(S4, "swoosh", -16); ev(T4_VYZOV, "click", -20)
 def sc09(t):
     t0 = CONTENT_AT[4]
     nm = "6623524595503386362.mp4"
-    fr = V(nm, 0.0, ROBOT_BOX[2:], CROP_ROBOT, speed=1.0).at(t - t0)
+    # с 52-й с: отжимания обоих (на «посмотрите» 236,5) → прыжки робота с ~70-й (на «по прыжкам» 242,4); до 100-й, дальше чужой ведущий
+    fr = V(nm, 52.0, ROBOT_BOX[2:], CROP_ROBOT, speed=1.0).at(t - t0)
     right = [S.panel(RP, entry(t, t0, 0.5), title="Человек vs робот"),
              S.map_panel(MAPBOX_T, t - t0, "United States", -98.0, 39.0, 50.0, point=(-98.0, 39.0), label="США")]
     chips = S.chips_by_cues(CH_W, [("Кто устроил", "американский блогер бросил вызов роботу"), ("В забеге", "пока лидирует человек"),
@@ -546,9 +557,9 @@ ev(S5, "swoosh", -16); ev(T5_MAYAMI, "click", -20)
 def sc11(t):
     t0 = CONTENT_AT[5]
     nm = "cat_tesla_miami.mp4"
-    fr = V(nm, 0.0, CAT_BOX[2:], CROP_CAT, speed=1.0).at(t - t0)
+    fr = V(nm, 2.5, CAT_BOX[2:], CROP_CAT, speed=1.0).at(t - t0)   # первые 2,5 с — тёмный кадр и плашка телефона
     right = [S.panel(RP, entry(t, t0, 0.5), title="Беспилотное такси"),
-             S.map_panel(MAPBOX_T, t - t0, "United States", -83.0, 27.0, 10.0, point=(-80.19, 25.76), label="Майами")]
+             S.map_panel(MAPBOX_T, t - t0, "United States", -81.3, 26.8, 7.0, point=(-80.19, 25.76), label="Майами")]
     chips = S.chips_by_cues(CH_W, [("Где", "Майами, обычная улица"), ("Почему не объехал", "в машине нет руля и педалей"),
                                     ("Реакция", "Илон Маск пообещал доработать систему")],
                              t, [t0 + 0.6, T5_NET_RULYA, T5_MASK])
@@ -568,7 +579,7 @@ ev(S6, "swoosh", -16); ev(T6_1974, "click", -20)
 def sc13(t):
     t0 = CONTENT_AT[6]
     nm = "copy_61DA4230-F118-477A-8961-2CCCFC0B8B11.mp4"
-    fr = V(nm, 0.0, PUDDING_BOX[2:], CROP_PUDDING, speed=1.0).at(lp(t - t0, nm))
+    fr = V(nm, PUDDING_SRC, PUDDING_BOX[2:], CROP_PUDDING, speed=1.0).at(lp(t - t0, nm))
     right = [S.panel(RP, entry(t, t0, 0.5), title="Семейный рецепт"),
              S.map_panel(MAPBOX_T, t - t0, "United Kingdom", -2.0, 54.0, 12.0, point=(-2.0, 54.0), label="Великобритания")]
     chips = S.chips_by_cues(CH_W, [("Приготовлен", "в 1974 году, пять поколений назад"), ("Перед подачей", "несколько месяцев пропитывали бренди"),
@@ -589,8 +600,15 @@ ev(S7, "swoosh", -16); ev(T7_DELBRUK, "click", -20)
 
 def sc15(t):
     t0 = CONTENT_AT[7]
-    im = C.foto("santa_speed_photo.jpg", size=SANTA_BOX[2:])
-    fr = C.kb(im, t - t0, zoom=0.07, size=SANTA_BOX[2:], dur=WINDOW[7])
+    im = C.foto("santa_speed_photo.jpg")
+    # одно фото — тремя планами (правило 30.11): общий → лицо за рулём → врезка-увеличение справа
+    tl = t - t0
+    if tl < 13.0:
+        fr = C.kb(im, tl, zoom=0.06, cx=0.5, cy=0.5, size=SANTA_BOX[2:], dur=13.0)
+    elif tl < 26.0:
+        fr = C.kb(im, tl - 13.0, zoom=0.10, cx=0.30, cy=0.40, size=SANTA_BOX[2:], dur=13.0)
+    else:
+        fr = C.kb(im, tl - 26.0, zoom=0.08, cx=0.72, cy=0.45, size=SANTA_BOX[2:], dur=WINDOW[7] - 26.0)
     right = [S.panel(RP, entry(t, t0, 0.5), title="Радар-снимок полиции"),
              S.map_panel(MAPBOX_T, t - t0, "Germany", 8.57, 51.77, 10.0, point=(8.57, 51.77), label="Дельбрюк")]
     chips = S.chips_by_cues(CH_W, [("Где", "Дельбрюк, Северный Рейн-Вестфалия"), ("Реакция полиции", "отнеслись с юмором"),
@@ -667,10 +685,10 @@ def ca(m0, m1, nm, ss, db=-30.0, avail=None):
 
 # «посмотрите» — видео человек/робот уже играет непрерывно, добавочный родной звук не нужен
 # (клип 119 с без пауз — ca() с собственным амбиентом зала добавлен тихо под голос)
-ca(CONTENT_AT[4], NEXT_T0[4], "6623524595503386362.mp4", 0.0, -30.0, avail=WINDOW[4])
-ca(CONTENT_AT[1], NEXT_T0[1], "copy_81646162-009A-428A-AA8D-576F96758FBA.mp4", 0.0, -32.0, avail=WINDOW[1])
-ca(CONTENT_AT[5], NEXT_T0[5], "cat_tesla_miami.mp4", 0.0, -30.0, avail=WINDOW[5])
-ca(CONTENT_AT[6], NEXT_T0[6], "copy_61DA4230-F118-477A-8961-2CCCFC0B8B11.mp4", 0.0, -32.0, avail=WINDOW[6])
+ca(CONTENT_AT[4], NEXT_T0[4], "6623524595503386362.mp4", 52.0, -30.0, avail=WINDOW[4])
+ca(CONTENT_AT[1], NEXT_T0[1], "japan_ev.mp4", 0.0, -32.0, avail=WINDOW[1])
+ca(CONTENT_AT[5], NEXT_T0[5], "cat_tesla_miami.mp4", 2.5, -30.0, avail=WINDOW[5])
+ca(CONTENT_AT[6], NEXT_T0[6], "copy_61DA4230-F118-477A-8961-2CCCFC0B8B11.mp4", PUDDING_SRC, -32.0, avail=min(WINDOW[6], 27.5))
 
 if __name__ == "__main__":
     for s in SCENES:

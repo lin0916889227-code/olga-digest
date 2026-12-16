@@ -426,36 +426,22 @@ def plan_item(plan, tl):
     return len(plan) - 1, plan[-1][0], plan[-1][1], plan[-1][2]
 
 
-def check_kulminaciya():
-    """планы одного сюжета (ключи 4, 4.3, 4.5 → сюжет 4) считаются вместе: кульминация может играть в любой его подсцене"""
-    bad = []
-    by_story = {}
-    for key, plan in PLAN.items():
-        by_story.setdefault(int(key), []).extend(plan)
-    for n, plan in by_story.items():
-        names = {p[0] for p in plan}
-        for nm in names:
-            for a, b, what, role in CLIP_MAP.get(nm, []):
-                if role != "кульминация":
-                    continue
-                cov = 0.0
-                for name, src, sp, d in plan:
-                    if name != nm:
-                        continue
-                    s0, s1 = src, src + d * sp
-                    cov += max(0.0, min(b, s1) - max(a, s0))
-                if cov < 0.6 * (b - a):
-                    bad.append("сюжет %d: %s %g–%g «%s» играет %.1f с из %g" % (n, nm, a, b, what, cov, b - a))
-    if bad:
-        raise SystemExit("ГЕЙТ КУЛЬМИНАЦИИ (его слово 16.12): вырезан смысловой кусок клипа —\n  " + "\n  ".join(bad))
+import kulminaciya   # гейт вынесен в движок (engine/kulminaciya.py) — его слово 16.12: «в код, чтобы сто процентов не повторялось»
 
 
 def owl_frame(tl):
     """сюжет 1: два коротких клипа совы по кругу (11 с + 12 с = 23 с), окно сюжета длиннее — цикл"""
     tl = tl % OWL_CYCLE
     if tl < 11.0:
-        return V("copy_CB696735-CBE2-4AAD-AA17-FED42A6C5CA2.mp4", 0.0, OWL_BOX[2:], CROP_OWL).at(tl)
-    return V("copy_4328A6B3-4686-4DCD-ACE8-04D9E10B2EC8.mp4", 0.0, OWL_BOX[2:], CROP_OWL).at(tl - 11.0)
+        return V(OWL1_NM, 0.0, OWL_BOX[2:], CROP_OWL).at(tl)
+    return V(OWL2_NM, 0.0, OWL_BOX[2:], CROP_OWL).at(tl - 11.0)
+
+
+# циклы коротких клипов регистрируются в PLAN тем же языком (первый круг) — чтобы гейт видел, что играет
+PLAN[1] = [(OWL1_NM, 0.0, 1.0, 11.0), (OWL2_NM, 0.0, 1.0, 12.0), (OWL1_NM, 0.0, 1.0, 11.0), (OWL2_NM, 0.0, 1.0, 4.1)]
+PLAN[6] = [(DOG_NM, 0.0, 1.0, 30.5), (DOG_NM, 0.0, 1.0, 10.7)]
+PLAN[7] = [(DUCK_NM, 1.5, 1.0, 4.0), (DUCK_NM, 12.0, 1.0, 6.5), (DUCK_NM, 1.5, 1.0, 4.0), (DUCK_NM, 12.0, 1.0, 6.5),
+           (DUCK_NM, 1.5, 1.0, 4.0), (DUCK_NM, 12.0, 1.0, 6.5), (DUCK_NM, 1.5, 1.0, 4.0), (DUCK_NM, 12.0, 1.0, 3.6)]
 
 
 # ────────────────────────────────────────────────────────────── якоря (мастер-время, из golos/olga.json)
@@ -895,7 +881,7 @@ _B0 = [
 ]
 
 
-check_kulminaciya()
+kulminaciya.check(CLIP_MAP, PLAN, __file__)
 
 
 def _wrap_master(fn):
@@ -948,3 +934,5 @@ if __name__ == "__main__":
         print("%s  %7.2f → %7.2f  (%5.1f с, %4d кадров)" % (s["id"], s["t0"], s["t1"], s["t1"] - s["t0"], s["f1"] - s["f0"]))
     print("итого кадров:", SCENES[-1]["f1"], "конец мастера", END, "конец ролика %.2f" % END_OUT, "событий звука:", len(EVENTS_OUT))
     print("голос кусками:", [(round(a, 2), round(b, 2), round(d, 2)) for a, b, d in VOICE_PIECES])
+    print("ПЛАНЫ ПОКАЗА (кульминации — гейт kulminaciya.py):")
+    print(kulminaciya.table(CLIP_MAP, PLAN, {**{n: CONTENT_AT[n] for n in ORDER}, 4.3: T4_SLONY, 4.5: T4_NOVOST}))

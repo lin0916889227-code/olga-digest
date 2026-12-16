@@ -47,6 +47,8 @@ def _req(method, path, body=None, raw=False, timeout=180):
             return blob if raw else json.loads(blob.decode("utf-8"))
         except urllib.error.HTTPError as e:
             txt = e.read()[:400].decode("utf-8", "replace")
+            if e.code == 409:
+                raise SystemExit("сервис ответил 409 на %s %s: %s" % (method, path, txt))
             if e.code in (429, 500, 502, 503, 504) and attempt < 3:
                 time.sleep(5 * (attempt + 1))
                 continue
@@ -97,7 +99,18 @@ def dub_one(i, text, lang, vid, speed, outdir):
             "timestamps_granularity": "phrase"}
     if speed and abs(speed - 1.0) > 1e-6:
         body["speed"] = speed
-    ans = _req("POST", "/api/v1/client/dubbing", body)
+    # лимит сервиса: не больше ТРЁХ активных задач дубляжа на ключ (409 job_limit, 16.12.2026) — ждём и повторяем
+    for attempt in range(400):
+        try:
+            ans = _req("POST", "/api/v1/client/dubbing", body)
+            break
+        except SystemExit as e:
+            if "job_limit" in str(e) or " 409 " in str(e):
+                time.sleep(6)
+                continue
+            raise
+    else:
+        raise SystemExit("сегмент %d: сервис 40 минут держит лимит задач" % i)
     job = ans.get("job_id") or ans.get("id") or (ans.get("job") or {}).get("id") or (ans.get("job") or {}).get("job_id")
     if not job:
         raise SystemExit("сервис не вернул номер задачи дубляжа: %s" % str(ans)[:300])
@@ -162,7 +175,7 @@ def main():
     vid = voice_id_of(TEMPLATE)
     print("язык %s, сегментов %d, голос %s, темп %.2f" % (lang, len(items), vid, speed))
     results = {}
-    with ThreadPoolExecutor(max_workers=4) as ex:
+    with ThreadPoolExecutor(max_workers=3) as ex:   # лимит сервиса — три активные задачи на ключ
         futs = [ex.submit(dub_one, i, text, lang, vid, speed, outdir) for (i, t0, text) in items]
         for f in futs:
             i, p, txt, d = f.result()

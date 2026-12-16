@@ -95,7 +95,7 @@ def ev(t, snd, db=-16.0):
     EVENTS.append((t, snd, db))
 
 
-END = 399.9  # ВРЕМЕННО до конца записи (400,0) — чтобы пробы показали хвост после «до скорого!» (397,6); после проб — END по последнему чистому кадру
+END = 397.95  # «до скорого!» кончается 397,6; с 398,3 — заставка CapCut (пробы №1, кадры 398,3/398,9/399,5) — хвост отрезан
 
 # ── стыки дублей — границы ПО ЗВУКУ (golos/styki.json, прогон 49800349864)
 HOLD = [(56.93, 58.7), (107.23, 108.6), (160.33, 162.0), (235.93, 237.7),
@@ -178,13 +178,17 @@ def box_for(src, crop, top, x=84, max_w=1000, max_h=600):
 # contact-sheet.yml bands, прогон 49797968259) и черновые кропы — уточнить на пробах Fable
 SRC_V = (384, 848)
 
-CROP_OWL = (0.0, 0.37, 1.0, 0.63)     # полоса 0.37–0.63 (bands) у обоих клипов совы
-CROP_BISON = (0.0, 0.37, 1.0, 0.63)   # полоса 0.37–0.63→0.38–0.62
-CROP_COW = (0.0, 0.10, 1.0, 0.90)     # полоса почти во весь контейнер (0.11–0.89) — видеорегистратор
-CROP_TIGER = (0.0, 0.42, 1.0, 0.58)   # узкая полоса 0.42–0.58
-CROP_SHARK = (0.0, 0.37, 1.0, 0.63)   # полоса 0.38–0.62 (подводная съёмка)
-CROP_DOG = (0.0, 0.36, 1.0, 0.64)     # полоса 0.36–0.64
-CROP_DUCK = (0.0, 0.37, 1.0, 0.63)    # полоса 0.37–0.63
+# пробы №1 (прогон 49804661965): внутри полос — чужие плашки, срезаны долями
+CROP_OWL = (0.0, 0.39, 1.0, 0.562)    # полоса 0.37–0.63; низ 26 % — чайрон WBZ News Boston + бегущая строка, верх 8 % — плашка Animal Control
+CROP_BISON = (0.0, 0.417, 1.0, 0.63)  # полоса 0.37–0.63; верх 18 % — подписи имён/места и логотип euronews No Comment
+CROP_COW = (0.0, 0.10, 1.0, 0.90)     # полоса почти во весь контейнер (0.11–0.89) — вертикальная съёмка с телефона, чисто
+CROP_TIGER = (0.0, 0.42, 1.0, 0.58)   # узкая полоса 0.42–0.58 (исходник слабый — заменить, см. TIGER_NM)
+CROP_SHARK = (0.0, 0.37, 0.80, 0.595)  # полоса 0.38–0.62; правые 20 % — логотипы AIMS/Murdoch, низ 13 % — китайские субтитры реаплоада
+CROP_DOG = (0.0, 0.43, 1.0, 0.64)     # полоса 0.36–0.64; верх 25 % — англ. подпись Guinness и значок
+CROP_DUCK = (0.0, 0.37, 0.85, 0.578)  # полоса 0.37–0.63; низ 20 % — вьетнамские субтитры, правые 15 % — логотип Thanh Nien
+TIGER_NM = "copy_112469AF-89FA-491F-9EB0-23CAAA404332.mp4"
+DUCK_NM = "copy_CE997BBC-6ACF-44CE-A867-11583524C190.mp4"
+COW_NM = "copy_EFD87B07-9E62-45DF-9E6E-8499C221A4FA.mp4"
 
 OWL_BOX = box_for(SRC_V, CROP_OWL, top=240)
 BISON_BOX = box_for(SRC_V, CROP_BISON, top=240)
@@ -442,10 +446,10 @@ TEASER_BOXES = [(84, 150, 584, 329), (668, 150, 584, 329), (1252, 150, 584, 329)
 TEASER_CLIPS = [
     ("copy_CB696735-CBE2-4AAD-AA17-FED42A6C5CA2.mp4", 3.0, CROP_OWL, 0.5),
     ("copy_1EB1C415-8C9C-4EFA-AA2B-45A59CD36E07.mp4", 15.0, CROP_BISON, 0.5),
-    ("copy_EFD87B07-9E62-45DF-9E6E-8499C221A4FA.mp4", 10.0, CROP_COW, 0.5),
-    ("copy_112469AF-89FA-491F-9EB0-23CAAA404332.mp4", 5.0, CROP_TIGER, 0.5),
+    ("copy_EFD87B07-9E62-45DF-9E6E-8499C221A4FA.mp4", 17.0, CROP_COW, 0.5),
+    (TIGER_NM, 5.0, CROP_TIGER, 0.5),
     ("copy_2F35E0F0-0F4E-4156-B0C3-3A3634C17912.mp4", 30.0, CROP_SHARK, 0.5),
-    ("copy_CE997BBC-6ACF-44CE-A867-11583524C190.mp4", 20.0, CROP_DUCK, 0.5),
+    (DUCK_NM, 2.0, CROP_DUCK, 0.5),
 ]
 TEASER = []
 _rnd = C.random.Random(13) if hasattr(C, "random") else __import__("random").Random(13)
@@ -561,16 +565,24 @@ def sc06(t):
 ev(JOIN[3], "swoosh", -16); ev(T3_GONDURAS, "click", -20)
 
 
+COW_REPLAY = 26.0   # по листу: 0–11 драка, ~16–26 корова выбегает и бодает, дальше 15 с капот машины — вместо капота повтор ×0,6
+
+
 def sc07(t):
     t0 = CONTENT_AT[3]
-    nm = "copy_EFD87B07-9E62-45DF-9E6E-8499C221A4FA.mp4"
-    fr = V(nm, 0.0, COW_BOX[2:], CROP_COW, speed=0.95).at(lp(t - t0, nm, speed=0.95))
+    tl = t - t0
+    if tl < COW_REPLAY:
+        fr = V(COW_NM, 0.0, COW_BOX[2:], CROP_COW, speed=1.0).at(tl)
+        label = "Гондурас · корова разнимает драку"
+    else:
+        fr = V(COW_NM, 15.0, COW_BOX[2:], CROP_COW, speed=0.6).at(tl - COW_REPLAY)
+        label = "Гондурас · повтор, замедленно"
     right = [S.panel(RP, entry(t, t0, 0.5), title="Корова-миротворец"),
              S.map_panel(MAPBOX_T, t - t0, "Honduras", -86.6, 14.8, 10.0, point=(-86.6, 14.8), label="Гондурас")]
     chips = S.chips_by_cues(CH_W, [("Из-за чего", "подрались два водителя мототакси"), ("Кто разнял", "корова — рогами"),
                                     ("Итог", "медаль за миротворческую миссию")],
                              t, [t0 + 0.6, T3_KOROVA, T3_MEDAL])
-    return vbox(t, t0, fr, "Гондурас · корова разнимает драку", COW_BOX, right=right, chips=chips)
+    return vbox(t, t0, fr, label, COW_BOX, right=right, chips=chips)
 
 
 ev(T3_DRAKA, "tick", -20); ev(T3_TUMAKI, "tick", -20); ev(T3_MEDAL, "tick", -20)
@@ -585,9 +597,17 @@ ev(JOIN[4], "swoosh", -16); ev(T4_IMYA, "click", -20)
 TIGER_PHASE = 36.0  # первые ~36 с окна — видео, остаток — панель поиска (клип короче окна)
 
 
+def rows_by_cues(box, rows, t, cues):
+    """строки фактов, каждая появляется на своём якоре (fact_rows умеет только общий ход)"""
+    x, y, w, h = box
+    base = C.layer()
+    layers = [S.fact_rows((x, y + i * 78, w, 78), [row], seg(t, tc, tc + 0.4)) for i, (row, tc) in enumerate(zip(rows, cues))]
+    return S.over(C.done(base), *[l for l in layers if l is not None])
+
+
 def sc09(t):
     t0 = CONTENT_AT[4]
-    nm = "copy_112469AF-89FA-491F-9EB0-23CAAA404332.mp4"
+    nm = TIGER_NM
     fr = V(nm, 0.0, TIGER_BOX[2:], CROP_TIGER, speed=1.0).at(lp(t - t0, nm))
     right = [S.panel(RP, entry(t, t0, 0.5), title="Тигр T37 в розыске"),
              S.map_panel(MAPBOX_T, t - t0, "India", 80.27, 12.9, 10.0, point=(80.27, 12.9), label="Ченнаи")]
@@ -600,11 +620,12 @@ def sc09(t):
 def sc09b(t):
     """окно сюжета (69 с) длиннее клипа (27,5 с) — после TIGER_PHASE переходим на панель без видео"""
     t0 = CONTENT_AT[4] + TIGER_PHASE
-    right = [S.panel(FP, entry(t, t0, 0.5), title="Тигра поймали"),
+    # развязку («поймали») не выдавать раньше её слов (пробы №1): заголовок — «розыск», строки по якорям
+    right = [S.panel(FP, entry(t, t0, 0.5), title="Розыск тигра"),
              S.map_panel((1150, 760, 666, 230), t - t0, "India", 80.27, 12.9, 10.0, point=(80.27, 12.9), label="Ченнаи")]
-    rows = S.fact_rows(FP_ROWS, [("Самочувствие", "здоров и активен"), ("Как поймали", "дротиком со снотворным"),
+    rows = rows_by_cues(FP_ROWS, [("За ночь", "шесть раз попал в объективы камер"), ("Самочувствие", "здоров и активен"),
                                   ("Итог", "пока шла запись — тигра поймали и вернули в парк")],
-                        entry(t, t0, 0.5))
+                        t, [t0 + 0.3, T4_ZDOROV, T4_POYMALI])
     return olga_frame(t, *right, rows)
 
 
@@ -623,8 +644,8 @@ def sc11(t):
     nm = "copy_2F35E0F0-0F4E-4156-B0C3-3A3634C17912.mp4"
     fr = V(nm, 0.0, SHARK_BOX[2:], CROP_SHARK, speed=1.0).at(t - t0)
     right = [S.panel(RP, entry(t, t0, 0.5), title="Секреты китовых акул"),
-             S.map_panel(MAPBOX_T, t - t0, "Australia", 122.0, -22.7, 25.0, point=(122.0, -22.7), label="Австралия")]
-    chips = S.chips_by_cues(CH_W, [("Как", "камеры на спинном плавнике акулы"), ("Сняли", "более 20 часов подводного видео"),
+             S.map_panel(MAPBOX_T, t - t0, "Australia", 118.0, -24.0, 28.0, point=(113.9, -22.6), label="Риф Нингалу")]
+    chips = S.chips_by_cues(CH_W, [("Как", "камеры на спинном плавнике акулы"), ("Сняли", "более 22 часов подводного видео"),
                                     ("Нашли", "6 неизвестных способов охоты")],
                              t, [t0 + 0.6, T5_6_SPOSOBOV, T5_TAYNY])
     return vbox(t, t0, fr, "Австралия · подводная съёмка китовой акулы", SHARK_BOX, right=right, chips=chips)
@@ -662,10 +683,18 @@ def sc14(t):
 ev(JOIN[7], "swoosh", -16); ev(T7_VIETNAM, "click", -20)
 
 
+def duck_frame(tl):
+    """по листу: 0–1,5 бампер с водяным знаком, ~1,5–6 утки на ногах крупно, 6–12 люди у хижины, ~12–17 утки у
+    воды/ног, дальше интервью. Берём два утиных куска по кругу, людей и бампер — нет"""
+    c = tl % 10.5
+    if c < 4.5:
+        return V(DUCK_NM, 1.5, DUCK_BOX[2:], CROP_DUCK, speed=1.0).at(c)
+    return V(DUCK_NM, 12.0, DUCK_BOX[2:], CROP_DUCK, speed=1.0).at(c - 4.5)
+
+
 def sc15(t):
     t0 = CONTENT_AT[7]
-    nm = "copy_CE997BBC-6ACF-44CE-A867-11583524C190.mp4"
-    fr = V(nm, 0.0, DUCK_BOX[2:], CROP_DUCK, speed=1.0).at(t - t0)
+    fr = duck_frame(t - t0)
     right = [S.panel(RP, entry(t, t0, 0.5), title="Массаж утками"),
              S.map_panel(MAPBOX_T, t - t0, "Vietnam", 106.0, 16.0, 14.0, point=(106.0, 16.0), label="Вьетнам")]
     chips = S.chips_by_cues(CH_W, [("Где", "Вьетнам"), ("Как это работает", "на ноги насыпают корм"),

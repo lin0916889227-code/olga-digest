@@ -188,8 +188,9 @@ TIGER_SRC = (640, 360)
 CROP_TIGER = (0.0, 0.0, 1.0, 0.90)      # tiger_trap_centre / tiger_road: внизу 10 % — служебная строка камеры-ловушки (дата, °F)
 CROP_TIGER_ANI = (0.0, 0.30, 1.0, 0.90)  # tiger_ani (1280×720): герб Tamil Nadu Forest Department слева сверху — верх 30 % срезан; строка камеры снизу
 # НЕ взяты: tiger_trap_morning, tiger_dart (тепловизор), tiger_health — водяной знак TNFD посередине кадра, кропом не убрать
-CROP_SHARK = (0.0, 0.37, 0.80, 0.595)   # общие планы: правые 20 % — логотипы AIMS/Murdoch, низ 13 % — китайские субтитры реаплоада
-CROP_SHARK_POV = (0.0, 0.37, 0.70, 0.595)  # кадры с камеры на плавнике: справа ещё и англ. подписи поведения (пробы №2, 265 с) — срез 30 %
+CROP_SHARK = (0.0, 0.37, 0.80, 0.575)   # общие планы: правые 20 % — логотипы AIMS/Murdoch, низ 21 % — китайские субтитры реаплоада (две строки, пробы №3)
+# кадры с камеры на плавнике (16–79, 90–107 с) не берём вовсе: англ. подписи поведения («circling», «gliding slow feeding») сидят
+# посреди кадра, кропом не убираются (пробы №2–№3)
 CROP_DOG = (0.0, 0.43, 1.0, 0.64)     # полоса 0.36–0.64; верх 25 % — англ. подпись Guinness и значок
 CROP_DUCK = (0.0, 0.37, 0.85, 0.578)  # полоса 0.37–0.63; низ 20 % — вьетнамские субтитры, правые 15 % — логотип Thanh Nien
 TIGER_NM = "tiger_trap_centre.mp4"
@@ -454,7 +455,7 @@ TEASER_CLIPS = [
     ("copy_1EB1C415-8C9C-4EFA-AA2B-45A59CD36E07.mp4", 15.0, CROP_BISON, 0.5),
     ("copy_EFD87B07-9E62-45DF-9E6E-8499C221A4FA.mp4", 17.0, CROP_COW, 0.5),
     (TIGER_NM, 0.0, CROP_TIGER, 0.5),
-    ("copy_2F35E0F0-0F4E-4156-B0C3-3A3634C17912.mp4", 30.0, CROP_SHARK, 0.5),
+    ("copy_2F35E0F0-0F4E-4156-B0C3-3A3634C17912.mp4", 2.0, CROP_SHARK, 0.5),
     (DUCK_NM, 2.0, CROP_DUCK, 0.5),
 ]
 TEASER = []
@@ -614,13 +615,14 @@ def rows_by_cues(box, rows, t, cues):
 def tiger_frame(tl):
     """0–10 камера-ловушка у центра реабилитации (тигр уходит в заросли) → 4 с тигр переходит дорогу («полосатого
     беглеца») → 5 с камера-ловушка ANI («шесть раз попал в объективы камер») → первый ролик ещё раз, ×0,5"""
+    # tiger_ani снят после проб №3: диагональный водяной знак «TAMIL NADU FOREST DEPARTMENT» через весь кадр, не срезать
     if tl < 10.0:
         return V("tiger_trap_centre.mp4", 0.0, TIGER_BOX[2:], CROP_TIGER, speed=1.0).at(tl)
     if tl < 14.0:
         return V("tiger_road.mp4", 0.0, TIGER_BOX[2:], CROP_TIGER, speed=1.0).at(tl - 10.0)
-    if tl < 19.0:
-        return V("tiger_ani.mp4", 0.0, TIGER_BOX[2:], CROP_TIGER_ANI, speed=1.0, cx=0.4).at(tl - 14.0)
-    return V("tiger_trap_centre.mp4", 0.0, TIGER_BOX[2:], CROP_TIGER, speed=0.5).at(tl - 19.0)
+    if tl < 34.0:
+        return V("tiger_trap_centre.mp4", 0.0, TIGER_BOX[2:], CROP_TIGER, speed=0.5).at(tl - 14.0)
+    return V("tiger_road.mp4", 0.0, TIGER_BOX[2:], CROP_TIGER, speed=0.5).at(tl - 34.0)
 
 
 def sc09(t):
@@ -631,7 +633,7 @@ def sc09(t):
     chips = S.chips_by_cues(CH_W, [("Кто", "12-летний тигр из зоопарка Вандалур"), ("Сколько искали", "8 дней"),
                                     ("Чем искали", "70 камер-ловушек, дроны, слоны")],
                              t, [t0 + 0.6, T4_POISK, T4_DROTIK])
-    label = "Индия, Ченнаи · камеры-ловушки лесного департамента" if (t - t0) >= 19.0 else "Индия, Ченнаи · розыск сбежавшего тигра"
+    label = "Индия, Ченнаи · камеры-ловушки, замедленно" if (t - t0) >= 14.0 else "Индия, Ченнаи · розыск сбежавшего тигра"
     return vbox(t, t0, fr, label, TIGER_BOX, right=right, chips=chips)
 
 
@@ -658,18 +660,18 @@ ev(JOIN[5], "swoosh", -16); ev(T5_POSMOTRET, "click", -20)
 
 
 SHARK_NM = "copy_2F35E0F0-0F4E-4156-B0C3-3A3634C17912.mp4"
-# отрезки по листу полос (bands, по секундам): общие планы без подписей поведения — 0–16 (дайвер и акула) и 80–90
-# (акула сбоку в синеве); кадры с камеры на плавнике — 50–62 и 90–107 (там подписи справа, окно POV уже)
-SHARK_SEGS = [(0.0, 16.0, CROP_SHARK), (80.0, 10.0, CROP_SHARK), (50.0, 12.0, CROP_SHARK_POV), (90.0, 17.0, CROP_SHARK_POV)]
+# общие планы без подписей — только 0–16 (дайвер и акула) и 80–90 (акула сбоку в синеве); на окно 50,6 с —
+# замедлением (под водой это естественно): 0–16 ×0,6 = 26,7 с → 80–90 ×0,5 = 20 с → снова 0–4 ×1
+SHARK_SEGS = [(0.0, 0.6, 16.0 / 0.6), (80.0, 0.5, 20.0), (0.0, 1.0, 4.0)]
 
 
 def shark_frame(tl):
     acc = 0.0
-    for src, d, cr in SHARK_SEGS:
+    for src, sp, d in SHARK_SEGS:
         if tl < acc + d:
-            return V(SHARK_NM, src, SHARK_BOX[2:], cr, speed=1.0).at(tl - acc)
+            return V(SHARK_NM, src, SHARK_BOX[2:], CROP_SHARK, speed=sp).at(tl - acc)
         acc += d
-    return V(SHARK_NM, 90.0, SHARK_BOX[2:], CROP_SHARK_POV, speed=1.0).at(16.9)
+    return V(SHARK_NM, 0.0, SHARK_BOX[2:], CROP_SHARK, speed=1.0).at(3.9)
 
 
 def sc11(t):
@@ -741,8 +743,9 @@ ev(T7_UTKI, "tick", -20); ev(T7_PROTSEDURA, "tick", -20); ev(T7_BIZNES, "tick", 
 def sc16(t):
     if S.olga_hold(t) is not None:
         k = seg(t, OUTRO_AT, OUTRO_AT + 0.5)
-        img = S.over(C.studio_bg(t, 1.0), S.kicker_line(k, "Ваша очередь", x=84, y=150, color=C.RED),
-                     S.kicker_line(k, "Какой сюжет понравился больше всего?", x=84, y=230, color=C.RED))
+        # кикеры ниже шкалы следов (y≈134) — на пробах №1–№3 первая плашка налезала на неё
+        img = S.over(C.studio_bg(t, 1.0), S.kicker_line(k, "Ваша очередь", x=84, y=210, color=C.RED),
+                     S.kicker_line(k, "Какой сюжет понравился больше всего?", x=84, y=290, color=C.RED))
         return flash_in(chrome(img, t), t, OUTRO_AT)
     k = seg(t, OUTRO_AT + 1.0, OUTRO_AT + 2.0)
     img = olga_frame(t)

@@ -396,7 +396,7 @@ CLIP_MAP = {
     "tiger_trap_centre.mp4": [(0, 10, "камера-ловушка у центра: тигр уходит в заросли", "кульминация")],
     "tiger_road.mp4": [(0, 4, "тигр переходит дорогу", "кульминация"), (4, 10, "пустая дорога", "мусор")],
     "tiger_dart.mp4": [(0, 7, "тепловизор дрона: тигр в лесу", "кульминация"), (8, 18.6, "ночь, IR: момент дротика", "кульминация")],
-    "tiger_health.mp4": [(0, 7, "пойманный тигр у ветеринаров — первые кадры", "кульминация"), (7, 20, "то же, продолжение", "развитие")],
+    "tiger_health.mp4": [(0, 20, "пойманный тигр в клетке — знак TNFD во весь кадр, не берём", "мусор")],
     SHARK_NM: [(0, 16, "дайвер и акула, общий план", "кульминация"), (16, 80, "камера на плавнике, англ. подписи поведения", "мусор"),
                (80, 89, "акула сбоку в синеве", "кульминация"), (89, 107, "камера на плавнике, подписи", "мусор")],
     DOG_NM: [(0, 30.5, "попытка рекорда: Джава вешает прищепки", "кульминация"), (30.5, 33, "хвост CapCut", "мусор")],
@@ -700,23 +700,35 @@ def rows_by_cues(box, rows, t, cues):
 # слонах», 217,3) и пойманный тигр у ветеринаров на «поступила новость, что поймали» (229,1). Ролики лесного департамента
 # tiger_dart/tiger_health несут водяной знак TNFD посередине — взяты сознательно (его решение после разбора v1: материал важнее),
 # tiger_ani с диагональным знаком через весь кадр — нет.
+CROP_DART_THERMAL = (0.10, 0.0, 0.90, 1.0)   # тепловизор 0–7 с — картинка 4:3 с чёрными полями по бокам (пробы v2)
 CROP_DART = (0.0, 0.0, 1.0, 1.0)
-CROP_HEALTH = (0.0, 0.0, 1.0, 1.0)
-PLAN[4] = [("tiger_trap_centre.mp4", 0.0, 1.0, 10.0), ("tiger_dart.mp4", 0.0, 1.0, 6.0), ("tiger_dart.mp4", 8.0, 1.0, 10.6),
-           ("tiger_road.mp4", 0.0, 1.0, 4.0), ("tiger_trap_centre.mp4", 0.0, 0.5, 5.4)]
+PLAN[4] = [("tiger_trap_centre.mp4", 0.0, 1.0, 10.0), ("tiger_dart.mp4", 0.0, 1.0, 6.0), ("tiger_dart.mp4", 8.0, 1.0, 6.5),
+           ("tiger_road.mp4", 0.0, 1.0, 4.0), ("tiger_trap_centre.mp4", 0.0, 0.5, 9.5)]
 T4_NOVOST = 229.1        # «Но хочу добавить, пока я писала этот выпуск, поступила новость»
 T4_SLONY = 217.3         # «а тут целая делегация на слонах приехала»
-PLAN[4.5] = [("tiger_health.mp4", 0.0, 1.0, 7.0)]   # окно развязки 6,6 с (229,1–235,7)
+# развязка «поймали» — момент усыпления (IR, 12–18,6 с того же ролика); tiger_health (тигр в клетке) снят после проб v2:
+# водяной знак TNFD во весь кадр + служебная строка камеры сверху
+PLAN[4.5] = [("tiger_dart.mp4", 12.0, 1.0, 6.6)]   # окно развязки 6,6 с (229,1–235,7)
+# слоны-кумки Бомман и Гири (любительское видео из X @mageshkumar27, 854×480, без логотипов; ролик ANI — только грузовики
+# с логотипом, не взят): слон на грузовике у ворот зоопарка, полиция, толпа — на «целая делегация на слонах приехала» (217,3)
+ELEPH_NM = "tiger_elephants_2.mp4"
+ELEPH_SRC = (854, 480)
+CROP_ELEPH = (0.0, 0.0, 1.0, 1.0)
+ELEPH_BOX = box_for(ELEPH_SRC, CROP_ELEPH, top=230, max_h=560)
+PLAN[4.3] = [(ELEPH_NM, 0.0, 1.0, 12.0)]   # окно 217,3–229,1 = 11,8 с
+CLIP_MAP[ELEPH_NM] = [(0, 18, "слон-кумки на грузовике у ворот зоопарка, полиция, толпа", "кульминация"), (18, 30, "деревья, кузов", "мусор")]
 
 
-def _tiger_crop(name):
-    return {"tiger_dart.mp4": CROP_DART, "tiger_health.mp4": CROP_HEALTH}.get(name, CROP_TIGER)
+def _tiger_crop(name, src):
+    if name == "tiger_dart.mp4":
+        return CROP_DART_THERMAL if src < 7.0 else CROP_DART
+    return CROP_TIGER
 
 
 def tiger_frame(tl):
     i, name, src, sp = plan_item(PLAN[4], tl)
     acc = sum(p[3] for p in PLAN[4][:i])
-    return V(name, src, TIGER_BOX[2:], _tiger_crop(name), speed=sp).at(min(tl - acc, PLAN[4][i][3] - 0.05))
+    return V(name, src, TIGER_BOX[2:], _tiger_crop(name, src), speed=sp).at(min(tl - acc, PLAN[4][i][3] - 0.05))
 
 
 def sc09(t):
@@ -735,16 +747,28 @@ def sc09(t):
     return vbox(t, t0, fr, label, TIGER_BOX, right=right, chips=chips)
 
 
+def sc09d(t):
+    """«а тут целая делегация на слонах приехала» — слоны-кумки у ворот зоопарка"""
+    t0 = T4_SLONY
+    fr = plan_frame(PLAN[4.3], t - t0, ELEPH_BOX, CROP_ELEPH)
+    right = [S.panel(RP, entry(t, t0, 0.5), title="Делегация на слонах"),
+             S.map_panel(MAPBOX_T, t - t0, "India", 80.27, 12.9, 10.0, point=(80.27, 12.9), label="Ченнаи")]
+    chips = S.chips_by_cues(CH_W, [("Кто приехал", "слоны-кумки Бомман и Гири"), ("Откуда", "лагерь Теппакаду, заповедник Мудумалай"),
+                                    ("Итог переговоров", "тупик")],
+                             t, [t0 + 0.6, t0 + 2.5, 223.4])
+    return vbox(t, t0, fr, "Индия, Ченнаи · слоны-кумки прибыли на поиски", ELEPH_BOX, right=right, chips=chips)
+
+
 def sc09c(t):
     """развязка: «поступила новость, что тигра всё-таки поймали и вернули в парк» — пойманный тигр у ветеринаров"""
     t0 = T4_NOVOST
-    fr = plan_frame(PLAN[4.5], t - t0, TIGER_BOX, CROP_HEALTH)
+    fr = plan_frame(PLAN[4.5], t - t0, TIGER_BOX, CROP_DART)
     right = [S.panel(RP, entry(t, t0, 0.5), title="Тигра поймали"),
              S.map_panel(MAPBOX_T, t - t0, "India", 80.27, 12.9, 10.0, point=(80.27, 12.9), label="Ченнаи")]
     chips = S.chips_by_cues(CH_W, [("Когда", "13 декабря, на девятый день"), ("Как", "дротик со снотворным в 4:31 утра"),
                                     ("Итог", "жив, здоров, вернули в парк")],
                              t, [t0 + 0.6, t0 + 2.0, T4_POYMALI])
-    return vbox(t, t0, fr, "Индия, Ченнаи · тигр пойман, осмотр ветеринаров", TIGER_BOX, right=right, chips=chips)
+    return vbox(t, t0, fr, "Индия, Ченнаи · момент усыпления: тигр пойман", TIGER_BOX, right=right, chips=chips)
 
 
 def sc09b(t):
@@ -859,7 +883,7 @@ _B0 = [
     (JOIN[1], sc02), (CONTENT_AT[1], sc03),
     (JOIN[2], sc04), (CONTENT_AT[2], sc05),
     (JOIN[3], sc06), (CONTENT_AT[3], sc07),
-    (JOIN[4], sc08), (CONTENT_AT[4], sc09), (CONTENT_AT[4] + TIGER_PHASE, sc09b), (T4_NOVOST, sc09c),
+    (JOIN[4], sc08), (CONTENT_AT[4], sc09), (CONTENT_AT[4] + TIGER_PHASE, sc09b), (T4_SLONY, sc09d), (T4_NOVOST, sc09c),
     (JOIN[5], sc10), (CONTENT_AT[5], sc11),
     (JOIN[6], sc12), (CONTENT_AT[6], sc13),
     (JOIN[7], sc14), (CONTENT_AT[7], sc15),

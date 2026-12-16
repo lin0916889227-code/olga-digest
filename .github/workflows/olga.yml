@@ -27,6 +27,15 @@ on:
       proby:
         description: "пробы кадров: мастер-секунды через запятую (пусто — нет); сцена подбирается по времени, выход — лист olga-proby"
         default: ""
+      lang:
+        description: "языковая версия (ru — обычный выпуск; en/es — словарь lang/, скин, субтитры и голос golos/olga_<lang>.*)"
+        default: "ru"
+      dub:
+        description: "дубляж её клоном на язык (en/es; пусто — нет): dubbing.py по сегментам + расшифровка дубляжа → артефакт olga-dub-<lang>"
+        default: ""
+      dub_speed:
+        description: "темп дубляжа 0.6–1.5 (пусто — 1.0; его замечание 29.11: английский медленноват, пробовать 1.1–1.15)"
+        default: ""
 concurrency:
   group: olga-${{ github.run_id }}
   cancel-in-progress: false
@@ -59,6 +68,8 @@ jobs:
         env: {GH_TOKEN: "${{ github.token }}"}
         run: (gh release download "${{ github.event.inputs.sources || 'sources' }}" -R "${{ github.repository }}" -D engine/archiv --clobber || echo "релиз без ассетов — беру из git checkout") && ls -la engine/archiv
       - name: Клип сцены
+        env:
+          OLGA_LANG: ${{ github.event.inputs.lang || 'ru' }}
         run: |
           cd engine
           time python3 shard.py "${{ matrix.scene }}" "$GITHUB_WORKSPACE/olga_${{ matrix.scene }}.mp4" --workers ${{ github.event.inputs.workers }}
@@ -88,6 +99,7 @@ jobs:
       - name: Пробы кадров → лист
         env:
           PROBY: ${{ github.event.inputs.proby }}
+          OLGA_LANG: ${{ github.event.inputs.lang || 'ru' }}
         run: |
           cd engine
           mkdir -p "$GITHUB_WORKSPACE/proby"
@@ -168,6 +180,41 @@ jobs:
           name: olga-transcribe
           path: tr/*.json
           retention-days: 3
+  dub:
+    if: github.event.inputs.dub != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install --quiet faster-whisper imageio-ffmpeg numpy
+      - name: Дубляж её клоном (VoiceGen Dubbing, ключ из секрета) — по сегментам на мастер-шкалу
+        env:
+          VOICEGEN_API_KEY: ${{ secrets.VOICEGEN_API_KEY }}
+          VOICEGEN_API_URL: ${{ secrets.VOICEGEN_API_URL }}
+          DUB_SPEED: ${{ github.event.inputs.dub_speed }}
+          LANG_CODE: ${{ github.event.inputs.dub }}
+        run: |
+          cd engine
+          python3 dubbing.py "$LANG_CODE" "$GITHUB_WORKSPACE/dub"
+          cat "$GITHUB_WORKSPACE/dub/dub_report.txt"
+      - name: Расшифровка дубляжа (слова для субтитров) + текст построчно
+        env:
+          LANG_CODE: ${{ github.event.inputs.dub }}
+        run: |
+          cd engine
+          python3 transcribe.py "$GITHUB_WORKSPACE/dub/olga_$LANG_CODE.mp3" "$LANG_CODE" "$GITHUB_WORKSPACE/dub/olga_$LANG_CODE.json"
+          python3 - "$GITHUB_WORKSPACE/dub/olga_$LANG_CODE.json" "$GITHUB_WORKSPACE/dub/olga_${LANG_CODE}_text.txt" <<'EOF'
+          import json, sys
+          segs = json.load(open(sys.argv[1], encoding="utf-8"))
+          open(sys.argv[2], "w", encoding="utf-8").write("\n".join(s["text"].strip() for s in segs) + "\n")
+          print(len(segs), "сегментов субтитров")
+          EOF
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: olga-dub-${{ github.event.inputs.dub }}
+          path: dub/*
+          retention-days: 7
   sborka:
     needs: [clip]
     if: ${{ always() && github.event.inputs.sborka != '' && needs.clip.result != 'failure' }}
@@ -211,6 +258,7 @@ jobs:
       - name: Сборка и звук
         env:
           OLGA_SCENES: ${{ github.event.inputs.otrezok }}
+          OLGA_LANG: ${{ github.event.inputs.lang || 'ru' }}
         run: |
           cd engine
           python3 sborka.py "$GITHUB_WORKSPACE/clips" "$GITHUB_WORKSPACE/film.mp4"

@@ -76,6 +76,14 @@ S.BUG_SUB = "ЗВЕРИНЫЙ ВЫПУСК"
 PAW = C.RED      # след лапы — янтарный, как акцент
 PAW_DIM = (92, 110, 84)
 
+# ── ЯЗЫКОВАЯ ВЕРСИЯ (OLGA_LANG=en|es): словарь lang/<DAY>-<lang>.json, скин skins.py, субтитры golos/olga_<lang>.*;
+# при OLGA_LANG=ru ничего не делает. DAY — имя дня для словаря. Ставить СРАЗУ ПОСЛЕ палитры дня (скин языка её перекрывает).
+DAY = "16-12"
+import yazyk
+yazyk.install(DAY)
+tr = yazyk.tr
+PAW = C.RED
+
 _TICKER = {
     1: "В США поймали сову, которая нападала на прохожих, — но, похоже, не ту",
     2: "В Польше спасённый из болота зубр погнался за своими спасателями",
@@ -508,7 +516,7 @@ NUM = {n: i for i, n in enumerate(ORDER, 1)}
 
 
 def kick(n, place=None):
-    return "Сюжет %d" % NUM[n] + (" · " + place if place else "")
+    return "%s %d" % (tr("Сюжет"), NUM[n]) + (" · " + tr(place) if place else "")
 
 
 LT_HOLD = 2.5
@@ -732,10 +740,10 @@ def sc09(t):
                                     ("Чем искали", "70 камер-ловушек, дроны, слоны")],
                              t, [t0 + 0.6, T4_POISK, T4_DROTIK])
     i, name, _, sp = plan_item(PLAN[4], t - t0)
-    label = {"tiger_dart.mp4": "Индия, Ченнаи · тепловизор дрона и дротик со снотворным",
-             "tiger_road.mp4": "Индия, Ченнаи · камера-ловушка: тигр переходит дорогу"}.get(name, "Индия, Ченнаи · камера-ловушка лесного департамента")
+    label = tr({"tiger_dart.mp4": "Индия, Ченнаи · тепловизор дрона и дротик со снотворным",
+                "tiger_road.mp4": "Индия, Ченнаи · камера-ловушка: тигр переходит дорогу"}.get(name, "Индия, Ченнаи · камера-ловушка лесного департамента"))
     if sp < 1.0:
-        label += ", замедленно"
+        label += tr(", замедленно")
     return vbox(t, t0, fr, label, TIGER_BOX, right=right, chips=chips)
 
 

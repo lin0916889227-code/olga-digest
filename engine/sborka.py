@@ -51,6 +51,15 @@ def main():
     # звук: голос кусками (между паузами речи), приглушения, события и собственный звук вставок —
     # всё в ВРЕМЕНИ РОЛИКА (scenes.VOICE_PIECES / EVENTS_OUT / CLIP_AUDIO); без пауз = прежняя схема
     voice = os.path.join(HERE, "golos", "olga.mp3")
+    # языковая версия (OLGA_LANG=en): голос — дубляж golos/olga_<lang>.mp3 на той же мастер-шкале, русский оригинал
+    # тем же куском снизу на OLGA_UNDER_DB (его слово 29.11/16.12: «приглушённый, еле-еле слышный»)
+    lang = os.environ.get("OLGA_LANG", "ru").lower()
+    tracks = [(voice, 0.0)]
+    if lang != "ru":
+        dub = os.path.join(HERE, "golos", "olga_%s.mp3" % lang)
+        if not os.path.exists(dub):
+            sys.exit("нет дубляжа %s — сначала прогон с dub=%s (dubbing.py) и коммит golos/olga_%s.mp3" % (dub, lang, lang))
+        tracks = [(dub, 0.0), (voice, float(os.environ.get("OLGA_UNDER_DB", "-28")))]
     pieces = getattr(scenes, "VOICE_PIECES", [(0.0, 0.0, C.master_dur())])
     ducks = getattr(scenes, "VOICE_DUCKS_OUT", [])
     evs = [(t - t_start, snd, db) for (t, snd, db) in getattr(scenes, "EVENTS_OUT", scenes.EVENTS) if t_start <= t < t_end]
@@ -60,13 +69,13 @@ def main():
     inputs = ["-f", "lavfi", "-t", "%.3f" % (t_end - t_start), "-i", "anullsrc=r=48000:cl=stereo"]
     flt, names = [], ["[0:a]"]
     k = 1
-    for (o, m, d) in pieces:
+    for (src, gain_db), (o, m, d) in [(tr, pc) for tr in tracks for pc in pieces]:
         o1, o2 = max(o, t_start), min(o + d, t_end)
         if o2 - o1 <= 0.01:
             continue
         m1 = m + (o1 - o)
-        inputs += ["-ss", "%.3f" % m1, "-t", "%.3f" % (o2 - o1), "-i", voice]
-        f = "[%d:a]aresample=48000,aformat=channel_layouts=stereo,volume=1.0" % k
+        inputs += ["-ss", "%.3f" % m1, "-t", "%.3f" % (o2 - o1), "-i", src]
+        f = "[%d:a]aresample=48000,aformat=channel_layouts=stereo,volume=%.1fdB" % (k, gain_db)
         for (da, db_) in ducks:                      # приглушение в координатах этого куска
             a1, a2 = max(da, o1) - o1, min(db_, o2) - o1
             if a2 > a1:

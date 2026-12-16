@@ -19,6 +19,11 @@ SAFE_X = 84
 TICKER_H = 56
 PANEL_FILL = (12, 20, 36, 225)   # заливка панелей/чипов/цитат; раскадровка дня может переопределить под свою палитру
 BUG_SUB = "ВЫПУСК НОВОСТЕЙ"     # вторая строка знака выпуска
+BUG_LABEL = "ОЛЬГА ДАЙДЖЕСТ"    # имя знака и заставки (языковая версия: «OLGA DIGEST», skins.py)
+TXT_TODAY = "СЕГОДНЯ"           # вкладка бегущей строки
+TXT_VIDEO = "ВИДЕО"             # бейдж живого окна
+GOLOS_SUFFIX = ""               # языковая версия: субтитры из golos/olga<suffix>.json + olga<suffix>_text.txt
+CAP_MAX = 38                    # предел знаков в строке субтитров (латиница уже — скин ставит 44–46)
 CAP_Y = H - TICKER_H - 70       # базовая линия субтитров (ниже ещё на 40px — его слово 26.11.2026, первого сдвига было мало)
 
 # ────────────────────────────────────────────────────────────────── речь
@@ -30,8 +35,8 @@ def cap_words():
     global _CAP
     if _CAP is not None:
         return _CAP
-    segs = json.load(open(os.path.join(C.HERE, "golos", "olga.json"), encoding="utf-8"))
-    lines = [l for l in open(os.path.join(C.HERE, "golos", "olga_text.txt"), encoding="utf-8").read().split("\n") if l.strip()]
+    segs = json.load(open(os.path.join(C.HERE, "golos", "olga%s.json" % GOLOS_SUFFIX), encoding="utf-8"))
+    lines = [l for l in open(os.path.join(C.HERE, "golos", "olga%s_text.txt" % GOLOS_SUFFIX), encoding="utf-8").read().split("\n") if l.strip()]
     out = []
     for i, s in enumerate(segs):
         text = lines[i] if i < len(lines) else s["text"]
@@ -69,7 +74,7 @@ def _cap_lines():
     ws = cap_words()
     lines, cur, n = [], [], 0
     for w in ws:
-        if cur and (n + len(w["w"]) + 1 > 38 or w["seg"] != cur[-1]["seg"] and n > 18
+        if cur and (n + len(w["w"]) + 1 > CAP_MAX or w["seg"] != cur[-1]["seg"] and n > 18
                     or _cap_zone(w["t0"]) != _cap_zone(cur[-1]["t0"])):
             lines.append(cur)
             cur, n = [], 0
@@ -121,10 +126,11 @@ def captions(t, y=CAP_Y, px=42, a=1.0):
 
 
 # ────────────────────────────────────────────────────────────────── знак и бегущая строка
-def bug(t, k=1.0, label="ОЛЬГА ДАЙДЖЕСТ"):
+def bug(t, k=1.0, label=None):
     """знак выпуска слева сверху: красный квадрат с точкой + имя"""
     if k <= 0:
         return None
+    label = label or BUG_LABEL
     im = layer()
     d = ImageDraw.Draw(im)
     a = int(255 * smoother(k))
@@ -166,7 +172,7 @@ def ticker(t, items, k=1.0, speed=150.0):
     tab_w = 196 * SS
     d.rectangle([0, y0, tab_w, H * SS], fill=C.RED + (255,))
     f = font("head", 26 * SS)
-    C.tracked(d, tab_w / 2, y0 + 39 * SS, "СЕГОДНЯ", f, C.WHITE + (255,), 0.16, "ms")
+    C.tracked(d, tab_w / 2, y0 + 39 * SS, TXT_TODAY, f, C.WHITE + (255,), 0.16, "ms")
     # текст
     fm = font("head_m", 28 * SS)
     sepw = 60 * SS
@@ -182,7 +188,7 @@ def ticker(t, items, k=1.0, speed=150.0):
             x += w + sepw
     # вкладка поверх текста
     d.rectangle([0, y0, tab_w, H * SS], fill=C.RED + (255,))
-    C.tracked(d, tab_w / 2, y0 + 39 * SS, "СЕГОДНЯ", f, C.WHITE + (255,), 0.16, "ms")
+    C.tracked(d, tab_w / 2, y0 + 39 * SS, TXT_TODAY, f, C.WHITE + (255,), 0.16, "ms")
     return done(im)
 
 
@@ -344,7 +350,7 @@ def framed(img, box, k=1.0, r=14, border=C.LINE, border_w=2, label=None, live=Fa
         d.rounded_rectangle([xx + 14, yy + 14, xx + 92, yy + 44], radius=4, fill=(6, 10, 18, 200))
         rr = 5 + int(2 * C.pulse(k * 10, 1.0))
         d.ellipse([xx + 24 - rr, yy + 29 - rr, xx + 24 + rr, yy + 29 + rr], fill=C.RED + (255,))
-        d.text((xx + 40, yy + 30), "ВИДЕО", font=font("head", 20), fill=C.WHITE + (255,), anchor="lm")
+        d.text((xx + 40, yy + 30), TXT_VIDEO, font=font("head", 20), fill=C.WHITE + (255,), anchor="lm")
     if label:
         f = font("head_r", 22)
         tw = d.textlength(label.upper(), font=f) + 28
@@ -997,11 +1003,13 @@ def pills(k, items, cy=H - TICKER_H - 120, step=0.6):
     return done(im)
 
 
-def title_card(k, big="ОЛЬГА ДАЙДЖЕСТ", small="ВЫПУСК НОВОСТЕЙ", cy=None):
+def title_card(k, big=None, small=None, cy=None):
     """заставка выпуска: красная плита выезжает, имя крупно, подзаголовок; cy — центр плиты (по умолчанию
     середина кадра; в холодном старте плиту ставить НИЖЕ окон-тизеров — его замечание 30.11.2026)"""
     if k <= 0:
         return None
+    big = big or BUG_LABEL
+    small = small or BUG_SUB
     im = layer()
     d = ImageDraw.Draw(im)
     kk = out_expo(seg(k, 0, 0.6))

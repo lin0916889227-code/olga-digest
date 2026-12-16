@@ -35,6 +35,7 @@ BLUE = (64, 148, 255)
 BLUE2 = (30, 90, 180)
 GOLD = (236, 190, 60)
 SPOT = (0.6, 0.8, 1.2)   # оттенок светового пятна студии (RGB-множители); раскадровка дня может переопределить
+HEAD_TTF = None          # шрифт заголовков вместо Oswald (скин языковой версии): имя файла в fonts/ или {kind: файл}
 
 FONTS = os.path.join(HERE, "fonts")
 ARCHIV = os.environ.get("OLGA_ARCHIV", os.path.join(HERE, "archiv"))
@@ -49,12 +50,16 @@ def font(kind, size):
     if k in _fc:
         return _fc[k]
     if kind in ("head", "head_r", "head_l", "head_m"):
-        f = ImageFont.truetype(os.path.join(FONTS, "Oswald-VF.ttf"), size)
-        try:
-            f.set_variation_by_name({"head": "Bold", "head_r": "Regular",
-                                     "head_l": "Light", "head_m": "Medium"}[kind])
-        except Exception:
-            pass
+        if HEAD_TTF:   # скин языковой версии: другой шрифт заголовков (skins.py)
+            name = HEAD_TTF.get(kind, HEAD_TTF.get("head")) if isinstance(HEAD_TTF, dict) else HEAD_TTF
+            f = ImageFont.truetype(os.path.join(FONTS, name), size)
+        else:
+            f = ImageFont.truetype(os.path.join(FONTS, "Oswald-VF.ttf"), size)
+            try:
+                f.set_variation_by_name({"head": "Bold", "head_r": "Regular",
+                                         "head_l": "Light", "head_m": "Medium"}[kind])
+            except Exception:
+                pass
     elif kind == "sans":
         p = os.path.join(FONTS, "Arimo-Regular.ttf")
         if not os.path.exists(p):

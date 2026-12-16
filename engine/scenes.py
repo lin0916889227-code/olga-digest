@@ -179,21 +179,27 @@ def box_for(src, crop, top, x=84, max_w=1000, max_h=600):
 SRC_V = (384, 848)
 
 # пробы №1 (прогон 49804661965): внутри полос — чужие плашки, срезаны долями
-CROP_OWL = (0.0, 0.39, 1.0, 0.562)    # полоса 0.37–0.63; низ 26 % — чайрон WBZ News Boston + бегущая строка, верх 8 % — плашка Animal Control
-CROP_BISON = (0.0, 0.417, 1.0, 0.63)  # полоса 0.37–0.63; верх 18 % — подписи имён/места и логотип euronews No Comment
+CROP_OWL = (0.0, 0.406, 1.0, 0.562)   # полоса 0.37–0.63; низ 26 % — чайрон WBZ News Boston + бегущая строка, верх 14 % — ярлык Brookline Animal Control (пробы №2: 8 % было мало)
+CROP_BISON = (0.0, 0.417, 1.0, 0.61)  # полоса 0.37–0.63; верх 18 % — подписи имён/места и логотип euronews No Comment, низ 8 % — титр-кредит общества охраны природы
 CROP_COW = (0.0, 0.10, 1.0, 0.90)     # полоса почти во весь контейнер (0.11–0.89) — вертикальная съёмка с телефона, чисто
-CROP_TIGER = (0.0, 0.42, 1.0, 0.58)   # узкая полоса 0.42–0.58 (исходник слабый — заменить, см. TIGER_NM)
-CROP_SHARK = (0.0, 0.37, 0.80, 0.595)  # полоса 0.38–0.62; правые 20 % — логотипы AIMS/Murdoch, низ 13 % — китайские субтитры реаплоада
+# тигр — копия 112469AF (белый тигр из тамильского телесюжета, логотип канала, 384 px) ОТБРАКОВАНА по пробам №1;
+# взяты оригиналы из X (контакт-лист fetched, прогон 49806053478): посты министра лесов Тамилнада @RvRanjithtvk и ANI
+TIGER_SRC = (640, 360)
+CROP_TIGER = (0.0, 0.0, 1.0, 0.90)      # tiger_trap_centre / tiger_road: внизу 10 % — служебная строка камеры-ловушки (дата, °F)
+CROP_TIGER_ANI = (0.0, 0.30, 1.0, 0.90)  # tiger_ani (1280×720): герб Tamil Nadu Forest Department слева сверху — верх 30 % срезан; строка камеры снизу
+# НЕ взяты: tiger_trap_morning, tiger_dart (тепловизор), tiger_health — водяной знак TNFD посередине кадра, кропом не убрать
+CROP_SHARK = (0.0, 0.37, 0.80, 0.595)   # общие планы: правые 20 % — логотипы AIMS/Murdoch, низ 13 % — китайские субтитры реаплоада
+CROP_SHARK_POV = (0.0, 0.37, 0.70, 0.595)  # кадры с камеры на плавнике: справа ещё и англ. подписи поведения (пробы №2, 265 с) — срез 30 %
 CROP_DOG = (0.0, 0.43, 1.0, 0.64)     # полоса 0.36–0.64; верх 25 % — англ. подпись Guinness и значок
 CROP_DUCK = (0.0, 0.37, 0.85, 0.578)  # полоса 0.37–0.63; низ 20 % — вьетнамские субтитры, правые 15 % — логотип Thanh Nien
-TIGER_NM = "copy_112469AF-89FA-491F-9EB0-23CAAA404332.mp4"
+TIGER_NM = "tiger_trap_centre.mp4"
 DUCK_NM = "copy_CE997BBC-6ACF-44CE-A867-11583524C190.mp4"
 COW_NM = "copy_EFD87B07-9E62-45DF-9E6E-8499C221A4FA.mp4"
 
 OWL_BOX = box_for(SRC_V, CROP_OWL, top=240)
 BISON_BOX = box_for(SRC_V, CROP_BISON, top=240)
 COW_BOX = box_for(SRC_V, CROP_COW, top=150, max_h=650)
-TIGER_BOX = box_for(SRC_V, CROP_TIGER, top=240)
+TIGER_BOX = box_for(TIGER_SRC, CROP_TIGER, top=230, max_h=560)
 SHARK_BOX = box_for(SRC_V, CROP_SHARK, top=240)
 DOG_BOX = box_for(SRC_V, CROP_DOG, top=240)
 DUCK_BOX = box_for(SRC_V, CROP_DUCK, top=240)
@@ -447,7 +453,7 @@ TEASER_CLIPS = [
     ("copy_CB696735-CBE2-4AAD-AA17-FED42A6C5CA2.mp4", 3.0, CROP_OWL, 0.5),
     ("copy_1EB1C415-8C9C-4EFA-AA2B-45A59CD36E07.mp4", 15.0, CROP_BISON, 0.5),
     ("copy_EFD87B07-9E62-45DF-9E6E-8499C221A4FA.mp4", 17.0, CROP_COW, 0.5),
-    (TIGER_NM, 5.0, CROP_TIGER, 0.5),
+    (TIGER_NM, 0.0, CROP_TIGER, 0.5),
     ("copy_2F35E0F0-0F4E-4156-B0C3-3A3634C17912.mp4", 30.0, CROP_SHARK, 0.5),
     (DUCK_NM, 2.0, CROP_DUCK, 0.5),
 ]
@@ -605,24 +611,36 @@ def rows_by_cues(box, rows, t, cues):
     return S.over(C.done(base), *[l for l in layers if l is not None])
 
 
+def tiger_frame(tl):
+    """0–10 камера-ловушка у центра реабилитации (тигр уходит в заросли) → 4 с тигр переходит дорогу («полосатого
+    беглеца») → 5 с камера-ловушка ANI («шесть раз попал в объективы камер») → первый ролик ещё раз, ×0,5"""
+    if tl < 10.0:
+        return V("tiger_trap_centre.mp4", 0.0, TIGER_BOX[2:], CROP_TIGER, speed=1.0).at(tl)
+    if tl < 14.0:
+        return V("tiger_road.mp4", 0.0, TIGER_BOX[2:], CROP_TIGER, speed=1.0).at(tl - 10.0)
+    if tl < 19.0:
+        return V("tiger_ani.mp4", 0.0, TIGER_BOX[2:], CROP_TIGER_ANI, speed=1.0, cx=0.4).at(tl - 14.0)
+    return V("tiger_trap_centre.mp4", 0.0, TIGER_BOX[2:], CROP_TIGER, speed=0.5).at(tl - 19.0)
+
+
 def sc09(t):
     t0 = CONTENT_AT[4]
-    nm = TIGER_NM
-    fr = V(nm, 0.0, TIGER_BOX[2:], CROP_TIGER, speed=1.0).at(lp(t - t0, nm))
+    fr = tiger_frame(t - t0)
     right = [S.panel(RP, entry(t, t0, 0.5), title="Тигр T37 в розыске"),
              S.map_panel(MAPBOX_T, t - t0, "India", 80.27, 12.9, 10.0, point=(80.27, 12.9), label="Ченнаи")]
     chips = S.chips_by_cues(CH_W, [("Кто", "12-летний тигр из зоопарка Вандалур"), ("Сколько искали", "8 дней"),
                                     ("Чем искали", "70 камер-ловушек, дроны, слоны")],
                              t, [t0 + 0.6, T4_POISK, T4_DROTIK])
-    return vbox(t, t0, fr, "Индия, Ченнаи · розыск сбежавшего тигра", TIGER_BOX, right=right, chips=chips)
+    label = "Индия, Ченнаи · камеры-ловушки лесного департамента" if (t - t0) >= 19.0 else "Индия, Ченнаи · розыск сбежавшего тигра"
+    return vbox(t, t0, fr, label, TIGER_BOX, right=right, chips=chips)
 
 
 def sc09b(t):
     """окно сюжета (69 с) длиннее клипа (27,5 с) — после TIGER_PHASE переходим на панель без видео"""
     t0 = CONTENT_AT[4] + TIGER_PHASE
     # развязку («поймали») не выдавать раньше её слов (пробы №1): заголовок — «розыск», строки по якорям
-    right = [S.panel(FP, entry(t, t0, 0.5), title="Розыск тигра"),
-             S.map_panel((1150, 760, 666, 230), t - t0, "India", 80.27, 12.9, 10.0, point=(80.27, 12.9), label="Ченнаи")]
+    right = [S.panel((1290, 300, 546, 320), entry(t, t0, 0.5), title="Розыск тигра"),
+             S.map_panel((1290, 650, 546, 220), t - t0, "India", 80.27, 12.9, 10.0, point=(80.27, 12.9), label="Ченнаи")]
     rows = rows_by_cues(FP_ROWS, [("За ночь", "шесть раз попал в объективы камер"), ("Самочувствие", "здоров и активен"),
                                   ("Итог", "пока шла запись — тигра поймали и вернули в парк")],
                         t, [t0 + 0.3, T4_ZDOROV, T4_POYMALI])
@@ -639,10 +657,24 @@ def sc10(t):
 ev(JOIN[5], "swoosh", -16); ev(T5_POSMOTRET, "click", -20)
 
 
+SHARK_NM = "copy_2F35E0F0-0F4E-4156-B0C3-3A3634C17912.mp4"
+# отрезки по листу полос (bands, по секундам): общие планы без подписей поведения — 0–16 (дайвер и акула) и 80–90
+# (акула сбоку в синеве); кадры с камеры на плавнике — 50–62 и 90–107 (там подписи справа, окно POV уже)
+SHARK_SEGS = [(0.0, 16.0, CROP_SHARK), (80.0, 10.0, CROP_SHARK), (50.0, 12.0, CROP_SHARK_POV), (90.0, 17.0, CROP_SHARK_POV)]
+
+
+def shark_frame(tl):
+    acc = 0.0
+    for src, d, cr in SHARK_SEGS:
+        if tl < acc + d:
+            return V(SHARK_NM, src, SHARK_BOX[2:], cr, speed=1.0).at(tl - acc)
+        acc += d
+    return V(SHARK_NM, 90.0, SHARK_BOX[2:], CROP_SHARK_POV, speed=1.0).at(16.9)
+
+
 def sc11(t):
     t0 = CONTENT_AT[5]
-    nm = "copy_2F35E0F0-0F4E-4156-B0C3-3A3634C17912.mp4"
-    fr = V(nm, 0.0, SHARK_BOX[2:], CROP_SHARK, speed=1.0).at(t - t0)
+    fr = shark_frame(t - t0)
     right = [S.panel(RP, entry(t, t0, 0.5), title="Секреты китовых акул"),
              S.map_panel(MAPBOX_T, t - t0, "Australia", 118.0, -24.0, 28.0, point=(113.9, -22.6), label="Риф Нингалу")]
     chips = S.chips_by_cues(CH_W, [("Как", "камеры на спинном плавнике акулы"), ("Сняли", "более 22 часов подводного видео"),
@@ -687,9 +719,9 @@ def duck_frame(tl):
     """по листу: 0–1,5 бампер с водяным знаком, ~1,5–6 утки на ногах крупно, 6–12 люди у хижины, ~12–17 утки у
     воды/ног, дальше интервью. Берём два утиных куска по кругу, людей и бампер — нет"""
     c = tl % 10.5
-    if c < 4.5:
+    if c < 4.0:   # пробы №2: на 5,8-й с клипа уже люди у хижины — первый кусок короче
         return V(DUCK_NM, 1.5, DUCK_BOX[2:], CROP_DUCK, speed=1.0).at(c)
-    return V(DUCK_NM, 12.0, DUCK_BOX[2:], CROP_DUCK, speed=1.0).at(c - 4.5)
+    return V(DUCK_NM, 12.0, DUCK_BOX[2:], CROP_DUCK, speed=1.0).at(c - 4.0)
 
 
 def sc15(t):

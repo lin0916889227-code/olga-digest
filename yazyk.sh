@@ -4,6 +4,7 @@
 #   ./yazyk.sh en dub                 — дубляж её клоном + расшифровка в облаке → golos/olga_en.* в git
 #   ./yazyk.sh en check               — словарь полный? (lang/<день>-en.json + common-en.json)
 #   ./yazyk.sh en proby "20,64,114"   — пробы кадров языковой версии (лист в scratch/proby-en)
+#   ./yazyk.sh en kusok "01,02,03,04" "/mnt/d/…/СВОЙ-МОНТАЖ"   — КУСОК (первая минута) файлом ему — его правило: сперва кусок, полный после «да»
 #   ./yazyk.sh en full "/mnt/d/…/СВОЙ-МОНТАЖ"   — полный прогон → файл …-EN.mp4 в указанную папку
 #   ./yazyk.sh en all "/mnt/d/…/СВОЙ-МОНТАЖ"    — dub → check → full подряд
 # Переменные: DUB_SPEED=1.1 (темп дубляжа), UNDER_DB=-28 (русский оригинал под дубляжом).
@@ -11,7 +12,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 export GH_CONFIG_DIR="${GH_CONFIG_DIR:-$HOME/.config/gh-lin}"
 REPO="lin0916889227-code/olga-digest"
-LANG_CODE="${1:?язык: en|es}"; CMD="${2:?dub|check|proby|full|all}"; ARG="${3:-}"
+LANG_CODE="${1:?язык: en|es}"; CMD="${2:?dub|check|proby|kusok|full|all}"; ARG="${3:-}"; ARG4="${4:-}"
 BRANCH="$(git rev-parse --abbrev-ref HEAD)"
 DAY="$(python3 -c "import re,sys; m=re.search(r'DAY\s*=\s*\"([^\"]+)\"', open('engine/scenes.py',encoding='utf-8').read()); print(m.group(1))")"
 SOURCES="sources-$DAY"
@@ -54,6 +55,17 @@ do_proby() {
   ls "$SCRATCH/proby-$LANG_CODE" | grep ЛИСТ | sed "s|^|$SCRATCH/proby-$LANG_CODE/|"
 }
 
+do_kusok() {  # его правило 16.12: сначала ПЕРВАЯ МИНУТА файлом, полный прогон — после его «да»
+  local scenes="${ARG:-01,02,03,04}"; local to="${ARG4:?куда класть файл (папка СВОЙ-МОНТАЖ на D:)}"
+  local json; json="$(python3 -c "import json,sys; print(json.dumps(sys.argv[1].split(',')))" "$scenes")"
+  say "кусок $LANG_CODE: сцены $scenes"
+  run_and_wait -f scenes="$json" -f workers=4 -f sborka=self -f otrezok="$scenes" -f sources="$SOURCES" -f lang="$LANG_CODE"
+  rm -rf "$SCRATCH/kusok-$LANG_CODE"; gh run download "$RUN_ID" -R "$REPO" -n olga-film -D "$SCRATCH/kusok-$LANG_CODE"
+  local up; up="$(echo "$LANG_CODE" | tr '[:lower:]' '[:upper:]')"
+  cp "$SCRATCH/kusok-$LANG_CODE/film.mp4" "$to/ПРОБА-$DAY-$up-сцены-${scenes//,/-}.mp4"
+  say "ГОТОВО: $to/ПРОБА-$DAY-$up-сцены-${scenes//,/-}.mp4 (прогон $RUN_ID)"
+}
+
 do_full() {
   local to="${ARG:?куда класть файл (папка СВОЙ-МОНТАЖ на D:)}"
   say "полный прогон $LANG_CODE"
@@ -71,6 +83,7 @@ case "$CMD" in
   dub) do_dub ;;
   check) do_check ;;
   proby) do_proby ;;
+  kusok) do_kusok ;;
   full) do_full ;;
   all) do_dub; do_check; do_full ;;
   *) echo "команда: dub|check|proby|full|all"; exit 1 ;;

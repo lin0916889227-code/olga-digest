@@ -427,8 +427,12 @@ def plan_item(plan, tl):
 
 
 def check_kulminaciya():
+    """планы одного сюжета (ключи 4, 4.3, 4.5 → сюжет 4) считаются вместе: кульминация может играть в любой его подсцене"""
     bad = []
-    for n, plan in PLAN.items():
+    by_story = {}
+    for key, plan in PLAN.items():
+        by_story.setdefault(int(key), []).extend(plan)
+    for n, plan in by_story.items():
         names = {p[0] for p in plan}
         for nm in names:
             for a, b, what, role in CLIP_MAP.get(nm, []):

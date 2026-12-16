@@ -194,6 +194,10 @@ jobs:
           rms = np.sqrt((a[:n * step].reshape(n, step) ** 2).mean(axis=1))
           db = 20 * np.log10(np.maximum(rms, 1e-9))
           words = []
+          if not os.path.exists("golos/olga.json"):
+              print("golos/olga.json ещё нет (расшифровка не сделана) — границы по словам пропущены, стыки без привязки к тексту")
+              json.dump([], open(os.environ["GITHUB_WORKSPACE"] + "/golos_out/styki.json", "w", encoding="utf-8"))
+              raise SystemExit(0)
           for s in json.load(open("golos/olga.json", encoding="utf-8")):
               words += s.get("words", [])
           out = []
@@ -239,10 +243,12 @@ jobs:
           json.dump(out, open(os.environ["GITHUB_WORKSPACE"] + "/golos_out/styki.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
           EOF
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: olga-golos
           path: golos_out/*
           retention-days: 3
+          if-no-files-found: ignore
   sheet:
     if: github.event.inputs.sheets == 'yes'
     runs-on: ubuntu-latest

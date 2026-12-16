@@ -61,6 +61,21 @@ import core as C
 import studio as S
 from core import W, H, seg, smoother
 
+# ── ПАЛИТРА «ЗВЕРИНОГО» ВЫПУСКА (его слово 16.12.2026: выпуск про животных должен визуально отличаться,
+# цвет и приёмы — на Fable; логика и механика те же). «Ночной лес + янтарь»: вместо ночного синего —
+# глубокий зелёный, вместо красного акцента — янтарь, данные и активное слово субтитров — мятный шалфей,
+# световое пятно студии — тёплое. Всё через переопределение палитры core/studio, движок не трогается:
+# функции читают цвета на лету. Для обычного дневного выпуска этот блок просто не копируется.
+C.BG, C.BG2, C.PANEL = (9, 17, 12), (18, 34, 22), (20, 34, 24)
+C.LINE = (70, 96, 60)
+C.RED, C.RED2 = (232, 146, 36), (176, 100, 18)
+C.BLUE, C.BLUE2 = (118, 206, 150), (60, 140, 96)
+C.SPOT = (1.15, 1.0, 0.55)
+S.PANEL_FILL = (12, 24, 16, 225)
+S.BUG_SUB = "ЗВЕРИНЫЙ ВЫПУСК"
+PAW = C.RED      # след лапы — янтарный, как акцент
+PAW_DIM = (92, 110, 84)
+
 _TICKER = {
     1: "В США поймали сову, которая нападала на прохожих, — но, похоже, не ту",
     2: "В Польше спасённый из болота зубр погнался за своими спасателями",
@@ -80,7 +95,7 @@ def ev(t, snd, db=-16.0):
     EVENTS.append((t, snd, db))
 
 
-END = 398.0  # «до скорого!» кончается 397,6; хвост за ним (CapCut?) не проверен — проверить пробой перед сдачей (правило: лист последних 6 с по 0,5 с)
+END = 399.9  # ВРЕМЕННО до конца записи (400,0) — чтобы пробы показали хвост после «до скорого!» (397,6); после проб — END по последнему чистому кадру
 
 # ── стыки дублей — границы ПО ЗВУКУ (golos/styki.json, прогон 49800349864)
 HOLD = [(56.93, 58.7), (107.23, 108.6), (160.33, 162.0), (235.93, 237.7),
@@ -200,9 +215,71 @@ def lp(tl, name, speed=1.0):
     return tl % (USABLE[name] / speed)
 
 
+def paw(d, x, y, r, ang=0.0, col=PAW, a=255):
+    """след лапы кодом: подушечка + четыре пальца; (x, y) — центр подушечки в px кадра, r — её радиус,
+    ang — поворот (0 — пальцы вверх)"""
+    ss = C.SS
+    ca, sa = math.cos(ang), math.sin(ang)
+
+    def P(dx, dy):
+        return ((x + dx * ca - dy * sa) * ss, (y + dx * sa + dy * ca) * ss)
+
+    px0, py0 = P(0, 0)
+    d.ellipse([px0 - r * ss, py0 - r * 0.85 * ss, px0 + r * ss, py0 + r * 0.85 * ss], fill=col + (a,))
+    for dx, dy, rr in ((-0.95, -1.15, 0.42), (-0.33, -1.48, 0.46), (0.33, -1.48, 0.46), (0.95, -1.15, 0.42)):
+        cx, cy = P(dx * r, dy * r)
+        d.ellipse([cx - rr * r * ss, cy - rr * r * ss, cx + rr * r * ss, cy + rr * r * ss], fill=col + (a,))
+
+
+def paw_strip(t, k=1.0):
+    """шкала выпуска под знаком канала: семь следов — пройденные сюжеты янтарные, текущий пульсирует,
+    будущие приглушены; живёт весь ролик (его правило: в кадре всегда что-то движется)"""
+    if k <= 0:
+        return None
+    im = C.layer()
+    d = ImageDraw.Draw(im)
+    cur = next((NUM[n] for n in ORDER if JOIN[n] <= t < NEXT_T0[n]), 0)
+    if t >= OUTRO_AT:
+        cur = len(ORDER) + 1
+    for i in range(len(ORDER)):
+        idx = i + 1
+        x, y = S.SAFE_X + 10 + i * 34, 134 + (3 if i % 2 else 0)
+        ang = 0.22 if i % 2 else -0.22
+        if idx < cur:
+            paw(d, x, y, 6.5, ang, PAW, int(255 * k))
+        elif idx == cur:
+            p = 0.55 + 0.45 * C.pulse(t, 1.4)
+            paw(d, x, y, 7.5, ang, PAW, int(255 * k * p))
+        else:
+            paw(d, x, y, 6.0, ang, PAW_DIM, int(150 * k))
+    return C.done(im)
+
+
+def paw_trail(tt, dur, a_plate):
+    """отбивка сюжета: четыре следа «пробегают» по тёмной подложке снизу-слева вверх-вправо, по одному,
+    с прыжком масштаба; гаснут вместе с подложкой"""
+    if a_plate <= 0:
+        return None
+    im = C.layer()
+    d = ImageDraw.Draw(im)
+    x0, y0, x1, y1 = W - 560, H * 0.84, W - 150, H * 0.58
+    ang = math.atan2(y1 - y0, x1 - x0) + math.pi / 2
+    for i in range(4):
+        kk = C.out_back(seg(tt, 0.72 + i * 0.17, 0.72 + i * 0.17 + 0.28))
+        if kk <= 0:
+            continue
+        f = i / 3.0
+        side = 16 if i % 2 else -16
+        x = x0 + (x1 - x0) * f + side * math.cos(ang)
+        y = y0 + (y1 - y0) * f + side * math.sin(ang)
+        paw(d, x, y, 15 * max(0.2, kk), ang, C.WHITE, int(a_plate * 235 * min(1.0, kk)))
+    return C.done(im)
+
+
 def chrome(img, t, ticker=True, caps=True, cap_y=S.CAP_Y, t_ticker=None):
-    return S.chrome(img, t, k_ticker=1.0 if ticker else 0.0, ticker_items=TICKER, caps=caps, cap_y=cap_y,
-                     t_ticker=OUT(t) if t_ticker is None else t_ticker)
+    img = S.chrome(img, t, k_ticker=1.0 if ticker else 0.0, ticker_items=TICKER, caps=caps, cap_y=cap_y,
+                   t_ticker=OUT(t) if t_ticker is None else t_ticker)
+    return S.over(img, paw_strip(t))
 
 
 def olga_frame(t, *layers, lt=None, lt_k=1.0):
@@ -218,7 +295,10 @@ SHUT = 0.45
 
 def stinger(img, t, n):
     t0, title, place, dur = STORIES[NUM[n] - 1]
-    return S.over(img, S.story_open(t - t0 + SHUT, NUM[n], title, place or "", dur=dur + SHUT))
+    tt, d = t - t0 + SHUT, dur + SHUT
+    # непрозрачность тёмной подложки отбивки — та же формула, что в studio.story_open (k3 0.35–0.7, уход к dur−0.2)
+    a_plate = smoother(seg(tt, 0.35, 0.7)) * (1 - smoother(seg(tt, d - 0.55, d - 0.2)))
+    return S.over(img, S.story_open(tt, NUM[n], title, place or "", dur=d), paw_trail(tt, d, a_plate))
 
 
 def lt_after(t, n):
@@ -415,9 +495,16 @@ def sc01(t):
     layers = [S.olga_window(t, seg(t, 0.0, 0.5) * (1 - seg(t, JOIN[1] - 0.3, JOIN[1])) * dim, box=(1516, 720, 320, 180))]
     img = S.over(img, *[l for l in layers if l is not None])
     if k_title > 0 and k_gone < 1:
-        img = S.over(img, S.alpha(S.title_card(k_title, cy=790), 1 - k_gone))
+        img = S.over(img, S.alpha(S.title_card(k_title, small="ЗВЕРИНЫЙ ВЫПУСК", cy=790), 1 - k_gone))
+        kp = seg(k_title, 0.7, 1.0)
+        if kp > 0:
+            pl = C.layer()
+            dd = ImageDraw.Draw(pl)
+            paw(dd, 296, 790, 24 * C.out_back(kp), -0.35, C.WHITE, int(255 * kp * (1 - k_gone)))
+            paw(dd, 1624, 790, 24 * C.out_back(kp), 0.35, C.WHITE, int(255 * kp * (1 - k_gone)))
+            img = S.over(img, C.done(pl))
         img = S.flash(img, seg(t, TITLE, TITLE + 0.16), 0.6)
-    img = S.over(img, S.bug(t, seg(t, 0.0, 0.6)))
+    img = S.over(img, S.bug(t, seg(t, 0.0, 0.6)), paw_strip(t, seg(t, 0.3, 0.9)))
     if t < TITLE:
         img = S.over(img, S.captions(t, y=S.CAP_Y + 40, a=1 - smoother(seg(t, TITLE - 0.25, TITLE))))
     return img
@@ -593,13 +680,13 @@ ev(T7_UTKI, "tick", -20); ev(T7_PROTSEDURA, "tick", -20); ev(T7_BIZNES, "tick", 
 def sc16(t):
     if S.olga_hold(t) is not None:
         k = seg(t, OUTRO_AT, OUTRO_AT + 0.5)
-        img = S.over(C.studio_bg(t, 1.0), S.kicker_line(k, "Ваша очередь", x=84, y=150),
-                     S.kicker_line(k, "Какой сюжет понравился больше всего?", x=84, y=230))
+        img = S.over(C.studio_bg(t, 1.0), S.kicker_line(k, "Ваша очередь", x=84, y=150, color=C.RED),
+                     S.kicker_line(k, "Какой сюжет понравился больше всего?", x=84, y=230, color=C.RED))
         return flash_in(chrome(img, t), t, OUTRO_AT)
     k = seg(t, OUTRO_AT + 1.0, OUTRO_AT + 2.0)
     img = olga_frame(t)
     if k > 0:
-        img = S.over(img, S.kicker_line(k, "Пишите в комментариях, у кого есть такой же герой-питомец", x=84, y=860))
+        img = S.over(img, S.kicker_line(k, "Пишите в комментариях, у кого есть такой же герой-питомец", x=84, y=860, color=C.RED))
     return flash_in(img, t, HOLD[-1][1])
 
 

@@ -17,6 +17,8 @@ from core import W, H, SS, font, layer, layer1, done, over, alpha, clamp, lerp, 
 
 SAFE_X = 84
 TICKER_H = 56
+PANEL_FILL = (12, 20, 36, 225)   # заливка панелей/чипов/цитат; раскадровка дня может переопределить под свою палитру
+BUG_SUB = "ВЫПУСК НОВОСТЕЙ"     # вторая строка знака выпуска
 CAP_Y = H - TICKER_H - 70       # базовая линия субтитров (ниже ещё на 40px — его слово 26.11.2026, первого сдвига было мало)
 
 # ────────────────────────────────────────────────────────────────── речь
@@ -134,7 +136,7 @@ def bug(t, k=1.0, label="ОЛЬГА ДАЙДЖЕСТ"):
     f = font("head", 30 * SS)
     C.tracked(d, x + s + 14 * SS, y + s - 3 * SS, label, f, C.WHITE + (a,), 0.08)
     f2 = font("head_l", 18 * SS)
-    C.tracked(d, x + s + 14 * SS, y + s + 20 * SS, "ВЫПУСК НОВОСТЕЙ", f2, C.GREY + (a,), 0.22)
+    C.tracked(d, x + s + 14 * SS, y + s + 20 * SS, BUG_SUB, f2, C.GREY + (a,), 0.22)
     return done(im)
 
 
@@ -389,10 +391,11 @@ def vertical_stage(fr, k=1.0, x=None, w=608, label=None, live=True):
 
 
 # ────────────────────────────────────────────────────────────────── панели и карточки
-def panel(box, k=1.0, title=None, r=10, fill=(12, 20, 36, 225), slide=(-40, 0)):
+def panel(box, k=1.0, title=None, r=10, fill=None, slide=(-40, 0)):
     """тёмная панель с заголовком-плашкой; появление сдвигом"""
     if k <= 0:
         return None
+    fill = fill or PANEL_FILL
     x, y, w, h = box
     kk = out_expo(k)
     dx, dy = slide[0] * (1 - kk), slide[1] * (1 - kk)
@@ -567,7 +570,7 @@ def quote_card(box, who, role, text, k, accent=C.RED, glyph=True, title=None):
     d = ImageDraw.Draw(im)
     kk = smoother(seg(k, 0, 0.5))
     a = int(255 * kk)
-    d.rounded_rectangle([x * SS, y * SS, (x + w) * SS, (y + h) * SS], radius=10 * SS, fill=(12, 20, 36, int(225 * kk)))
+    d.rounded_rectangle([x * SS, y * SS, (x + w) * SS, (y + h) * SS], radius=10 * SS, fill=PANEL_FILL[:3] + (int(PANEL_FILL[3] * kk),))
     d.rectangle([x * SS, y * SS, (x + 8) * SS, (y + h) * SS], fill=accent + (a,))
     if glyph:
         fq = font("serif_b", 150 * SS)
@@ -1059,7 +1062,7 @@ def chips_by_cues(box, items, t, cues, px=26):
         if kk > 0:
             a = int(255 * kk)
             dy = (1 - out_expo(kk)) * 16 * SS
-            d.rounded_rectangle([cx, cy + dy, cx + ww, cy + 48 * SS + dy], radius=8 * SS, fill=(12, 20, 36, int(225 * kk)))
+            d.rounded_rectangle([cx, cy + dy, cx + ww, cy + 48 * SS + dy], radius=8 * SS, fill=PANEL_FILL[:3] + (int(PANEL_FILL[3] * kk),))
             d.rounded_rectangle([cx, cy + dy, cx + ww, cy + 48 * SS + dy], radius=8 * SS, outline=C.LINE + (a,), width=1 * SS)
             d.rectangle([cx, cy + 8 * SS + dy, cx + 4 * SS, cy + 40 * SS + dy], fill=C.BLUE + (a,))
             C.tracked(d, cx + 16 * SS, cy + 33 * SS + dy, lab.upper(), fl, C.GREY + (a,), 0.14)

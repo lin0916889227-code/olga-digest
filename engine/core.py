@@ -34,6 +34,7 @@ RED2 = (160, 26, 30)
 BLUE = (64, 148, 255)
 BLUE2 = (30, 90, 180)
 GOLD = (236, 190, 60)
+SPOT = (0.6, 0.8, 1.2)   # оттенок светового пятна студии (RGB-множители); раскадровка дня может переопределить
 
 FONTS = os.path.join(HERE, "fonts")
 ARCHIV = os.environ.get("OLGA_ARCHIV", os.path.join(HERE, "archiv"))
@@ -282,7 +283,7 @@ def studio_bg(t=0.0, tone=0.0):
     cx, cy = 0.28 + 0.03 * math.sin(t * 0.25), 0.22
     rr = (xs - cx) ** 2 * 1.4 + (ys - cy) ** 2
     spot = np.exp(-rr * 4.5) * (26 + 6 * tone)
-    g = g + spot[:, :, None] * np.array([0.6, 0.8, 1.2], np.float32)[None, None, :]
+    g = g + spot[:, :, None] * np.array(SPOT, np.float32)[None, None, :]
     # виньетка
     vr = ((xs - 0.5) ** 2 * 1.2 + (ys - 0.5) ** 2) * 0.9
     g = g * (1 - vr * 0.55)[:, :, None]
